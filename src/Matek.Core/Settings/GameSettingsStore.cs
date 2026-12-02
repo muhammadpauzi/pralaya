@@ -1,0 +1,76 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+// Semua tipe di file ini masuk ke namespace Matek.Core.Settings.
+namespace Matek.Core.Settings;
+
+/**
+ * Menyimpan dan memuat GameSettings ke/dari file JSON.
+ * Lokasi bawaan: folder data aplikasi milik pengguna (Linux: ~/.config/Matek, Windows: %APPDATA%\Matek).
+ */
+public static class GameSettingsStore
+{
+    /**
+     * Opsi JSON dibuat sekali: enum ditulis sebagai teks ("Fullscreen") bukan angka agar file mudah dibaca,
+     * dan WriteIndented membuat file rapi per baris.
+     */
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    // Path bawaan file pengaturan.
+    public static string DefaultPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Matek", "settings.json");
+
+    /**
+     * Memuat pengaturan dari file. Jika file belum ada, rusak, atau tidak bisa dibaca, kembalikan pengaturan bawaan
+     * supaya game tetap bisa dibuka. Hasilnya selalu dirapikan dengan Normalize (isi file = input luar).
+     */
+    public static GameSettings Load(string path)
+    {
+        if ( !File.Exists(path) )
+        {
+            return new GameSettings();
+        }
+
+        try
+        {
+            var settings = JsonSerializer.Deserialize<GameSettings>(File.ReadAllText(path), JsonOptions) ?? new GameSettings();
+            settings.Normalize();
+            return settings;
+        }
+        // Hanya error yang memang mungkin terjadi saat membaca file JSON; error lain tetap muncul agar bug terlihat.
+        catch ( Exception exception ) when ( exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException )
+        {
+            return new GameSettings();
+        }
+    }
+
+    /**
+     * Menyimpan pengaturan ke file. Ditulis ke file sementara dulu lalu dipindah menimpa file lama:
+     * jika game mati di tengah penulisan, file lama tidak ikut rusak setengah jadi.
+     * Mengembalikan false jika gagal (misalnya folder tidak boleh ditulis).
+     */
+    public static bool Save(string path, GameSettings settings)
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(path);
+            if ( !string.IsNullOrEmpty(directory) )
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var temporaryPath = path + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(settings, JsonOptions));
+            File.Move(temporaryPath, path, overwrite: true);
+            return true;
+        }
+        catch ( Exception exception ) when ( exception is IOException or UnauthorizedAccessException )
+        {
+            return false;
+        }
+    }
+}

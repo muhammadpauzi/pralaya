@@ -123,24 +123,29 @@ public static class ControlHints
 
     /**
      * ===== Settings =====
-     * Pindah tab kiri/kanan, kembali ke layar sebelumnya dengan tombol yang sama seperti menutup menu jeda.
+     * Q/E (bahu gamepad) pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, Esc/B kembali.
      */
     private static readonly ControlHint[] KeyboardSettings =
     [
-        new(["A", "D", "LEFT", "RIGHT"], "TAB"),
+        new(["Q", "E"], "TAB"),
+        new(["W", "S"], "NAVIGATE"),
+        new(["A", "D"], "ADJUST"),
+        new(["SCROLL"], "SCROLL"),
         new(["ESC"], "BACK")
     ];
 
     private static readonly ControlHint[] XboxSettings =
     [
-        new(["LS", "D-PAD"], "TAB"),
-        new(["START"], "BACK")
+        new(["LB", "RB"], "TAB"),
+        new(["D-PAD"], "NAVIGATE / ADJUST"),
+        new(["B"], "BACK")
     ];
 
     private static readonly ControlHint[] PlayStationSettings =
     [
-        new(["LS", "D-PAD"], "TAB"),
-        new(["OPTIONS"], "BACK")
+        new(["L1", "R1"], "TAB"),
+        new(["D-PAD"], "NAVIGATE / ADJUST"),
+        new(["CIRCLE"], "BACK")
     ];
 
     // Mengambil daftar petunjuk tombol layar Settings sesuai perangkat yang terakhir dipakai pemain.

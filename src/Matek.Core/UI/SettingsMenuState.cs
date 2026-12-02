@@ -1,3 +1,5 @@
+using Matek.Core.Settings;
+
 // Semua tipe di file ini masuk ke namespace Matek.Core.UI.
 namespace Matek.Core.UI;
 
@@ -8,17 +10,17 @@ namespace Matek.Core.UI;
  */
 public enum SettingsTab : byte
 {
-    // Urutan 0 = "GRAPHICS": resolusi, layar penuh, VSync.
+    // Urutan 0 = "GRAPHICS": mode layar, resolusi, VSync, batas FPS.
     Graphics = 0,
-    // Urutan 1 = "AUDIO": volume musik dan efek suara.
+    // Urutan 1 = "AUDIO": volume utama, musik, dan efek suara.
     Audio = 1,
-    // Urutan 2 = "CONTROLS": pemetaan tombol keyboard dan gamepad.
+    // Urutan 2 = "CONTROLS": kepekaan zoom, area mati stik, dan daftar tombol.
     Controls = 2
 }
 
 /**
- * Penyimpan kondisi layar Settings (tanpa urusan gambar/GPU): hanya mencatat tab mana yang sedang aktif.
- * Pemisahan ini membuat logika tab bisa diuji tanpa membuka jendela game.
+ * Penyimpan kondisi layar Settings (tanpa urusan gambar/GPU): tab yang aktif dan baris yang disorot di tab itu.
+ * Pemisahan ini membuat logika navigasi bisa diuji tanpa membuka jendela game.
  */
 public sealed class SettingsMenuState
 {
@@ -28,18 +30,31 @@ public sealed class SettingsMenuState
      */
     public static readonly string[] Labels = ["GRAPHICS", "AUDIO", "CONTROLS"];
 
+    public SettingsMenuState()
+    {
+        SelectedRowIndex = FirstSelectableRow(CurrentRows);
+    }
+
     // Nomor urutan tab yang sedang aktif; "private set" agar nilainya tidak bisa keluar dari batas daftar.
     public int SelectedIndex { get; private set; }
 
     // Tab aktif dalam bentuk enum; aman karena nomor urutannya sama dengan Labels.
-    public SettingsTab CurrentTab => (SettingsTab)SelectedIndex;
+    public SettingsTab CurrentTab => ( SettingsTab )SelectedIndex;
+
+    // Daftar baris milik tab aktif.
+    public SettingsRow[] CurrentRows => SettingsCatalog.RowsFor(CurrentTab);
+
+    // Nomor baris yang sedang disorot di tab aktif (selalu baris yang bisa dipilih, bukan Header).
+    public int SelectedRowIndex { get; private set; }
+
+    // Baris yang sedang disorot.
+    public SettingsRow CurrentRow => CurrentRows[SelectedRowIndex];
 
     /**
      * Menggeser tab ke kiri (-1) atau kanan (+1) secara berputar. Di C#, sisa bagi angka negatif tetap negatif,
-     * jadi Labels.Length ditambahkan sebelum % agar hasilnya selalu 0..2.
+     * jadi Labels.Length ditambahkan sebelum % agar hasilnya selalu 0..2. Sorotan baris kembali ke baris pertama.
      */
-    public void MoveTab(int delta) =>
-        SelectedIndex = (SelectedIndex + delta + Labels.Length) % Labels.Length;
+    public void MoveTab(int delta) => SetTab(( SelectedIndex + delta + Labels.Length ) % Labels.Length);
 
     /**
      * Memilih tab langsung berdasarkan nomor urutan (misalnya saat diklik mouse). Nomor di luar daftar diabaikan:
@@ -47,12 +62,62 @@ public sealed class SettingsMenuState
      */
     public void SetTab(int tabIndex)
     {
-        if ((uint)tabIndex < (uint)Labels.Length)
+        if ( ( uint )tabIndex >= ( uint )Labels.Length || tabIndex == SelectedIndex )
         {
-            SelectedIndex = tabIndex;
+            return;
+        }
+
+        SelectedIndex = tabIndex;
+        SelectedRowIndex = FirstSelectableRow(CurrentRows);
+    }
+
+    /**
+     * Memindah sorotan baris naik (-1) atau turun (+1), melewati baris Header, dan berputar dari ujung ke ujung.
+     * Paling banyak mencoba sebanyak jumlah baris agar tidak berputar selamanya jika tidak ada baris yang bisa dipilih.
+     */
+    public void MoveRow(int delta)
+    {
+        var rows = CurrentRows;
+        var rowIndex = SelectedRowIndex;
+        for ( var attempt = 0; attempt < rows.Length; attempt++ )
+        {
+            rowIndex = ( rowIndex + delta + rows.Length ) % rows.Length;
+            if ( rows[rowIndex].IsSelectable )
+            {
+                SelectedRowIndex = rowIndex;
+                return;
+            }
         }
     }
 
-    // Mengembalikan ke tab pertama, misalnya saat layar Settings dibuka ulang.
-    public void Reset() => SelectedIndex = 0;
+    // Menyorot baris tertentu (misalnya saat mouse diarahkan ke baris itu). Header dan nomor di luar daftar diabaikan.
+    public void SetRow(int rowIndex)
+    {
+        var rows = CurrentRows;
+        if ( ( uint )rowIndex < ( uint )rows.Length && rows[rowIndex].IsSelectable )
+        {
+            SelectedRowIndex = rowIndex;
+        }
+    }
+
+    // Mengembalikan ke tab pertama dan baris pertama, misalnya saat layar Settings dibuka ulang.
+    public void Reset()
+    {
+        SelectedIndex = 0;
+        SelectedRowIndex = FirstSelectableRow(CurrentRows);
+    }
+
+    // Nomor baris pertama yang bukan Header (0 jika semua Header, yang seharusnya tidak pernah terjadi).
+    private static int FirstSelectableRow(SettingsRow[] rows)
+    {
+        for ( var rowIndex = 0; rowIndex < rows.Length; rowIndex++ )
+        {
+            if ( rows[rowIndex].IsSelectable )
+            {
+                return rowIndex;
+            }
+        }
+
+        return 0;
+    }
 }
