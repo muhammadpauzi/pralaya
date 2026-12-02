@@ -17,8 +17,8 @@ namespace Matek.Engine.UI.Screens;
  */
 public sealed class PauseMenuScreen
 {
-    // Jarak bar petunjuk tombol dari tepi bawah layar (pixel), sama seperti Main Menu dan HUD.
-    private const int HintBottomMarginPx = 18;
+    // Jarak bar petunjuk tombol dari tepi bawah layar (pixel); dibuat lega, sama seperti Main Menu dan Settings.
+    private const int HintBottomMarginPx = 36;
     // Jarak antara judul dan tombol pertama (pixel).
     private const float TitleGapPx = 28f;
     private const string TitleText = "PAUSED";

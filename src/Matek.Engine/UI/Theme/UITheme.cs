@@ -25,7 +25,7 @@ public static class UITheme
      */
     public static readonly Color TextActive = Color.White;
     public static readonly Color TextMuted = Color.White * 0.4f;
-    // LineSubtle: garis pemisah dan bingkai tipis yang hampir tak terlihat.
+    // LineSubtle: jalur tipis (slider, scrollbar, bar HP) yang hampir tak terlihat.
     public static readonly Color LineSubtle = Color.White * 0.12f;
 
     /**

@@ -8,17 +8,17 @@ namespace Matek.Engine.UI.Components;
 
 /**
  * Satu baris halaman Settings: label di kiri, kontrol di kanan (UIToggle, UIOptionSelector, UISlider,
- * atau deretan UIKeyCap untuk KEY BINDINGS). Baris Header digambar sebagai judul kelompok kecil bergaris.
+ * atau deretan UIKeyCap untuk KEY BINDINGS). Baris Header digambar sebagai judul kelompok kecil.
  * Gaya "simple": baris yang disorot berteks putih dengan latar putih sangat tipis, baris lain putih redup.
  * Fungsi static ControlRect/SliderRect dipakai juga oleh input mouse, jadi area klik selalu cocok dengan gambar.
  */
 public sealed class UISettingRow
 {
-    // Tinggi baris biasa (UISize.Medium) dan baris judul kelompok (pixel).
-    public static readonly int RowHeight = UISizes.Height(UISize.Medium);
-    public const int HeaderHeight = 40;
+    // Tinggi baris biasa (UISize.Medium + 8 px agar lebih lega) dan baris judul kelompok (pixel).
+    public static readonly int RowHeight = UISizes.Height(UISize.Medium) + 8;
+    public const int HeaderHeight = 48;
     // Ruang kiri-kanan di dalam baris, lebar area kontrol di kanan, dan lebar teks angka slider (pixel).
-    private const int PaddingX = 16;
+    private const int PaddingX = 24;
     private const int ControlWidth = 260;
     private const int SliderValueWidth = 52;
     private const string OnText = "ON";
@@ -62,7 +62,7 @@ public sealed class UISettingRow
     {
         if ( row.Kind == SettingsRowKind.Header )
         {
-            DrawHeader(spriteBatch, pixelTexture, smallFont, row.Label, bounds);
+            DrawHeader(spriteBatch, smallFont, row.Label, bounds);
             return;
         }
 
@@ -94,14 +94,11 @@ public sealed class UISettingRow
         }
     }
 
-    // Judul kelompok: teks kecil putih redup di bagian bawah baris, diikuti garis tipis sampai tepi kanan.
-    private static void DrawHeader(SpriteBatch spriteBatch, Texture2D pixelTexture, SpriteFont smallFont, string label, Rectangle bounds)
+    // Judul kelompok: teks kecil putih redup di bagian bawah baris, tanpa garis (gaya "simple").
+    private static void DrawHeader(SpriteBatch spriteBatch, SpriteFont smallFont, string label, Rectangle bounds)
     {
-        var textTop = bounds.Bottom - smallFont.LineSpacing - 6;
+        var textTop = bounds.Bottom - smallFont.LineSpacing - 8;
         spriteBatch.DrawString(smallFont, label, new Vector2(bounds.X + PaddingX, textTop), UITheme.TextMuted);
-        var lineLeft = bounds.X + PaddingX + ( int )MathF.Ceiling(smallFont.MeasureString(label).X) + 12;
-        var lineY = textTop + ( smallFont.LineSpacing / 2 );
-        spriteBatch.Draw(pixelTexture, new Rectangle(lineLeft, lineY, Math.Max(0, bounds.Right - PaddingX - lineLeft), 1), UITheme.LineSubtle);
     }
 
     // Saklar rata kanan dengan teks ON/OFF di kirinya.
