@@ -37,6 +37,12 @@ public sealed class InputRouter
      */
     public bool HasMouseMoved => _currentMouseState.Position != _previousMouseState.Position;
 
+    /**
+     * Selisih putaran scroll mouse sejak frame lalu. ScrollWheelValue adalah total kumulatif sejak game
+     * dimulai, jadi perubahan per frame = sekarang - sebelumnya. 1 notch roda = 120 unit (positif = ke atas).
+     */
+    public int ScrollWheelDelta => _currentMouseState.ScrollWheelValue - _previousMouseState.ScrollWheelValue;
+
     // Perangkat yang terakhir dipakai pemain; dipakai UI untuk menampilkan petunjuk tombol yang sesuai.
     public InputDeviceKind ActiveDevice { get; private set; } = InputDeviceKind.KeyboardMouse;
 

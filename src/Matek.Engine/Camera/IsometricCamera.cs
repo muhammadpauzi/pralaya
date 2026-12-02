@@ -16,6 +16,24 @@ public sealed class IsometricCamera
     public Vector3 Target { get; set; } = new(12f, 0f, 12f);
     // Jarak kamera ke titik Target dalam satuan meter.
     public float Distance { get; set; } = 16.0f;
+    // Batas zoom (meter): terlalu dekat menembus karakter, terlalu jauh membuat dunia kecil & melewati FarPlane.
+    public float MinDistance { get; set; } = 6.0f;
+    public float MaxDistance { get; set; } = 45.0f;
+
+    /**
+     * Zoom memakai skala perkalian, bukan penjumlahan: tiap notch scroll mendekat 10% (0.9^notch).
+     * Dengan perkalian, zoom terasa sama halusnya saat dekat maupun jauh.
+     * notches positif = scroll ke atas = mendekat, negatif = menjauh. Hasilnya dijepit ke Min/MaxDistance.
+     */
+    public void Zoom(float notches)
+    {
+        if ( notches == 0f )
+        {
+            return;
+        }
+
+        Distance = Math.Clamp(Distance * MathF.Pow(0.9f, notches), MinDistance, MaxDistance);
+    }
     /**
      * Sudut kemiringan kamera 42 derajat dari garis mendatar agar mirip sudut pandang isometrik klasik.
      * Diubah ke radian memakai MathHelper.ToRadians karena fungsi matematika Sin/Cos memakai radian.

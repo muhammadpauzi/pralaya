@@ -94,6 +94,7 @@ public static class ControlHints
     private static readonly ControlHint[] KeyboardGameplay =
     [
         new(["W", "A", "S", "D"], "MOVE"),
+        new(["SCROLL"], "ZOOM"),
         new(["ESC"], "PAUSE")
     ];
 
