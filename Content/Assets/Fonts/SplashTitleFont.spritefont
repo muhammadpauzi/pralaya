@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
-    <FontName>Barlow_Semi_Condensed/BarlowSemiCondensed-Regular.ttf</FontName>
+    <FontName>Roboto_Condensed/static/RobotoCondensed-Regular.ttf</FontName>
     <Size>64</Size>
     <Spacing>4</Spacing>
     <UseKerning>true</UseKerning>

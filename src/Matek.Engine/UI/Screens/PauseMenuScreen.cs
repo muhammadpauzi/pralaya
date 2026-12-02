@@ -124,7 +124,7 @@ public sealed class PauseMenuScreen
         // Garis tengah horizontal layar untuk memusatkan semua teks.
         float centerX = viewport.Width * 0.5f;
 
-        // Satu batch untuk seluruh menu; LinearClamp menghaluskan tepi huruf Barlow.
+        // Satu batch untuk seluruh menu; LinearClamp menghaluskan tepi huruf Roboto Condensed.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
         /**

@@ -6,7 +6,7 @@ namespace Matek.Engine.UI.Components;
 
 /**
  * Komponen tombol yang bisa dipakai di layar mana pun: permukaan emas bersudut bulat dengan gradasi
- * emas terang (atas) ke emas gelap (bawah), dan label huruf besar Barlow tepat di tengah.
+ * emas terang (atas) ke emas gelap (bawah), dan label huruf besar Roboto Condensed tepat di tengah.
  * Tombol terpilih tampil emas penuh dengan teks gelap; tombol tidak aktif hanya berupa garis tepi emas
  * (tanpa isi) dengan teks emas redup.
  * Komponen ini hanya menggambar; posisi (bounds) dan status terpilih ditentukan oleh pemanggil.

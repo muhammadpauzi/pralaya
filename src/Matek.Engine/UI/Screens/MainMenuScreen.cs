@@ -11,7 +11,7 @@ namespace Matek.Engine.UI.Screens;
 
 /**
  * Layar Main Menu di atas latar hitam pekat. Seluruh elemen disusun rata tengah:
- * judul "MATEK" (font Barlow besar), subjudul, daftar tombol emas (MenuButtonList), serta bar petunjuk tombol.
+ * judul "MATEK" (font Roboto Condensed besar), subjudul, daftar tombol emas (MenuButtonList), serta bar petunjuk tombol.
  * Mendukung kontrol Mouse, Keyboard (WASD/Panah + Enter), dan GamePad.
  * Aturan pilihan menu disimpan di MainMenuState (Matek.Core); kelas ini khusus mengurus input dan tampilan.
  */
@@ -119,7 +119,7 @@ public sealed class MainMenuScreen
 
         /**
          * Mulai batch gambar: digambar berurutan sesuai panggilan dan mendukung transparansi.
-         * LinearClamp menghaluskan tepi huruf Barlow (font proporsional, bukan bitmap kotak-kotak).
+         * LinearClamp menghaluskan tepi huruf Roboto Condensed (font proporsional, bukan bitmap kotak-kotak).
          */
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
