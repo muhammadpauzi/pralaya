@@ -19,15 +19,21 @@ public sealed class FpsCounter
     private readonly StringBuilder _buffer = new(12);
     private int _framesInSample;
     private float _sampleStartSeconds = -1f;
+    private float _lastDrawSeconds = -1f;
 
     // Menghitung satu frame lalu menggambar angka FPS terakhir. Memulai dan mengakhiri batch sendiri.
     public void Draw(SpriteBatch spriteBatch, SpriteFont font, Viewport viewport, float totalSeconds)
     {
-        _framesInSample++;
-        if ( _sampleStartSeconds < 0f )
+        // Mulai hitungan baru jika ini frame pertama atau penghitung baru dinyalakan lagi (jeda > 1 detik sejak gambar terakhir).
+        if ( _sampleStartSeconds < 0f || totalSeconds - _lastDrawSeconds > 1f )
         {
             _sampleStartSeconds = totalSeconds;
+            _framesInSample = 0;
+            _buffer.Clear();
         }
+
+        _lastDrawSeconds = totalSeconds;
+        _framesInSample++;
 
         var elapsed = totalSeconds - _sampleStartSeconds;
         if ( elapsed >= SampleSeconds )
