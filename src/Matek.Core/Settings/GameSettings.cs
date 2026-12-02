@@ -25,9 +25,6 @@ public enum FrameRateLimit : byte
     Unlimited = 4
 }
 
-// Satu pilihan resolusi (lebar x tinggi dalam pixel) beserta teks yang ditampilkan di menu.
-public readonly record struct ResolutionOption(int Width, int Height, string Label);
-
 /**
  * Semua pengaturan pemain dalam satu objek (tanpa urusan GPU), sehingga bisa disimpan ke file JSON,
  * dimuat ulang saat game dibuka, dan diuji tanpa membuka jendela game.
@@ -35,23 +32,14 @@ public readonly record struct ResolutionOption(int Width, int Height, string Lab
  */
 public sealed class GameSettings
 {
-    /**
-     * Daftar resolusi yang bisa dipilih. Dibuat sekali (static readonly) dan teksnya sudah jadi,
-     * jadi menu tidak perlu menyusun string "1280 x 720" baru setiap frame.
-     */
-    public static readonly ResolutionOption[] Resolutions =
-    [
-        new(1280, 720, "1280 x 720"),
-        new(1366, 768, "1366 x 768"),
-        new(1600, 900, "1600 x 900"),
-        new(1920, 1080, "1920 x 1080"),
-        new(2560, 1440, "2560 x 1440")
-    ];
-
     // ===== Graphics =====
     public WindowMode WindowMode { get; set; } = WindowMode.Windowed;
-    // Nomor urut di Resolutions; 0 = 1280 x 720 (ukuran awal jendela).
-    public int ResolutionIndex { get; set; }
+    /**
+     * Resolusi disimpan sebagai lebar dan tinggi (bukan nomor urut), karena daftar pilihan mengikuti monitor
+     * (DisplayResolutions) dan nomor urutnya bisa berbeda di monitor lain. Bawaan 1280 x 720 (ukuran awal jendela).
+     */
+    public int ResolutionWidth { get; set; } = 1280;
+    public int ResolutionHeight { get; set; } = 720;
     // VSync menyamakan waktu gambar dengan refresh monitor agar layar tidak "sobek" (tearing).
     public bool VSync { get; set; } = true;
     public FrameRateLimit FrameRateLimit { get; set; } = FrameRateLimit.Fps60;
@@ -70,8 +58,8 @@ public sealed class GameSettings
     // Area mati stik analog dalam persen dorongan; di bawah nilai ini stik dianggap diam.
     public int StickDeadzone { get; set; } = 20;
 
-    // Resolusi yang sedang dipilih; aman karena Normalize menjaga ResolutionIndex tetap di dalam daftar.
-    public ResolutionOption Resolution => Resolutions[ResolutionIndex];
+    // Pilihan resolusi yang cocok (atau paling dekat) dengan ResolutionWidth x ResolutionHeight di daftar monitor.
+    public ResolutionOption Resolution => DisplayResolutions.Available[DisplayResolutions.IndexOf(ResolutionWidth, ResolutionHeight)];
 
     /**
      * Salinan lepas: layar Settings mengubah salinan ini (draft) dan baru menyalinnya balik saat APPLY,
@@ -82,7 +70,8 @@ public sealed class GameSettings
     // True jika pengaturan grafis (yang butuh membuat ulang kanvas layar) sama persis dengan other.
     public bool HasSameGraphics(GameSettings other) =>
         WindowMode == other.WindowMode &&
-        ResolutionIndex == other.ResolutionIndex &&
+        ResolutionWidth == other.ResolutionWidth &&
+        ResolutionHeight == other.ResolutionHeight &&
         VSync == other.VSync &&
         FrameRateLimit == other.FrameRateLimit;
 
@@ -103,7 +92,10 @@ public sealed class GameSettings
             FrameRateLimit = FrameRateLimit.Fps60;
         }
 
-        ResolutionIndex = Math.Clamp(ResolutionIndex, 0, Resolutions.Length - 1);
+        // Resolusi yang tidak ada di monitor ini (mis. dari monitor lain atau file diedit) diganti yang paling dekat.
+        var resolution = Resolution;
+        ResolutionWidth = resolution.Width;
+        ResolutionHeight = resolution.Height;
         MasterVolume = Math.Clamp(MasterVolume, 0, 100);
         MusicVolume = Math.Clamp(MusicVolume, 0, 100);
         EffectsVolume = Math.Clamp(EffectsVolume, 0, 100);

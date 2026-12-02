@@ -186,7 +186,9 @@ public static class SettingsCatalog
                 settings.WindowMode = ( WindowMode )Wrap(( int )settings.WindowMode + direction, WindowModeLabels.Length);
                 return true;
             case SettingId.Resolution:
-                settings.ResolutionIndex = Wrap(settings.ResolutionIndex + direction, GameSettings.Resolutions.Length);
+                var next = DisplayResolutions.Available[Wrap(DisplayResolutions.IndexOf(settings.ResolutionWidth, settings.ResolutionHeight) + direction, DisplayResolutions.Available.Length)];
+                settings.ResolutionWidth = next.Width;
+                settings.ResolutionHeight = next.Height;
                 return true;
             case SettingId.FrameRateLimit:
                 settings.FrameRateLimit = ( FrameRateLimit )Wrap(( int )settings.FrameRateLimit + direction, FrameRateLabels.Length);

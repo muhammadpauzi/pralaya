@@ -46,7 +46,8 @@ public sealed class GameSettingsTests
     {
         var settings = new GameSettings
         {
-            ResolutionIndex = 99,
+            ResolutionWidth = 99999,
+            ResolutionHeight = 1,
             MasterVolume = -5,
             StickDeadzone = 1000,
             WindowMode = ( WindowMode )200
@@ -54,7 +55,8 @@ public sealed class GameSettingsTests
 
         settings.Normalize();
 
-        Assert.Equal(GameSettings.Resolutions.Length - 1, settings.ResolutionIndex);
+        // Resolusi mustahil diganti pilihan terdekat yang benar-benar ada di daftar monitor.
+        Assert.Contains(DisplayResolutions.Available, option => option.Width == settings.ResolutionWidth && option.Height == settings.ResolutionHeight);
         Assert.Equal(0, settings.MasterVolume);
         Assert.Equal(SettingsCatalog.StickDeadzoneMax, settings.StickDeadzone);
         Assert.Equal(WindowMode.Windowed, settings.WindowMode);
@@ -85,6 +87,28 @@ public sealed class GameSettingsTests
             {
                 Directory.Delete(directory, recursive: true);
             }
+        }
+    }
+
+    // Daftar resolusi hanya berisi ukuran yang muat di layar (tidak ada 2560 x 1440 di monitor 1920 x 1080), tanpa duplikat, dan ukuran desktop selalu ada.
+    [Fact]
+    public void DisplayResolutions_LimitsToDesktopSize()
+    {
+        var original = DisplayResolutions.Available;
+        try
+        {
+            DisplayResolutions.SetAvailable([(800, 600), (1280, 720), (1280, 720), (1920, 1080), (2560, 1440)], 1920, 1080);
+
+            Assert.Equal(["1280 x 720", "1920 x 1080"], DisplayResolutions.Available.Select(option => option.Label));
+
+            // Monitor yang tidak melaporkan mode: daftar umum dipakai, tetap dibatasi ukuran desktop 1366 x 768.
+            DisplayResolutions.SetAvailable([], 1366, 768);
+            Assert.Equal(["1280 x 720", "1366 x 768"], DisplayResolutions.Available.Select(option => option.Label));
+        }
+        finally
+        {
+            // Kembalikan daftar semula agar tes lain tidak terpengaruh (ukuran terbesar = batas desktop semula).
+            DisplayResolutions.SetAvailable(original.Select(option => (option.Width, option.Height)), original[^1].Width, original[^1].Height);
         }
     }
 

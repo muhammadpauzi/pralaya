@@ -114,6 +114,8 @@ public sealed class SurvivalGame : Game
         };
 
         // Muat pengaturan tersimpan lalu isi nilai grafisnya sebelum kartu grafis dibuat (ApplyChanges belum boleh dipanggil).
+        // Daftar resolusi disesuaikan dengan monitor dulu, karena Normalize saat Load memakai daftar itu.
+        LoadDisplayResolutions();
         _settings = GameSettingsStore.Load(_settingsPath);
         GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: false);
 
@@ -455,6 +457,28 @@ public sealed class SurvivalGame : Game
         if ( !GameSettingsStore.Save(_settingsPath, _settings) )
         {
             Console.Error.WriteLine($"Matek: gagal menyimpan pengaturan ke {_settingsPath}");
+        }
+    }
+
+    /**
+     * Mengisi pilihan resolusi Settings dari mode yang didukung monitor, dibatasi ukuran desktop (jadi tidak ada 2K
+     * di monitor 1080p). Jika platform gagal melaporkan mode layar, daftar bawaan Core tetap dipakai agar game tetap bisa dibuka.
+     */
+    private static void LoadDisplayResolutions()
+    {
+        try
+        {
+            var adapter = GraphicsAdapter.DefaultAdapter;
+            var desktop = adapter.CurrentDisplayMode;
+            DisplayResolutions.SetAvailable(
+                adapter.SupportedDisplayModes.Select(mode => (mode.Width, mode.Height)),
+                desktop.Width,
+                desktop.Height
+            );
+        }
+        catch ( Exception exception )
+        {
+            Console.Error.WriteLine($"Matek: gagal membaca mode layar, memakai daftar resolusi bawaan ({exception.Message})");
         }
     }
 
