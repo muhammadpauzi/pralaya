@@ -2,64 +2,62 @@ using Matek.Core.UI;
 
 namespace Matek.Core.Tests;
 
-/// <summary>
-/// Unit test untuk <c>SplashScreenState</c>: timeline splash (fade-in, hold, fade-out) berbasis waktu.
-/// Waktu disuntikkan lewat parameter <c>Update(deltaSeconds)</c>, bukan dibaca dari jam sistem,
-/// sehingga test deterministik, instan, dan tidak butuh GPU untuk menggambar apa pun.
-/// </summary>
+/**
+ * Pengujian untuk SplashScreenState yang mengatur alur waktu layar pembuka
+ * (muncul perlahan, bertahan sejenak, lalu memudar). Karena waktu diberikan lewat
+ * parameter Update, pengujian berjalan instan tanpa menunggu waktu nyata atau memakai GPU.
+ */
 public sealed class SplashScreenStateTests
 {
-    // [Fact]: satu skenario tetap yang menelusuri seluruh timeline secara berurutan.
-    /// <summary>
-    /// Memastikan Alpha naik saat fade-in, penuh saat hold, turun saat fade-out,
-    /// lalu 0 dengan IsFinished = true setelah total durasi terlewati.
-    /// </summary>
+    /**
+     * Memastikan tingkat kecerahan (Alpha) naik saat muncul, penuh saat bertahan,
+     * turun saat memudar, lalu menjadi 0 dengan status selesai setelah seluruh durasi lewat.
+     */
     [Fact]
     public void Update_FadesInHoldsFadesOut_AndFinishes()
     {
-        // Arrange: timeline total 2 detik = fade-in 0.5 + hold 1.0 + fade-out 0.5.
+        // Atur durasi total 2 detik: 0.5 detik muncul, 1.0 detik diam, dan 0.5 detik memudar.
         var splashState = new SplashScreenState(fadeInSeconds: 0.5f, holdSeconds: 1.0f, fadeOutSeconds: 0.5f);
 
-        // Act & Assert: fade-in
-        // Waktu total 0.25 detik = setengah fade-in -> Alpha 0.5 (interpolasi linear).
+        /**
+         * Uji fase muncul perlahan: di detik 0.25 (setengah dari 0.5 detik),
+         * kecerahan harus berada di tengah-tengah yaitu 0.5 dan layar belum selesai.
+         * Nilai dibandingkan sampai 3 angka di belakang koma untuk menghindari selisih kecil hitungan desimal.
+         */
         splashState.Update(0.25f);
-        // precision: 3 = bandingkan setelah dibulatkan 3 desimal; float tidak selalu persis (0.1f + 0.2f != 0.3f).
         Assert.Equal(0.5f, splashState.Alpha, precision: 3);
         Assert.False(splashState.IsFinished);
 
-        // Act & Assert: hold
-        // Waktu total 0.75 detik -> sudah masuk fase hold, Alpha harus tepat penuh (1.0).
+        // Uji fase diam: tambah 0.50 detik (total 0.75 detik), kecerahan harus penuh (1.0).
         splashState.Update(0.50f);
         Assert.Equal(1.0f, splashState.Alpha, precision: 3);
         Assert.False(splashState.IsFinished);
 
-        // Act & Assert: fade-out
-        // Waktu total 1.75 detik -> 0.25 detik ke dalam fade-out 0.5 detik -> Alpha turun ke 0.5.
+        // Uji fase memudar: tambah 1.00 detik (total 1.75 detik), kecerahan turun kembali ke 0.5.
         splashState.Update(1.00f);
         Assert.Equal(0.5f, splashState.Alpha, precision: 3);
         Assert.False(splashState.IsFinished);
 
-        // Act & Assert: finished
-        // Waktu total 2.05 detik melewati akhir timeline -> Alpha dijepit (clamp) ke 0, bukan negatif.
+        // Uji selesai: tambah 0.30 detik (total 2.05 detik), kecerahan dibatasi tepat 0 dan status selesai aktif.
         splashState.Update(0.30f);
         Assert.Equal(0.0f, splashState.Alpha, precision: 3);
         Assert.True(splashState.IsFinished);
     }
 
-    /// <summary>
-    /// Memastikan Skip (pemain menekan tombol) langsung mengakhiri splash di frame itu juga,
-    /// tanpa menunggu timeline, dan Alpha langsung 0 agar tidak ada sisa gambar yang berkedip.
-    /// </summary>
+    /**
+     * Memastikan fungsi Skip (saat pemain menekan tombol untuk melewati pembukaan)
+     * langsung menyelesaikan layar seketika dan membuat kecerahan 0 agar gambar tidak berkedip.
+     */
     [Fact]
     public void Skip_ImmediatelyFinishesSplash()
     {
-        // Arrange: konstruktor default memakai durasi bawaan.
+        // Buat state layar pembuka dengan durasi bawaan.
         var splashState = new SplashScreenState();
 
-        // Act: lewati splash tanpa memanggil Update sekali pun.
+        // Langsung lewati layar pembuka tanpa memajukan waktu sedikit pun.
         splashState.Skip();
 
-        // Assert: Assert.True gagal bila nilai false; Alpha dibandingkan persis karena 0 di-set langsung, bukan hasil hitungan.
+        // Status harus langsung selesai dan kecerahan tepat 0.
         Assert.True(splashState.IsFinished);
         Assert.Equal(0f, splashState.Alpha);
     }

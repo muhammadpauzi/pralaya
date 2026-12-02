@@ -1,19 +1,32 @@
-// Program.cs memakai top-level statements (C# 9+): tidak perlu menulis class Program dan static void Main.
-// Compiler membuatkan Main secara otomatis, dan variabel "args" berisi argumen command line.
-// Launcher sengaja tipis: semua logika game ada di Matek.Engine/Matek.Core, jadi platform lain
-// (mis. konsol atau mobile) cukup membuat Program.cs sendiri yang memanggil SurvivalGame yang sama.
-// GameScreenId dan StartScreenArguments (logika murni, tanpa GPU).
+/**
+ * File ini memakai gaya "top-level statements" (fitur C# modern), jadi kita tidak perlu
+ * menulis "class Program" dan "static void Main" secara manual. Compiler akan membuatnya
+ * otomatis, dan variabel "args" berisi daftar argumen yang diketik saat menjalankan program.
+ *
+ * Launcher ini sengaja dibuat sangat tipis karena semua logika game ada di Matek.Engine
+ * dan Matek.Core. Jadi kalau nanti ingin membuat versi platform lain, cukup buat
+ * Program.cs baru yang memanggil SurvivalGame yang sama.
+ */
+
+// GameScreenId dan StartScreenArguments berasal dari Matek.Core (logika murni tanpa GPU).
 using Matek.Core.UI;
-// SurvivalGame: turunan Microsoft.Xna.Framework.Game yang berisi game loop bersama.
+// SurvivalGame adalah kelas utama game kita yang berisi loop utama MonoGame.
 using Matek.Engine;
 
-// Splash dinonaktifkan sementara (default MainMenu); aktifkan lagi dengan: -- --screen Splash
-// Parse membaca "--screen <Nama>" dari args; jika tidak ada atau tidak valid, pakai MainMenu.
+/**
+ * Untuk sementara layar Splash dilewati dan game langsung masuk ke MainMenu.
+ * Kalau ingin menyalakan layar Splash lagi, jalankan dengan argumen: -- --screen Splash.
+ * Fungsi Parse akan membaca "--screen <Nama>" dari args, atau memakai MainMenu jika tidak ada.
+ */
 GameScreenId startScreen = StartScreenArguments.Parse(args, GameScreenId.MainMenu);
 
-// "using var": game di-Dispose otomatis saat program selesai, sehingga GraphicsDevice,
-// jendela, dan resource Vulkan dilepas dengan bersih walau terjadi exception.
+/**
+ * Kata kunci "using var" memastikan objek game dibersihkan otomatis saat program selesai,
+ * sehingga kartu grafis (Vulkan) dan jendela game ditutup dengan rapi meski terjadi error.
+ */
 using var game = new SurvivalGame(startScreen);
-// Run() memblokir di sini dan menjalankan game loop MonoGame:
-// Initialize -> LoadContent -> (Update + Draw berulang tiap frame) -> UnloadContent saat jendela ditutup.
+/**
+ * Run() menjalankan loop utama MonoGame dan menahan program di sini sampai jendela ditutup.
+ * Urutannya: Initialize -> LoadContent -> (Update + Draw berulang tiap frame) -> UnloadContent.
+ */
 game.Run();

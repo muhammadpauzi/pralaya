@@ -2,53 +2,54 @@ using Matek.Core.UI;
 
 namespace Matek.Core.Tests;
 
-/// <summary>
-/// Unit test untuk <c>MainMenuState</c>: state murni menu utama (indeks item terpilih).
-/// State dipisah dari renderer (MainMenuScreen di Matek.Engine), sehingga logika navigasi
-/// bisa dites tanpa GraphicsDevice, keyboard, atau gamepad sungguhan.
-/// </summary>
+/**
+ * Pengujian untuk MainMenuState yang menyimpan posisi pilihan menu utama.
+ * Karena logika pilihan dipisah dari bagian penggambaran layar, kita bisa menguji
+ * perpindahan menu dengan cepat tanpa perlu membuka jendela game atau menekan tombol fisik.
+ */
 public sealed class MainMenuStateTests
 {
-    // [Fact]: test tunggal dengan skenario tetap, tanpa data parameter.
-    /// <summary>
-    /// Memastikan navigasi melingkar (wrap-around): naik dari item pertama lompat ke item terakhir,
-    /// dan turun dari item terakhir kembali ke item pertama, jadi pemain tidak "mentok".
-    /// </summary>
+    /**
+     * Memastikan navigasi menu bisa berputar melingkar: naik dari pilihan paling atas
+     * akan melompat ke paling bawah, dan turun dari paling bawah kembali ke paling atas.
+     */
     [Fact]
     public void MoveSelection_WrapsAroundTopAndBottom()
     {
-        // Arrange: menu baru harus mulai di item pertama (StartNewGame).
+        // Siapkan menu baru dan pastikan pilihan awalnya ada di item pertama (StartNewGame).
         var menuState = new MainMenuState();
-        // Assert awal ini memvalidasi asumsi test; jika default berubah, kegagalannya jelas di sini.
         Assert.Equal(MainMenuOption.StartNewGame, menuState.CurrentOption);
 
-        // Act & Assert: wrap top -> bottom
-        // -1 = naik satu; dari indeks 0 harus memutar ke item terakhir (Quit), bukan indeks negatif.
+        /**
+         * Uji putaran dari atas ke bawah: menggeser -1 (naik) dari posisi pertama
+         * harus langsung berpindah ke item terakhir (Quit), bukan menghasilkan indeks negatif.
+         */
         menuState.MoveSelection(-1);
         Assert.Equal(MainMenuOption.Quit, menuState.CurrentOption);
 
-        // Act & Assert: wrap bottom -> top
-        // +1 = turun satu; dari item terakhir harus kembali ke indeks 0, bukan keluar batas array.
+        /**
+         * Uji putaran dari bawah ke atas: menggeser +1 (turun) dari item terakhir
+         * harus kembali ke item pertama, bukan keluar dari batas daftar menu.
+         */
         menuState.MoveSelection(1);
         Assert.Equal(MainMenuOption.StartNewGame, menuState.CurrentOption);
     }
 
-    /// <summary>
-    /// Memastikan SetSelection (dipakai saat mouse hover di item) menerima indeks valid
-    /// dan mengabaikan indeks di luar rentang tanpa exception, sehingga pilihan lama tetap dipertahankan.
-    /// </summary>
+    /**
+     * Memastikan SetSelection (dipakai saat kursor mouse diarahkan ke menu) menerima indeks yang valid
+     * dan mengabaikan angka di luar daftar tanpa error sehingga pilihan sebelumnya tetap aman.
+     */
     [Fact]
     public void SetSelection_IgnoresOutOfRangeIndices()
     {
-        // Arrange: menu baru dengan pilihan default.
+        // Siapkan menu baru dengan pilihan awal bawaan.
         var menuState = new MainMenuState();
 
-        // Act & Assert: beberapa langkah berurutan, tiap langkah langsung dicek hasilnya.
-        // Indeks 1 valid -> pilihan pindah ke Settings.
+        // Indeks 1 masih berada di dalam daftar, jadi pilihan berpindah ke Settings.
         menuState.SetSelection(1);
         Assert.Equal(MainMenuOption.Settings, menuState.CurrentOption);
 
-        // Edge case: indeks 99 di luar rentang -> diabaikan, pilihan tetap Settings.
+        // Indeks 99 tidak ada di daftar, jadi harus diabaikan dan pilihan tetap di Settings.
         menuState.SetSelection(99);
         Assert.Equal(MainMenuOption.Settings, menuState.CurrentOption);
     }

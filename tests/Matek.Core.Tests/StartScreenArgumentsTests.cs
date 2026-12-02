@@ -2,38 +2,37 @@ using Matek.Core.UI;
 
 namespace Matek.Core.Tests;
 
-/// <summary>
-/// Unit test untuk <c>StartScreenArguments.Parse</c>: membaca argumen command-line
-/// (mis. <c>dotnet run -- --screen gameplay</c>) untuk memilih layar awal game saat debugging.
-/// Parser ini logika string murni di Matek.Core, jadi bisa dites tanpa membuka jendela game.
-/// </summary>
+/**
+ * Pengujian untuk StartScreenArguments.Parse yang membaca argumen baris perintah
+ * (misalnya "dotnet run -- --screen gameplay") untuk langsung membuka layar tertentu saat uji coba.
+ * Karena hanya memproses teks, fitur ini bisa diuji tanpa membuka jendela game.
+ */
 public sealed class StartScreenArgumentsTests
 {
-    // [Theory] = satu method test yang dijalankan berkali-kali, sekali per baris [InlineData].
-    // Tiap [InlineData] adalah kasus terpisah di laporan test; parameternya diisi berurutan.
-    /// <summary>
-    /// Memastikan Parse mengembalikan layar yang diminta bila valid, dan selalu jatuh ke
-    /// fallback (MainMenu) bila argumen kosong, tidak lengkap, atau tidak dikenal, tanpa exception.
-    /// </summary>
+    /**
+     * Memastikan fungsi Parse mengembalikan layar yang diminta jika argumennya valid,
+     * dan selalu kembali ke layar bawaan (MainMenu) tanpa error bila argumen kosong,
+     * tidak lengkap, atau berisi nama layar yang tidak dikenal.
+     */
     [Theory]
-    // Tanpa argumen sama sekali -> pakai fallback.
+    // Tanpa argumen sama sekali -> kembali ke layar bawaan MainMenu.
     [InlineData(new string[0], GameScreenId.MainMenu)]
-    // Nama huruf kecil tetap dikenali (parse case-insensitive).
+    // Huruf kecil tetap dikenali dengan benar.
     [InlineData(new[] { "--screen", "gameplay" }, GameScreenId.Gameplay)]
-    // Nama dengan huruf kapital persis seperti enum juga diterima.
+    // Huruf kapital yang persis seperti nama enum juga diterima.
     [InlineData(new[] { "--screen", "Splash" }, GameScreenId.Splash)]
-    // Edge case: flag di akhir tanpa nilai -> jangan IndexOutOfRange, pakai fallback.
+    // Kasus batas: flag "--screen" ditulis di akhir tanpa nilai -> tetap aman dan kembali ke MainMenu.
     [InlineData(new[] { "--screen" }, GameScreenId.MainMenu)]
-    // Nama layar yang tidak ada -> fallback.
+    // Nama layar tidak ada di daftar -> kembali ke MainMenu.
     [InlineData(new[] { "--screen", "nope" }, GameScreenId.MainMenu)]
-    // Edge case: angka di luar enum; Enum.TryParse menerima angka, jadi parser harus menolaknya.
+    // Kasus batas: angka di luar daftar enum harus ditolak agar tidak menghasilkan nilai layar acak.
     [InlineData(new[] { "--screen", "7" }, GameScreenId.MainMenu)]
     public void Parse_ReturnsRequestedScreenOrFallback(string[] arguments, GameScreenId expectedScreen)
     {
-        // Act: tidak ada Arrange karena input sudah datang dari [InlineData]; panggil method yang dites.
+        // Panggil fungsi Parse dengan daftar argumen dari data uji dan layar bawaan MainMenu.
         GameScreenId startScreen = StartScreenArguments.Parse(arguments, GameScreenId.MainMenu);
 
-        // Assert: Assert.Equal(expected, actual); urutan penting agar pesan gagal tidak terbalik.
+        // Pastikan layar hasil bacaan sama dengan layar yang diharapkan.
         Assert.Equal(expectedScreen, startScreen);
     }
 }

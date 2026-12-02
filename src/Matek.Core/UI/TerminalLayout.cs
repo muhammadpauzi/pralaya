@@ -1,114 +1,98 @@
-// StringBuilder ada di System.Text; dipakai untuk menyusun teks tanpa membuat string baru berulang kali.
+// StringBuilder dipakai untuk menyusun teks panjang tanpa membuat string baru berulang kali.
 using System.Text;
 
-// File-scoped namespace: semua tipe di bawah masuk ke Matek.Core.UI.
+// Semua tipe di file ini masuk ke namespace Matek.Core.UI.
 namespace Matek.Core.UI;
 
-/// <summary>
-/// Persegi panjang integer milik Core (pengganti <c>Microsoft.Xna.Framework.Rectangle</c>).
-/// Core sengaja tidak mereferensikan MonoGame, jadi punya tipe sendiri; layer Engine
-/// mengonversinya ke Rectangle MonoGame saat menggambar.
-/// </summary>
-/// <remarks>
-/// <c>readonly record struct</c>: value type (disimpan di stack/inline, tanpa alokasi heap),
-/// immutable, dan compiler otomatis membuat constructor, properti X/Y/Width/Height,
-/// Equals/GetHashCode, serta ToString. Cocok untuk data kecil yang sering dibuat per frame.
-/// </remarks>
-/// <param name="X">Koordinat kiri (piksel).</param>
-/// <param name="Y">Koordinat atas (piksel).</param>
-/// <param name="Width">Lebar (piksel).</param>
-/// <param name="Height">Tinggi (piksel).</param>
+/**
+ * Bentuk persegi panjang berbasis bilangan bulat milik Core (pengganti Rectangle milik MonoGame).
+ * Core sengaja tidak memakai MonoGame agar tetap murni logika; bagian Engine nanti mengubahnya
+ * ke Rectangle MonoGame saat menggambar. Tipe "readonly record struct" membuatnya ringan dan
+ * isinya tidak berubah setelah dibuat, cocok untuk data kecil yang sering dipakai tiap frame.
+ */
 public readonly record struct RectI(int X, int Y, int Width, int Height)
 {
-    /// <summary>
-    /// Mengecek apakah titik (mis. posisi mouse) berada di dalam persegi. Dipakai untuk hit-test hover/klik menu.
-    /// </summary>
-    /// <remarks>
-    /// Batas kiri/atas inklusif (&gt;=), batas kanan/bawah eksklusif (&lt;), sama seperti Rectangle MonoGame,
-    /// sehingga dua persegi yang bersebelahan tidak sama-sama "memiliki" piksel di garis batasnya.
-    /// </remarks>
-    /// <returns>True jika titik ada di dalam persegi.</returns>
+    /**
+     * Mengecek apakah titik (misalnya posisi kursor mouse) berada di dalam persegi ini.
+     * Batas kiri dan atas ikut dihitung (>=), sedangkan batas kanan dan bawah tidak (<),
+     * sama seperti aturan MonoGame agar dua kotak yang bersebelahan tidak berebut piksel perbatasan.
+     */
     public bool Contains(int pointX, int pointY) =>
         pointX >= X && pointX < X + Width && pointY >= Y && pointY < Y + Height;
 }
 
-/// <summary>
-/// Utilitas tata letak Terminal ASCII tanpa alokasi GC dan pemusatan matematis terhadap viewport.
-/// Menggunakan karakter Unicode Box-Drawing (╔═╗║╚╝) dan Block Elements (█░).
-/// </summary>
-/// <remarks>
-/// Semua method <c>Append*</c> menulis ke <see cref="StringBuilder"/> milik pemanggil yang dibuat sekali
-/// lalu di-<c>Clear()</c> tiap frame. Dengan begitu Draw() tidak membuat string baru, GC tidak terpicu,
-/// dan tidak ada stutter. Karakter Box-Drawing harus ada di TerminalFont (.spritefont), kalau tidak
-/// SpriteFont akan melempar exception saat menggambar karakter yang tidak dikenalnya.
-/// </remarks>
+/**
+ * Alat bantu tata letak Terminal ASCII tanpa memesan memori baru saat layar digambar,
+ * sekaligus perhitungan posisi tengah terhadap ukuran layar.
+ * Memakai karakter bingkai Unicode (╔═╗║╚╝) dan balok progres (█░).
+ * Semua method Append* menulis ke StringBuilder yang dibuat sekali lalu dikosongkan tiap frame,
+ * sehingga game berjalan mulus. Pastikan karakter bingkai ini terdaftar di TerminalFont.
+ */
 public static class TerminalLayout
 {
-    /// <summary>Menghitung posisi panel agar tepat di tengah viewport.</summary>
-    /// <param name="viewportWidth">Lebar layar (piksel).</param>
-    /// <param name="viewportHeight">Tinggi layar (piksel).</param>
-    /// <param name="panelWidth">Lebar panel.</param>
-    /// <param name="panelHeight">Tinggi panel.</param>
-    /// <returns>Persegi panel yang sudah dipusatkan.</returns>
+    // Menghitung posisi (X, Y) agar sebuah panel berada tepat di tengah layar.
     public static RectI CenterRect(int viewportWidth, int viewportHeight, int panelWidth, int panelHeight)
     {
-        // Sisa ruang (layar - panel) dibagi dua: setengah di kiri/atas, setengah di kanan/bawah.
-        // Pembagian integer membulatkan ke bawah, jadi posisi selalu piksel utuh (teks tetap tajam).
+        /**
+         * Sisa ruang kosong (layar dikurangi panel) dibagi dua agar kiri-kanan dan atas-bawah seimbang.
+         * Pembagian bilangan bulat menghasilkan koordinat piksel utuh supaya teks tetap tajam.
+         */
         int originX = ( viewportWidth - panelWidth ) / 2;
         int originY = ( viewportHeight - panelHeight ) / 2;
         return new RectI(originX, originY, panelWidth, panelHeight);
     }
 
-    /// <summary>
-    /// Menghitung persegi tujuan bergaya CSS <c>object-fit: cover</c> agar gambar selalu memenuhi
-    /// seluruh layar di rasio aspek apa pun tanpa gepeng atau garis hitam.
-    /// </summary>
-    /// <remarks>
-    /// Bagian gambar yang melebihi layar akan terpotong (keluar viewport) secara merata di kedua sisi.
-    /// </remarks>
-    /// <returns>Persegi gambar; bisa lebih besar dari layar dan berkoordinat negatif.</returns>
+    /**
+     * Menghitung ukuran dan posisi gambar agar selalu memenuhi seluruh layar di rasio aspek apa pun
+     * (mirip CSS "object-fit: cover"), tanpa gambar menjadi gepeng atau menyisakan garis hitam.
+     * Bagian gambar yang melebihi ukuran layar akan terpotong merata di kedua sisi.
+     */
     public static RectI ComputeCoverRectangle(int viewportWidth, int viewportHeight, int imageWidth, int imageHeight)
     {
-        // Guard: ukuran nol/negatif (mis. jendela di-minimize) akan membuat pembagian tidak valid.
-        // Kembalikan persegi seukuran layar (dijepit minimal 0) sebagai fallback aman.
+        /**
+         * Jika ukuran layar atau gambar 0/negatif (misalnya jendela sedang di-minimize),
+         * kembalikan ukuran layar apa adanya sebagai pengaman agar tidak terjadi pembagian dengan nol.
+         */
         if (viewportWidth <= 0 || viewportHeight <= 0 || imageWidth <= 0 || imageHeight <= 0)
         {
             return new RectI(0, 0, Math.Max(0, viewportWidth), Math.Max(0, viewportHeight));
         }
 
-        // Skala yang dibutuhkan agar lebar pas, dan skala agar tinggi pas.
-        // Cast (float) wajib: tanpa itu pembagian int/int akan membuang pecahan (mis. 1920/1080 = 1).
+        /**
+         * Hitung skala untuk mencocokkan lebar dan skala untuk mencocokkan tinggi.
+         * Konversi ke (float) wajib dilakukan agar angka pecahannya tidak hilang terpotong.
+         */
         float scaleX = (float)viewportWidth / imageWidth;
         float scaleY = (float)viewportHeight / imageHeight;
-        // "cover" memakai skala TERBESAR agar kedua sisi tertutup (versi "contain" memakai skala terkecil).
+        // Untuk mode "cover", pilih skala TERBESAR supaya seluruh layar tertutup penuh.
         float coverScale = MathF.Max(scaleX, scaleY);
 
-        // Ceiling (bulat ke atas) agar tidak tersisa celah 1 piksel di tepi akibat pembulatan ke bawah.
+        // Bulatkan ke atas agar tidak ada celah 1 piksel di tepi layar.
         int drawWidth = (int)MathF.Ceiling(imageWidth * coverScale);
         int drawHeight = (int)MathF.Ceiling(imageHeight * coverScale);
-        // Pusatkan; hasilnya bisa negatif bila gambar lebih besar dari layar (bagian luar terpotong).
+        // Pusatkan gambar; koordinat bisa negatif jika gambar lebih besar dari layar.
         int originX = (viewportWidth - drawWidth) / 2;
         int originY = (viewportHeight - drawHeight) / 2;
 
         return new RectI(originX, originY, drawWidth, drawHeight);
     }
 
-    /// <summary>
-    /// Menulis bar progres ASCII seperti [████████░░░░] langsung ke StringBuilder yang dipakai ulang.
-    /// </summary>
-    /// <param name="stringBuilder">Buffer tujuan (dibuat sekali oleh pemanggil, bukan per frame).</param>
-    /// <param name="normalizedValue">Nilai 0..1 (mis. HP / MaxHP); di luar rentang akan dijepit.</param>
-    /// <param name="totalCells">Jumlah sel bar; default 12.</param>
+    /**
+     * Menulis bar progres ASCII seperti [████████░░░░] ke StringBuilder milik pemanggil.
+     * Nilai normalizedValue (0..1, misalnya HP / MaxHP) di luar rentang akan dijepit ke 0..1.
+     */
     public static void AppendProgressBar(StringBuilder stringBuilder, float normalizedValue, int totalCells = 12)
     {
-        // Clamp agar nilai aneh (negatif atau > 1) tidak membuat bar kelebihan/kekurangan sel.
+        // Jaga agar nilai di bawah 0 atau di atas 1 tidak membuat panjang bar menjadi kacau.
         float clampedValue = Math.Clamp(normalizedValue, 0f, 1f);
-        // Ubah persentase ke jumlah sel terisi; Round agar 0.5 sel dibulatkan ke terdekat.
+        // Ubah persentase menjadi jumlah kotak yang terisi, dibulatkan ke angka terdekat.
         int filledCells = ( int )MathF.Round(clampedValue * totalCells);
 
         stringBuilder.Append('[');
-        // Satu karakter per sel: '█' (penuh) untuk sel terisi, '░' (redup) untuk sisanya.
-        // Append(char) tidak mengalokasi string, cukup menulis ke buffer internal StringBuilder.
+        /**
+         * Tulis satu karakter per kotak: '█' untuk yang terisi dan '░' untuk sisanya.
+         * Menulis satu per satu dengan Append(char) tidak membuat teks sementara baru di memori.
+         */
         for ( int cellIndex = 0; cellIndex < totalCells; cellIndex++ )
         {
             stringBuilder.Append(cellIndex < filledCells ? '█' : '░');
@@ -117,20 +101,16 @@ public static class TerminalLayout
         stringBuilder.Append(']');
     }
 
-    /// <summary>Menulis garis atas kotak: ╔═══╗.</summary>
-    /// <param name="stringBuilder">Buffer tujuan.</param>
-    /// <param name="innerWidth">Jumlah karakter di antara kedua sudut.</param>
+    // Menulis garis bingkai bagian atas kotak: ╔═══╗.
     public static void AppendTopBorder(StringBuilder stringBuilder, int innerWidth)
     {
         stringBuilder.Append('╔');
-        // Overload Append(char, repeatCount) mengulang karakter tanpa loop manual dan tanpa alokasi.
+        // Append(char, jumlah) mengulang karakter '═' tanpa perlu menulis loop manual.
         stringBuilder.Append('═', innerWidth);
         stringBuilder.Append('╗');
     }
 
-    /// <summary>Menulis garis bawah kotak: ╚═══╝.</summary>
-    /// <param name="stringBuilder">Buffer tujuan.</param>
-    /// <param name="innerWidth">Jumlah karakter di antara kedua sudut.</param>
+    // Menulis garis bingkai bagian bawah kotak: ╚═══╝.
     public static void AppendBottomBorder(StringBuilder stringBuilder, int innerWidth)
     {
         stringBuilder.Append('╚');
@@ -138,37 +118,34 @@ public static class TerminalLayout
         stringBuilder.Append('╝');
     }
 
-    /// <summary>
-    /// Menulis satu baris isi kotak dengan teks di tengah: ║  TEKS  ║. Teks yang terlalu panjang dipotong.
-    /// </summary>
-    /// <remarks>
-    /// <see cref="ReadOnlySpan{T}"/> adalah "jendela" ke data karakter yang sudah ada (string, array, stackalloc).
-    /// Memotongnya dengan <c>text[..n]</c> tidak menyalin data, berbeda dengan <c>Substring</c> yang membuat string baru.
-    /// </remarks>
-    /// <param name="stringBuilder">Buffer tujuan.</param>
-    /// <param name="text">Teks isi baris.</param>
-    /// <param name="innerWidth">Lebar bagian dalam kotak (tanpa dua karakter ║).</param>
+    /**
+     * Menulis satu baris isi kotak dengan teks rata tengah: ║  TEKS  ║.
+     * Jika teks lebih panjang dari lebar dalam kotak (innerWidth), teks akan dipotong.
+     * Parameter ReadOnlySpan<char> memungkinkan pemotongan teks tanpa menyalin memori baru.
+     */
     public static void AppendBoxedLine(StringBuilder stringBuilder, ReadOnlySpan<char> text, int innerWidth)
     {
         stringBuilder.Append('║');
-        // Panjang teks yang benar-benar tampil, maksimal selebar kotak.
+        // Panjang teks yang benar-benar muat dan akan ditampilkan.
         int visibleLength = Math.Min(text.Length, innerWidth);
-        // Padding kiri = setengah sisa ruang (bulat ke bawah).
+        // Spasi kiri = setengah sisa ruang.
         int leftPadding = ( innerWidth - visibleLength ) / 2;
-        // Padding kanan = sisa sebenarnya, jadi jika ganjil kelebihan 1 spasi jatuh ke kanan
-        // dan total lebar baris selalu tepat innerWidth (garis ║ kanan tetap lurus).
+        /**
+         * Spasi kanan = sisa ruang sebenarnya, sehingga jika sisa ruangnya ganjil,
+         * kelebihan 1 spasi masuk ke kanan dan garis ║ kanan tetap sejajar lurus.
+         */
         int rightPadding = innerWidth - visibleLength - leftPadding;
 
-        // Isi spasi kiri hanya jika perlu.
+        // Tambahkan spasi kiri jika memang ada ruang kosong.
         if ( leftPadding > 0 )
         {
             stringBuilder.Append(' ', leftPadding);
         }
 
-        // Range operator [..visibleLength] = karakter indeks 0 sampai sebelum visibleLength (memotong teks panjang).
+        // Ambil potongan teks dari awal sampai visibleLength saja.
         stringBuilder.Append(text[..visibleLength]);
 
-        // Isi spasi kanan hanya jika perlu.
+        // Tambahkan spasi kanan jika memang ada ruang kosong.
         if ( rightPadding > 0 )
         {
             stringBuilder.Append(' ', rightPadding);

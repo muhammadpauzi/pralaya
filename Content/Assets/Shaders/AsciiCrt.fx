@@ -1,55 +1,61 @@
-// AsciiCrt.fx — Shader Model 6.0 (Vulkan DXC & DirectX)
-// Subtle horizontal CRT scanlines and phosphor glow for the ASCII Tactical Terminal UI.
-//
-// Konsep: ini pixel shader untuk SpriteBatch. SpriteBatch sudah menyediakan vertex shader bawaan,
-// jadi kita cukup menulis pixel shader (dijalankan sekali untuk SETIAP pixel yang digambar).
+/**
+ * AsciiCrt.fx — Shader Model 6.0 (Vulkan DXC & DirectX)
+ * Efek garis layar CRT tipis dan pendar fosfor untuk tampilan Terminal Taktis ASCII.
+ *
+ * Ini adalah pixel shader untuk SpriteBatch: SpriteBatch sudah mengurus posisi sudut gambar,
+ * jadi kita cukup menulis program yang menghitung warna untuk SETIAP pixel di layar.
+ */
 
-// Uniform: nilai yang dikirim dari C# lewat effect.Parameters["Nama"].SetValue(...)
-float ScreenHeight;      // tinggi layar (px), untuk menentukan jumlah garis scanline
-float ScanlineIntensity; // 0 = tanpa scanline, 1 = garis gelap penuh
-float GlowStrength;      // kekuatan pendar fosfor pada pixel terang
+// Nilai kiriman dari kode C# lewat effect.Parameters["Nama"].SetValue(...)
+float ScreenHeight;      // Tinggi layar dalam pixel, untuk mengatur kerapatan garis scanline.
+float ScanlineIntensity; // Kekuatan garis gelap (0 = tanpa garis, 1 = garis gelap penuh).
+float GlowStrength;      // Kekuatan efek pendar cahaya pada bagian layar yang terang.
 
-// register(t0)/(s0) WAJIB eksplisit: DesktopVK menggeser slot +32, tanpa ini slot jadi -31 dan crash.
-// t0 = slot tekstur pertama, yaitu tekstur yang dikirim spriteBatch.Draw(...)
+/**
+ * ": register(t0)" dan ": register(s0)" WAJIB ditulis di DesktopVK agar slot tekstur tidak salah alamat dan crash.
+ * t0 adalah slot tekstur pertama yang dikirim saat memanggil spriteBatch.Draw(...).
+ */
 Texture2D SpriteTexture : register(t0);
 SamplerState SpriteTextureSampler : register(s0)
 {
-    AddressU = Clamp;   // UV di luar 0..1 dijepit ke tepi (tidak diulang)
+    AddressU = Clamp;   // Koordinat di luar 0..1 dijepit ke tepi gambar agar tidak diulang.
     AddressV = Clamp;
-    Filter = Linear;    // interpolasi bilinear antar texel
+    Filter = Linear;    // Penghalusan warna secara lembut di antara titik-titik gambar.
 };
 
-// Struktur ini harus cocok dengan output vertex shader bawaan SpriteBatch
+// Bentuk data yang dikirim dari tahap posisi (vertex shader) bawaan SpriteBatch ke pixel shader.
 struct VertexShaderOutput
 {
-    float4 Position : SV_POSITION;        // posisi pixel di layar
-    float4 Color : COLOR0;                // warna tint dari parameter color di spriteBatch.Draw
-    float2 TextureCoordinates : TEXCOORD0; // UV 0..1 di dalam tekstur
+    float4 Position : SV_POSITION;         // Posisi pixel di layar.
+    float4 Color : COLOR0;                 // Warna tambahan dari parameter warna di spriteBatch.Draw.
+    float2 TextureCoordinates : TEXCOORD0; // Koordinat 0..1 pada gambar tekstur.
 };
 
-// SV_TARGET = nilai yang dikembalikan ditulis sebagai warna akhir pixel
+// SV_TARGET menandakan hasil fungsi ini langsung menjadi warna akhir pixel di layar.
 float4 MainPS(VertexShaderOutput input) : SV_TARGET
 {
-    // Ambil warna tekstur lalu kalikan dengan tint SpriteBatch (perilaku default SpriteBatch)
+    // Ambil warna asli tekstur lalu kalikan dengan warna tint dari SpriteBatch.
     float4 baseCol = SpriteTexture.Sample(SpriteTextureSampler, input.TextureCoordinates) * input.Color;
 
-    // Fallback 720 jika C# lupa mengirim ScreenHeight (uniform tanpa nilai = 0)
+    // Jika C# belum sempat mengirim ScreenHeight (bernilai 0), gunakan nilai bawaan 720.
     float height = ScreenHeight > 1.0 ? ScreenHeight : 720.0;
 
-    // sin() berosilasi sepanjang sumbu Y: 1 periode per 2 pixel -> pola garis terang/gelap
-    // "* 0.5 + 0.5" mengubah rentang sin dari -1..1 menjadi 0..1
+    /**
+     * Fungsi sin() membuat gelombang naik-turun di sepanjang sumbu Y untuk membentuk pola garis terang-gelap.
+     * "* 0.5 + 0.5" mengubah rentang gelombang dari -1..1 menjadi 0..1.
+     */
     float scan = sin(input.TextureCoordinates.y * height * 3.14159265) * 0.5 + 0.5;
     float scanFactor = 1.0 - (scan * ScanlineIntensity);
 
-    // Luma = kecerahan yang dirasakan mata (hijau paling dominan). Pixel terang mendapat glow lebih.
+    // Menghitung tingkat kecerahan warna (mata manusia paling peka pada warna hijau) untuk memberi pendar pada pixel terang.
     float luma = dot(baseCol.rgb, float3(0.299, 0.587, 0.114));
     float3 glow = baseCol.rgb * (luma * GlowStrength);
 
-    // Alpha dipertahankan agar transparansi sprite tetap benar
+    // Pertahankan nilai alpha asli agar bagian gambar yang transparan tetap tembus pandang.
     return float4((baseCol.rgb * scanFactor) + glow, baseCol.a);
 }
 
-// technique/pass: cara MonoGame memilih shader mana yang dipakai. ps_6_0 = Shader Model 6.0 via DXC.
+// Menentukan versi shader yang dipakai MonoGame (ps_6_0 = Shader Model 6.0 lewat compiler DXC).
 technique AsciiCrt
 {
     pass P0

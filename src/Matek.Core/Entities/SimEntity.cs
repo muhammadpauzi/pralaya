@@ -1,64 +1,64 @@
-// System.Numerics: tipe vektor/matriks/quaternion bawaan .NET yang dipercepat SIMD.
-// Dipakai di Matek.Core (bukan Microsoft.Xna.Framework) agar Core bebas dependensi MonoGame.
+/**
+ * System.Numerics menyediakan tipe vektor, matriks, dan rotasi (quaternion) bawaan .NET.
+ * Kita memakai ini di Matek.Core agar logika game tetap terpisah dari MonoGame.
+ */
 using System.Numerics;
 
 namespace Matek.Core.Entities;
 
-/// <summary>
-/// Satu entitas simulasi (pemain atau zombie): posisi, gerak, nyawa, tampilan,
-/// animator, dan buffer pose kerangka 19-bone.
-/// </summary>
-/// <remarks>
-/// <c>sealed</c> mencegah pewarisan; selain menegaskan desain, JIT bisa melakukan devirtualisasi.
-/// Data fisik memakai public field (bukan property) agar bisa diubah langsung
-/// (misal <c>Position += ...</c>) tanpa overhead getter/setter dan tanpa salinan struct.
-/// </remarks>
+/**
+ * Mewakili satu karakter di dunia simulasi (pemain atau zombie), lengkap dengan posisi,
+ * kecepatan, nyawa, tampilan, pengatur animasi, serta wadah pose kerangka 19 tulang.
+ *
+ * Kelas ini memakai "sealed" (tidak bisa diwariskan) dan variabel fisik langsung (field)
+ * agar nilai seperti posisi bisa diubah cepat tanpa banyak perantara.
+ */
 public sealed class SimEntity
 {
-    // --- Identitas (read-only setelah dibuat; property get-only hanya bisa di-set di constructor) ---
-    // ID unik yang diberikan SimulationWorld.
+    /**
+     * Identitas entitas yang hanya bisa diisi sekali saat objek dibuat.
+     */
+    // ID unik yang diberikan oleh SimulationWorld.
     public int Id { get; }
-    // Jenis entitas (Player/Zombie).
+    // Jenis entitas (Player atau Zombie).
     public EntityKind Kind { get; }
-    // --- Keadaan fisik di dunia (meter, sumbu Y ke atas, bidang tanah = XZ) ---
-    // Posisi akar karakter (titik di kaki) dalam meter.
+    // Keadaan fisik di dunia game (satuan meter, sumbu Y ke atas, permukaan tanah di bidang XZ).
     public Vector3 Position;
-    // Kecepatan dalam meter/detik.
+    // Kecepatan gerak dalam satuan meter per detik.
     public Vector3 Velocity;
-    // Arah hadap (vektor satuan). Default UnitZ = (0, 0, 1) menghadap +Z.
+    // Arah hadap karakter (vektor panjang 1). Awalnya menghadap ke arah +Z.
     public Vector3 Forward = Vector3.UnitZ;
-    // Nyawa saat ini dan maksimum.
+    // Nyawa saat ini dan batas nyawa maksimum.
     public float Health = 100f;
     public float MaxHealth = 100f;
-    // Radius tabrakan 0.35 m (kira-kira setengah lebar bahu manusia).
+    // Jari-jari lingkaran tabrakan 0.35 meter (kira-kira setengah lebar bahu manusia).
     public float Radius = 0.35f;
 
-    // --- Nilai turunan (computed property, dihitung tiap kali dibaca, tidak disimpan) ---
-    // Hidup selama nyawa di atas nol.
+    // Nilai yang dihitung otomatis setiap kali dibaca (tidak disimpan di memori terpisah).
     public bool IsAlive => Health > 0f;
-    // Rasio 0..1 untuk health bar; dijaga dari pembagian dengan nol bila MaxHealth = 0.
+    // Persentase nyawa (0 sampai 1) untuk tampilan bar darah; dijaga agar tidak membagi dengan 0.
     public float HealthRatio => MaxHealth > 0f ? Health / MaxHealth : 0f;
 
-    // Tampilan (livery + gear bolt-on). Field struct agar bisa diubah per anggota.
+    // Pengaturan tampilan (pakaian dan perlengkapan yang menempel).
     public CharacterAppearance Appearance;
-    // Animator lokomosi milik entitas ini; dibuat sekali bersama entitas.
+    // Pengatur animasi gerak milik karakter ini; dibuat sekali bersama entitas.
     public LocomotionAnimator Animator { get; } = new();
 
-    // --- Buffer pose kerangka ---
-    // Dialokasikan SEKALI saat entitas dibuat lalu ditimpa tiap frame (zero-allocation di hot loop).
-    // "readonly" di sini berarti referensi array tidak bisa diganti, isinya tetap boleh diubah.
-    // Rotasi lokal tiap tulang relatif terhadap tulang induknya (hasil animator).
+    /**
+     * Wadah pose kerangka 19 tulang.
+     * Array ini dipesan SEKALI saja saat karakter dibuat lalu isinya ditimpa setiap frame,
+     * agar game tidak lambat karena terus-menerus memesan memori baru saat layar digambar.
+     * Kata "readonly" berarti daftar array-nya tetap, tetapi isi angkanya boleh diubah.
+     */
+    // Rotasi lokal tiap tulang terhadap tulang induknya (diisi oleh animator).
     public readonly Quaternion[] LocalBoneRotations = new Quaternion[Skeleton19.BoneCount];
-    // Matriks dunia tiap tulang (hasil akhir) untuk skinning dan menempel gear.
+    // Posisi dan rotasi akhir tiap tulang di dunia 3D untuk menggerakkan model dan menempelkan barang.
     public readonly Matrix4x4[] WorldBoneMatrices = new Matrix4x4[Skeleton19.BoneCount];
 
-    /// <summary>
-    /// Membuat entitas baru dengan pose awal netral.
-    /// </summary>
-    /// <param name="id">ID unik dari <c>SimulationWorld</c>.</param>
-    /// <param name="kind">Jenis entitas.</param>
-    /// <param name="position">Posisi awal dalam meter.</param>
-    /// <param name="appearance">Livery dan gear awal.</param>
+    /**
+     * Membuat entitas baru dengan pose awal berdiri netral.
+     * Parameter: id unik, jenis entitas, posisi awal (meter), dan tampilan awal.
+     */
     public SimEntity(int id, EntityKind kind, Vector3 position, CharacterAppearance appearance)
     {
         Id = id;
@@ -66,8 +66,10 @@ public sealed class SimEntity
         Position = position;
         Appearance = appearance;
 
-        // Array baru berisi nol semua. Quaternion nol dan matriks nol TIDAK valid
-        // (akan menggepengkan mesh), jadi diisi Identity = "tanpa rotasi/tanpa transform".
+        /**
+         * Array yang baru dibuat berisi angka nol semua. Rotasi dan matriks nol tidak valid
+         * (bisa membuat model 3D gepeng), jadi kita isi Identity yang berarti "posisi netral".
+         */
         for ( int boneIndex = 0; boneIndex < Skeleton19.BoneCount; boneIndex++ )
         {
             LocalBoneRotations[boneIndex] = Quaternion.Identity;
@@ -75,28 +77,33 @@ public sealed class SimEntity
         }
     }
 
-    /// <summary>
-    /// Memajukan animasi lalu menghitung ulang matriks dunia semua tulang.
-    /// Dipanggil sekali per tick simulasi; tidak mengalokasikan memori.
-    /// </summary>
-    /// <param name="elapsedSeconds">Durasi tick dalam detik.</param>
+    /**
+     * Memajukan animasi dan menghitung ulang posisi akhir semua tulang di dunia 3D.
+     * Dipanggil sekali setiap langkah simulasi tanpa memesan memori baru.
+     */
     public void UpdateAnimationAndSkeleton(float elapsedSeconds)
     {
-        // Kecepatan horizontal (bidang XZ) saja; gerak vertikal (Y) tidak memengaruhi langkah kaki.
-        // Vector2 adalah struct, jadi "new" di sini tidak mengalokasikan heap.
+        /**
+         * Kita hanya menghitung kecepatan mendatar (X dan Z) karena gerakan naik-turun
+         * tidak memengaruhi langkah kaki. Vector2 adalah tipe nilai kecil, jadi tidak membebani memori.
+         */
         float planarSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
-        // Pilih clip dan majukan fase animasi sesuai kecepatan (anti foot sliding).
+        // Pilih animasi dan majukan siklus langkah sesuai kecepatan agar kaki tidak meluncur.
         Animator.Update(elapsedSeconds, planarSpeed);
-        // Tulis rotasi lokal tiap tulang ke buffer yang sudah ada (array otomatis jadi Span).
+        // Tulis rotasi lokal tiap tulang ke dalam array yang sudah disiapkan.
         Animator.EvaluatePose(LocalBoneRotations);
 
-        // Sudut yaw (putaran di sumbu Y) dari arah hadap. Atan2(X, Z) memberi 0 saat menghadap +Z,
-        // cocok dengan Forward default UnitZ.
+        /**
+         * Hitung sudut hadap (putaran di sumbu Y) dari arah Forward.
+         * Atan2(X, Z) menghasilkan 0 saat menghadap ke arah +Z.
+         */
         float yawRadians = MathF.Atan2(Forward.X, Forward.Z);
-        // Matriks akar = rotasi dulu, lalu translasi. System.Numerics memakai konvensi row-vector,
-        // sehingga A * B berarti "terapkan A, lalu B" (urutan baca kiri ke kanan).
+        /**
+         * Matriks akar menggabungkan putaran badan lalu perpindahan posisi di dunia.
+         * Di System.Numerics, A * B berarti terapkan A lebih dulu, baru B.
+         */
         Matrix4x4 rootWorldMatrix = Matrix4x4.CreateRotationY(yawRadians) * Matrix4x4.CreateTranslation(Position);
-        // Turunkan transform dari akar ke seluruh hierarki tulang, ditulis in-place ke WorldBoneMatrices.
+        // Hitung posisi akhir seluruh tulang dari pangkal hingga ujung jari ke dalam WorldBoneMatrices.
         Skeleton19.ComputeWorldMatrices(
             rootWorldMatrix,
             Appearance.BodyType,

@@ -1,22 +1,21 @@
-// File-scoped namespace (C# 10+): semua tipe di file ini otomatis masuk namespace Matek.Core.UI
-// tanpa perlu blok kurung kurawal tambahan, jadi indentasi file lebih dangkal.
+/**
+ * Semua tipe di file ini otomatis masuk ke namespace Matek.Core.UI
+ * tanpa perlu tanda kurung kurawal tambahan.
+ */
 namespace Matek.Core.UI;
 
-/// <summary>
-/// Identitas setiap layar (screen) utama game. Game loop memakai nilai ini untuk memilih
-/// layar mana yang sedang di-Update dan di-Draw (pola sederhana "state machine" layar).
-/// </summary>
-/// <remarks>
-/// <c>: byte</c> membuat ukuran enum hanya 1 byte (default enum adalah <c>int</c> 4 byte).
-/// Nilai ditulis eksplisit (= 0, = 1, ...) supaya angka tidak berubah diam-diam saat urutan
-/// anggota diubah, penting jika nilai ini pernah disimpan atau dibandingkan sebagai angka.
-/// </remarks>
+/**
+ * Identitas setiap layar utama di dalam game. Game loop memakai nilai ini untuk memilih
+ * layar mana yang sedang aktif dijalankan dan digambar.
+ * Penulisan ": byte" membuat ukuran data ini hanya 1 byte (lebih hemat dari int yang 4 byte).
+ * Angkanya ditulis langsung (= 0, = 1, ...) supaya tidak bergeser jika urutan daftarnya diubah.
+ */
 public enum GameScreenId : byte
 {
-    // Layar logo pembuka yang memudar masuk lalu keluar (lihat SplashScreenState).
+    // Layar logo pembuka yang muncul lalu menghilang perlahan (lihat SplashScreenState).
     Splash = 0,
     // Menu utama: START NEW GAME, SETTINGS, QUIT (lihat MainMenuState).
     MainMenu = 1,
-    // Layar permainan inti tempat simulasi survival berjalan.
+    // Layar permainan utama tempat simulasi bertahan hidup berjalan.
     Gameplay = 2
 }

@@ -6,88 +6,88 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Matek.Engine.UI;
 
-/// <summary>
-/// Komponen daftar tombol terminal rata tengah yang dipakai Main Menu &amp; Pause Menu:
-/// item aktif inverse-video (blok amber seukuran teks + padding) dengan efek "decode" dan kursor
-/// berkedip, item lain amber redup yang ikut ter-glitch. Menyimpan area klik untuk hit-test mouse.
-/// Alur pemakaian per frame: <see cref="Layout"/> (hitung posisi) → <see cref="FindPointerSelection"/>
-/// (cek mouse) → <see cref="Draw"/> (gambar). Komponen ini tidak menyimpan pilihan; index terpilih
-/// dimiliki state di Matek.Core dan dikirim lewat parameter.
-/// </summary>
+/**
+ * Komponen daftar tombol terminal rata tengah yang dipakai di Main Menu dan Pause Menu:
+ * tombol yang aktif digambar dengan kotak sorotan amber dan teks gelap, disertai animasi acak
+ * sebentar saat baru dipilih dan kursor berkedip. Tombol lainnya berwarna amber redup.
+ * Urutan pemakaian tiap frame: Layout (hitung posisi) -> FindPointerSelection (cek posisi mouse) -> Draw (gambar).
+ * Komponen ini tidak menyimpan pilihan aktif sendiri; indeks tombol yang dipilih dikirim dari Matek.Core.
+ */
 public sealed class TerminalMenuList
 {
-    // Padding kiri/kanan blok highlight terhadap teks (px).
+    // Jarak ruang di kiri dan kanan teks di dalam kotak sorotan (pixel).
     private const int ItemPaddingX = 14;
-    // Padding atas/bawah tiap item (px); tinggi item = LineSpacing + 2 * nilai ini.
+    // Jarak ruang di atas dan bawah teks tiap tombol (pixel); tinggi tombol = tinggi baris font + 2 * nilai ini.
     private const int ItemPaddingY = 8;
-    // Jarak vertikal antar item (px).
+    // Jarak vertikal antar tombol menu (pixel).
     private const int ItemGapPx = 6;
-    // Lebar area klik tetap 320px untuk semua item, tidak bergantung panjang teks.
+    // Lebar area klik mouse dibuat tetap 320 pixel untuk semua tombol, tidak tergantung panjang teksnya.
     private const int ItemHitWidthPx = 320;
-    // Efek "decode": selama 0.25 detik setelah pilihan pindah, huruf acak berubah jadi label asli.
-    // Cukup singkat agar terasa responsif, cukup lama agar mata menangkap animasinya.
+    /**
+     * Efek "decode": selama 0.25 detik setelah pilihan berpindah, huruf acak berubah menjadi teks asli tombol.
+     * Waktunya cukup singkat agar menu tetap terasa cepat, tapi cukup lama agar animasinya terlihat mata.
+     */
     private const float DecodeDurationSeconds = 0.25f;
 
-    // Buffer teks dipakai ulang tiap item tiap frame: nol alokasi di Draw().
+    // Penampung teks yang dipakai ulang tiap tombol dan tiap frame agar game tidak memesan memori baru saat menggambar.
     private readonly StringBuilder _lineBuffer = new(64);
-    // Satu rectangle hit-test per item, dialokasikan sekali di konstruktor lalu ditimpa di Layout().
-    // RectI = rectangle integer dari Matek.Core (tanpa dependensi MonoGame).
+    /**
+     * Daftar area kotak klik untuk tiap tombol, dibuat sekali di konstruktor lalu diperbarui posisinya di Layout().
+     * RectI adalah tipe kotak persegi panjang buatan Matek.Core yang tidak bergantung pada MonoGame.
+     */
     private readonly RectI[] _hitRects;
-    // Hasil Layout(): garis tengah horizontal, sisi atas item pertama, dan tinggi satu baris font.
+    // Hasil perhitungan Layout(): titik tengah horizontal, posisi atas tombol pertama, dan tinggi satu baris font.
     private float _centerX;
     private float _top;
-    // Default 17px = perkiraan LineSpacing font terminal sebelum font benar-benar tersedia.
+    // Nilai awal 17 pixel sebagai perkiraan tinggi baris font sebelum font asli dimuat.
     private float _cellHeight = 17f;
 
-    // Untuk mendeteksi perpindahan pilihan: -1 = belum pernah menggambar, jadi frame pertama
-    // juga memicu animasi decode. Waktu perpindahan disimpan untuk menghitung progres decode.
+    /**
+     * Untuk mendeteksi saat pilihan tombol berpindah: nilai awal -1 berarti belum pernah digambar,
+     * sehingga saat menu pertama kali muncul animasi decode langsung berjalan.
+     */
     private int _lastSelectedIndex = -1;
     private float _selectionChangedAtSeconds;
 
-    /// <summary>
-    /// Buat daftar dengan jumlah item tetap.
-    /// </summary>
-    /// <param name="itemCount">Jumlah tombol (mis. panjang array Labels milik state menu).</param>
+    // Membuat daftar tombol dengan jumlah tetap sesuai banyaknya tombol pada menu.
     public TerminalMenuList(int itemCount)
     {
         _hitRects = new RectI[itemCount];
     }
 
-    // Tinggi satu item (px) = tinggi baris teks + padding atas & bawah. Expression-bodied property:
-    // dihitung ulang tiap diakses sehingga selalu cocok dengan _cellHeight terbaru.
+    // Tinggi satu tombol (pixel) = tinggi baris teks + jarak atas dan bawah. Dihitung ulang otomatis tiap diakses.
     private float ItemHeight => _cellHeight + (ItemPaddingY * 2);
 
-    /// <summary>Tinggi total daftar (px) untuk memusatkan blok layar secara vertikal.</summary>
-    /// <param name="font">Font aktif; null = pakai tinggi baris terakhir yang diketahui.</param>
-    /// <returns>n * tinggi item + (n - 1) * gap. Gap hanya ada di antara item, bukan setelah item terakhir.</returns>
+    /**
+     * Menghitung tinggi total seluruh daftar tombol (pixel) untuk memusatkan menu secara vertikal.
+     * Rumusnya: (jumlah tombol * tinggi tombol) + ((jumlah tombol - 1) * jarak antar tombol).
+     */
     public float Height(SpriteFont? font)
     {
-        // ?. dan ?? : jika font null, font?.LineSpacing bernilai null lalu diganti _cellHeight.
+        // Jika font belum ada (null), gunakan perkiraan tinggi baris sebelumnya (_cellHeight).
         float cellHeight = font?.LineSpacing ?? _cellHeight;
         return (_hitRects.Length * (cellHeight + (ItemPaddingY * 2))) + ((_hitRects.Length - 1) * ItemGapPx);
     }
 
-    /// <summary>
-    /// Simpan posisi daftar dan hitung ulang area klik tiap item. Dipanggil tiap frame agar
-    /// tetap benar setelah window di-resize.
-    /// </summary>
-    /// <param name="centerX">Garis tengah horizontal daftar (px).</param>
-    /// <param name="top">Sisi atas item pertama (px); dibulatkan ke pixel utuh.</param>
-    /// <param name="font">Font aktif; null = pertahankan tinggi baris sebelumnya.</param>
+    /**
+     * Menyimpan posisi menu dan menghitung ulang area klik setiap tombol.
+     * Dipanggil tiap frame agar posisi tetap pas meskipun ukuran jendela game diubah.
+     */
     public void Layout(float centerX, float top, SpriteFont? font)
     {
         _centerX = centerX;
-        // Dibulatkan sekali di sini supaya semua item & teks turunannya jatuh di pixel utuh (tajam).
+        // Posisi atas dibulatkan ke pixel utuh sekali di sini supaya semua tombol di bawahnya tampak tajam.
         _top = MathF.Round(top);
-        // Font bisa null saat Update dipanggil sebelum Draw pertama; jangan timpa default dengan null.
+        // Font bisa bernilai null saat Update berjalan sebelum Draw pertama; jangan timpa nilai default dengan null.
         if (font is not null)
         {
             _cellHeight = font.LineSpacing;
         }
 
-        // Area klik selebar tetap & berpusat, jadi mouse tidak harus tepat di atas teks
-        // X kiri = tengah - lebar / 2; Y = sisi atas item ke-i; tinggi = tinggi item (tanpa gap,
-        // sehingga mouse di celah antar item tidak memilih apa pun).
+        /**
+         * Area klik dibuat selebar tetap (320 pixel) dan rata tengah, jadi mouse tidak harus pas di atas huruf.
+         * Tingginya hanya setinggi tombol (tanpa jarak antar tombol) agar kursor di celah kosong tidak memilih tombol mana pun.
+         */
         for (int itemIndex = 0; itemIndex < _hitRects.Length; itemIndex++)
         {
             _hitRects[itemIndex] = new RectI(
@@ -99,23 +99,22 @@ public sealed class TerminalMenuList
         }
     }
 
-    /// <summary>
-    /// Index item di bawah kursor yang boleh merebut pilihan, atau -1. Hover hanya dihitung saat mouse
-    /// bergerak/klik, jadi kursor yang diam tidak membatalkan navigasi keyboard/GamePad.
-    /// </summary>
-    /// <param name="inputRouter">Sumber posisi mouse &amp; status klik.</param>
-    /// <returns>Index item yang di-hover/diklik, atau -1 jika tidak ada.</returns>
+    /**
+     * Mengecek apakah kursor mouse sedang menunjuk atau mengklik salah satu tombol, atau mengembalikan -1 jika tidak.
+     * Hanya aktif saat mouse benar-benar bergerak atau diklik, agar kursor yang diam tidak mengganggu navigasi keyboard/stick.
+     */
     public int FindPointerSelection(InputRouter inputRouter)
     {
-        // Mouse diam dan tidak klik: abaikan. Tanpa ini, kursor yang kebetulan diam di atas item
-        // akan terus mengembalikan pilihan ke item itu setiap frame setelah pemain menekan panah.
+        /**
+         * Jika mouse diam dan tidak diklik, abaikan saja. Tanpa pengecekan ini, kursor yang kebetulan diam
+         * di atas satu tombol akan terus memaksa pilihan kembali ke tombol itu saat pemain menekan tombol panah.
+         */
         if (!inputRouter.HasMouseMoved && !inputRouter.IsLeftClickJustPressed)
         {
             return -1;
         }
 
-        // Hit-test: cek satu per satu apakah titik mouse berada di dalam rectangle item.
-        // Item pertama yang cocok langsung dikembalikan (rectangle tidak saling tumpang tindih).
+        // Mengecek satu per satu apakah posisi titik mouse berada di dalam kotak klik tombol.
         Point mousePoint = inputRouter.MousePosition;
         for (int itemIndex = 0; itemIndex < _hitRects.Length; itemIndex++)
         {
@@ -125,21 +124,11 @@ public sealed class TerminalMenuList
             }
         }
 
-        // Mouse bergerak tapi di luar semua item.
+        // Mouse bergerak tetapi berada di luar semua area tombol.
         return -1;
     }
 
-    /// <summary>
-    /// Gambar semua item. Panggil di antara spriteBatch.Begin dan End, setelah <see cref="Layout"/>.
-    /// </summary>
-    /// <param name="spriteBatch">Batch yang sudah di-Begin.</param>
-    /// <param name="pixelTexture">Tekstur putih 1x1 px untuk blok highlight.</param>
-    /// <param name="font">Font terminal.</param>
-    /// <param name="labels">Teks tiap tombol; panjangnya harus sama dengan jumlah item di konstruktor.</param>
-    /// <param name="selectedIndex">Index item terpilih (dari state menu).</param>
-    /// <param name="totalSeconds">Waktu total untuk kedip kursor &amp; progres decode.</param>
-    /// <param name="glitchIntensity">0..1 kekuatan glitch item tidak terpilih.</param>
-    /// <param name="glitchSeed">Seed acak frame ini (berganti 24x per detik).</param>
+    // Menggambar semua tombol menu. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
     public void Draw(
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
@@ -150,17 +139,19 @@ public sealed class TerminalMenuList
         float glitchIntensity,
         uint glitchSeed)
     {
-        // Pilihan berpindah (keyboard, GamePad, atau mouse): catat waktunya untuk memulai ulang efek decode.
+        // Jika tombol yang dipilih berubah (lewat keyboard, stick, atau mouse), catat waktunya untuk memulai animasi decode.
         if (selectedIndex != _lastSelectedIndex)
         {
             _lastSelectedIndex = selectedIndex;
             _selectionChangedAtSeconds = totalSeconds;
         }
 
-        // Kursor berkedip 1x per detik: totalSeconds * 2 naik 1 tiap 0.5 detik; & 1 mengambil bit terakhir
-        // (genap/ganjil). Genap = tampil, ganjil = sembunyi → 0.5 detik nyala, 0.5 detik mati.
+        /**
+         * Kursor berkedip 1 kali tiap detik: totalSeconds * 2 bertambah 1 setiap 0.5 detik;
+         * operator "& 1" mengecek apakah angkanya genap atau ganjil (0.5 detik tampil, 0.5 detik hilang).
+         */
         bool isCursorVisible = ((int)(totalSeconds * 2f) & 1) == 0;
-        // Progres decode 0 → 1 selama 0.25 detik; lewat dari 1 berarti label sudah utuh.
+        // Kemajuan animasi decode dari 0 ke 1 selama 0.25 detik; lewat dari 1 berarti seluruh huruf sudah terbaca jelas.
         float decodeProgress = (totalSeconds - _selectionChangedAtSeconds) / DecodeDurationSeconds;
 
         for (int itemIndex = 0; itemIndex < labels.Length; itemIndex++)
@@ -168,20 +159,21 @@ public sealed class TerminalMenuList
             bool isSelected = itemIndex == selectedIndex;
             float itemTop = ItemTop(itemIndex);
 
-            // Prefix & suffix sama panjang (2 karakter) agar teks tetap simetris di tengah
+            // Awalan dan akhiran dibuat sama panjang (2 karakter) agar teks tetap sejajar di tengah.
             _lineBuffer.Clear();
-            // Item terpilih: "> LABEL _" di atas blok amber (inverse video).
+            // Tombol terpilih: "> LABEL _" di atas kotak amber terang.
             if (isSelected)
             {
                 _lineBuffer.Append("> ");
-                // Huruf yang belum "ter-decode" diganti glyph noise; jumlahnya berkurang seiring decodeProgress.
+                // Huruf yang belum selesai di-decode diganti karakter acak; jumlahnya berkurang seiring waktu.
                 AsciiGlitch.AppendDecoding(_lineBuffer, labels[itemIndex], decodeProgress, glitchSeed, AsciiGlitch.NoiseGlyphs);
-                // Saat kursor sembunyi tetap tambah 2 spasi agar lebar teks tidak berubah (teks tidak goyang).
+                // Saat kursor bersembunyi tetap ditambahkan 2 spasi agar lebar teks tidak berubah dan tidak bergoyang.
                 _lineBuffer.Append(isCursorVisible ? " _" : "  ");
 
-                // Inverse video: blok amber seukuran teks + padding, bukan selebar layar
-                // Seperti kursor terminal lama: latar dan teks bertukar warna (blok terang, huruf gelap).
-                // Blok digambar SEBELUM teks; dalam mode Deferred urutan panggilan = urutan tumpukan.
+                /**
+                 * Kotak sorotan digambar seukuran teks + ruang tepi, bukan selebar layar, meniru gaya kursor terminal lama.
+                 * Kotak harus digambar SEBELUM teks karena urutan panggilan menentukan lapisan gambar dari belakang ke depan.
+                 */
                 float highlightWidth = TerminalTheme.MeasureTracked(font, _lineBuffer) + (ItemPaddingX * 2);
                 spriteBatch.Draw(
                     pixelTexture,
@@ -194,12 +186,14 @@ public sealed class TerminalMenuList
                     TerminalTheme.Amber
                 );
             }
-            // Item tidak terpilih: "  LABEL  " amber redup, sesekali ter-glitch ringan.
+            // Tombol tidak terpilih: "  LABEL  " berwarna amber redup yang sesekali ikut teracak ringan.
             else
             {
                 _lineBuffer.Append("  ");
-                // 0.15f = peluang maks tiap huruf ter-glitch (lebih rendah dari judul agar tetap terbaca).
-                // + 61 + itemIndex: offset seed supaya tiap item punya pola acak sendiri, tidak kembar.
+                /**
+                 * Peluang acak maksimal 15% per huruf (lebih rendah dari judul agar tombol tetap mudah dibaca).
+                 * Tambahan "+ 61 + itemIndex" memberi nilai acak berbeda agar tiap tombol tidak berkedip serempak.
+                 */
                 AsciiGlitch.AppendGlitched(
                     _lineBuffer,
                     labels[itemIndex],
@@ -210,8 +204,10 @@ public sealed class TerminalMenuList
                 _lineBuffer.Append("  ");
             }
 
-            // Teks digeser ItemPaddingY ke bawah agar berada di tengah vertikal blok item.
-            // Operator ternary memilih warna: gelap di atas blok amber, amber redup di atas latar hitam.
+            /**
+             * Teks digeser ke bawah sebesar ItemPaddingY agar berada tepat di tengah kotak tombol secara vertikal.
+             * Warna teks dipilih otomatis: gelap di atas kotak amber, atau amber redup di atas latar gelap.
+             */
             TerminalTheme.DrawCenteredTrackedText(
                 spriteBatch,
                 font,
@@ -223,7 +219,9 @@ public sealed class TerminalMenuList
         }
     }
 
-    // Sisi atas item ke-i = top + i * (tinggi item + gap). Satu rumus dipakai Layout & Draw agar
-    // area klik dan gambar selalu sejajar.
+    /**
+     * Menghitung posisi Y sisi atas tombol ke-i.
+     * Rumus tunggal ini dipakai bersama oleh Layout dan Draw agar kotak klik dan gambarnya selalu sejajar.
+     */
     private float ItemTop(int itemIndex) => _top + (itemIndex * (ItemHeight + ItemGapPx));
 }

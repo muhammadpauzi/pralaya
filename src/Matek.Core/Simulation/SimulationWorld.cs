@@ -5,91 +5,79 @@ using Matek.Core.World;
 
 namespace Matek.Core.Simulation;
 
-/// <summary>
-/// Dunia simulasi deterministik yang sepenuhnya terpisah dari rendering MonoGame.
-/// Berhenti bersih saat <c>isPaused</c> bernilai true.
-/// </summary>
-/// <remarks>
-/// Pola "simulation decoupled from rendering": kelas ini hanya mengurus logika (posisi, AI,
-/// animasi) dan tidak pernah menyentuh GraphicsDevice, SpriteBatch, atau polling input.
-/// Game loop MonoGame di Matek.Engine memanggil <see cref="Update"/> dari Game.Update(),
-/// lalu renderer membaca hasilnya di Game.Draw(). Manfaatnya: bisa diuji headless di
-/// Matek.Core.Tests tanpa GPU, dan pause cukup dengan berhenti memanggil logika.
-/// "Deterministik" berarti input dan elapsedSeconds yang sama selalu menghasilkan state yang sama.
-/// </remarks>
+/**
+ * Dunia simulasi yang terpisah sepenuhnya dari proses menggambar MonoGame,
+ * dan berhenti bersih saat game sedang di-pause.
+ *
+ * Kelas ini hanya mengurus logika (posisi, gerak, animasi) tanpa menyentuh kartu grafis
+ * atau pembacaan tombol langsung. Game loop di Matek.Engine memanggil Update(), lalu
+ * bagian gambar membaca hasilnya. Dengan begitu logika game bisa diuji otomatis tanpa layar,
+ * dan fitur pause cukup menghentikan pemanggilan logika ini.
+ */
 public sealed class SimulationWorld
 {
-    // Semua entitas; kapasitas awal 64 agar tidak realokasi saat spawn awal.
+    // Daftar semua karakter; diberi kapasitas awal 64 agar tidak perlu memperbesar memori di awal.
     private readonly List<SimEntity> _entities = new(64);
-    // Penghitung ID berikutnya; mulai 1 sehingga 0 bisa dianggap "tidak ada entitas".
+    // Penghitung ID berikutnya; mulai dari 1 agar angka 0 bisa dianggap "kosong".
     private int _nextEntityId = 1;
 
-    // --- Subsistem dunia (dibuat sekali, get-only) ---
-    // Grid tetangga: sel 4 m, 128 bucket siap pakai. Named argument (cellSize:) memperjelas arti angka.
+    // Grid pencari tetangga cepat: ukuran kotak 4 meter dengan 128 wadah siap pakai.
     public SpatialHashGrid SpatialGrid { get; } = new(cellSize: 4.0f, initialBucketCapacity: 128);
-    // Chunk medan pertama di koordinat chunk (0, 0), mencakup X/Z 0..32 m.
+    // Petak tanah pertama di koordinat (0, 0), mencakup area 0 sampai 32 meter.
     public TerrainChunkData StartingChunk { get; } = new(0, 0);
-    // Registri dinding/pintu modular.
+    // Daftar bangunan modular seperti dinding dan pintu.
     public ModularGrid Architecture { get; } = new();
 
-    // Tampilan read-only daftar entitas untuk renderer/UI.
+    // Daftar karakter yang hanya boleh dibaca dari luar (untuk digambar atau ditampilkan di UI).
     public IReadOnlyList<SimEntity> Entities => _entities;
-    // Referensi langsung ke entitas pemain agar tidak perlu dicari tiap frame.
+    // Simpan referensi langsung ke pemain agar tidak perlu mencarinya berulang kali tiap frame.
     public SimEntity Player { get; }
 
-    // Total waktu simulasi berjalan (detik); tidak bertambah saat pause.
+    // Total waktu simulasi berjalan (detik); tidak ikut bertambah saat game di-pause.
     public float ElapsedSimulationSeconds { get; private set; }
-    // Kecepatan pemain dalam m/detik (3.4 = ambang Run di LocomotionAnimator).
+    // Kecepatan jalan/lari pemain dalam meter per detik (3.4 = batas mulai berlari).
     public float PlayerMoveSpeed { get; set; } = 3.4f;
 
-    /// <summary>
-    /// Membangun dunia awal: kolam, contoh dinding dengan pintu, dan pemain.
-    /// </summary>
+    /**
+     * Menyiapkan dunia awal: kolam air, contoh dinding dengan pintu, dan karakter pemain.
+     */
     public SimulationWorld()
     {
-        // Buat cekungan air awal di chunk 32x32m: pusat di vertex (22, 20), jari-jari 4 m.
+        // Ukir cekungan air awal di petak 32x32m: pusatnya di titik (22, 20) dengan jari-jari 4 meter.
         StartingChunk.CarveWaterBasin(centerX: 22, centerZ: 20, radiusMeters: 4.0f);
 
-        // Pasang contoh dinding modular 1.0m + pintu berengsel.
-        // Tiga sel berderet di Z = 8 (X = 8, 9, 10): dinding, kusen pintu (indeks 1), dinding.
+        /**
+         * Pasang contoh dinding modular selebar 1 meter dan sebuah pintu berengsel.
+         * Tiga kotak berderet di Z = 8: dinding, kusen pintu, lalu dinding lagi.
+         */
         Architecture.AddPiece(8, 8, ModularPieceKind.WallSolid, CardinalDirection.North);
         Architecture.AddPiece(9, 8, ModularPieceKind.WallDoorFrame, CardinalDirection.North);
         Architecture.AddPiece(10, 8, ModularPieceKind.WallSolid, CardinalDirection.North);
 
-        // Spawn pemain di (12, 0, 12) meter dengan tampilan penyintas bawaan.
+        // Munculkan pemain di posisi (12, 0, 12) meter dengan tampilan penyintas bawaan.
         Player = SpawnEntity(EntityKind.Player, new Vector3(12f, 0f, 12f), CharacterAppearance.DefaultSurvivor());
     }
 
-    /// <summary>
-    /// Membuat entitas baru dengan ID unik dan mendaftarkannya ke dunia.
-    /// </summary>
-    /// <param name="kind">Jenis entitas.</param>
-    /// <param name="position">Posisi awal dalam meter.</param>
-    /// <param name="appearance">Livery dan gear.</param>
-    /// <returns>Entitas yang baru dibuat.</returns>
-    /// <remarks>Mengalokasikan objek; panggil saat spawn, bukan setiap frame.</remarks>
+    /**
+     * Membuat karakter baru dengan ID unik dan memasukkannya ke dunia game.
+     * Panggil fungsi ini hanya saat memunculkan karakter, bukan di setiap frame.
+     */
     public SimEntity SpawnEntity(EntityKind kind, Vector3 position, CharacterAppearance appearance)
     {
-        // _nextEntityId++ (post-increment): memakai nilai lama sebagai ID, lalu menaikkan penghitung.
+        // Memakai nilai ID saat ini lalu langsung menaikkan angkanya untuk entitas berikutnya.
         var entity = new SimEntity(_nextEntityId++, kind, position, appearance);
         _entities.Add(entity);
         return entity;
     }
 
-    /// <summary>
-    /// Memajukan simulasi sebesar <paramref name="elapsedSeconds"/>.
-    /// Tidak melakukan apa pun saat <paramref name="isPaused"/> bernilai true.
-    /// </summary>
-    /// <param name="elapsedSeconds">Durasi tick dalam detik (biasanya dari GameTime.ElapsedGameTime).</param>
-    /// <param name="playerMoveInput">
-    /// Arah gerak di bidang tanah: X = sumbu X dunia, Y = sumbu Z dunia. Pemanggil (lapisan input)
-    /// yang bertanggung jawab memutar input layar ke orientasi kamera isometrik.
-    /// </param>
-    /// <param name="isPaused">True bila menu pause terbuka.</param>
-    /// <remarks>Hot loop: tidak ada alokasi heap di sini.</remarks>
+    /**
+     * Memajukan simulasi sebesar elapsedSeconds detik; tidak melakukan apa pun jika isPaused bernilai true.
+     * Input gerak pemain sudah disesuaikan dengan arah kamera isometrik oleh pemanggil.
+     * Fungsi ini berjalan setiap frame sehingga tidak boleh memesan memori baru.
+     */
     public void Update(float elapsedSeconds, Vector2 playerMoveInput, bool isPaused)
     {
-        // Guard clause: berhenti total saat pause, dan abaikan tick nol/negatif yang tidak bermakna.
+        // Berhenti langsung jika game sedang pause atau waktu berlalu tidak valid (nol/negatif).
         if ( isPaused || elapsedSeconds <= 0f )
         {
             return;
@@ -97,43 +85,49 @@ public sealed class SimulationWorld
 
         ElapsedSimulationSeconds += elapsedSeconds;
 
-        // 1. Perbarui gerak pemain berdasarkan input arah isometrik.
-        // LengthSquared lebih murah dari Length (tanpa akar). Ambang 0.001 (panjang ≈ 0.03)
-        // menyaring noise stik analog dan mencegah Normalize pada vektor nol (hasil NaN).
+        /**
+         * 1. Perbarui gerak pemain berdasarkan input arah.
+         * LengthSquared lebih ringan daripada Length karena tanpa akar kuadrat.
+         * Ambang 0.001 menyaring getaran kecil stik analog dan mencegah pembagian nol.
+         */
         if ( playerMoveInput.LengthSquared() > 0.001f )
         {
-            // Normalize = panjang 1, jadi gerak diagonal tidak lebih cepat (√2) dari gerak lurus.
+            // Ubah panjang vektor menjadi 1 agar gerak diagonal tidak lebih cepat dari gerak lurus.
             Vector2 moveDirection = Vector2.Normalize(playerMoveInput);
-            // Petakan input 2D ke bidang tanah 3D: Y input menjadi Z dunia, Y dunia tetap 0.
+            // Petakan input 2D ke bidang tanah 3D: Y input menjadi sumbu Z dunia, tinggi Y tetap 0.
             Player.Forward = new Vector3(moveDirection.X, 0f, moveDirection.Y);
             Player.Velocity = new Vector3(moveDirection.X * PlayerMoveSpeed, 0f, moveDirection.Y * PlayerMoveSpeed);
-            // Integrasi Euler: posisi += kecepatan * waktu. Mengalikan dengan elapsedSeconds
-            // membuat kecepatan sama di 30 fps maupun 144 fps.
+            /**
+             * Posisi baru = posisi lama + (kecepatan * waktu). Mengalikan dengan elapsedSeconds
+             * membuat kecepatan jalan tetap sama baik di layar 30 fps maupun 144 fps.
+             */
             Player.Position += Player.Velocity * elapsedSeconds;
         }
         else
         {
-            // Tanpa input: berhenti. Forward tidak diubah agar karakter tetap menghadap arah terakhir.
+            // Tanpa input: berhenti bergerak, tetapi arah hadap terakhir tetap dipertahankan.
             Player.Velocity = Vector3.Zero;
         }
 
-        // 2. Bangun ulang SpatialHashGrid tanpa alokasi baru.
-        // Dibangun ulang tiap tick (bukan diperbarui per entitas) karena sederhana dan murah.
+        /**
+         * 2. Isi ulang grid pencari tetangga tanpa memesan memori baru.
+         * Dibangun ulang tiap langkah karena caranya sederhana dan sangat cepat.
+         */
         SpatialGrid.Clear();
         for ( int entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
         {
             SimEntity entity = _entities[entityIndex];
-            // Entitas mati tidak dimasukkan, jadi tidak muncul di query tetangga.
+            // Karakter yang sudah mati tidak dimasukkan agar tidak ikut terdeteksi saat mencari tetangga.
             if ( entity.IsAlive )
             {
-                // Yang disimpan indeks list (bukan objek) agar bucket tetap List<int> yang ringan.
+                // Simpan nomor urut di daftar saja (bukan objeknya) agar tetap ringan.
                 SpatialGrid.Insert(entityIndex, entity.Position.X, entity.Position.Z);
             }
         }
 
-        // 3. Perbarui pintu modular & pose 19-bone seluruh entitas.
+        // 3. Perbarui gerakan pintu modular dan hitung ulang pose tulang semua karakter.
         Architecture.UpdateDoors(elapsedSeconds);
-        // Animasi tetap dihitung untuk semua entitas (termasuk yang mati) agar pose selalu valid.
+        // Pose animasi tetap dihitung untuk semua karakter agar posisinya selalu rapi.
         for ( int entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
         {
             _entities[entityIndex].UpdateAnimationAndSkeleton(elapsedSeconds);

@@ -1,13 +1,13 @@
 """
-Shared 19-bone rig builder for Blender 4.x / 5.x (glTF 2.0 / .glb pipeline).
-Scale standard: 1 Blender Unit = 1 Meter, origin at bottom-center (0, 0, 0).
+Pembuat kerangka (rig) bersama berisi 19 tulang untuk Blender 4.x / 5.x (alur ekspor glTF 2.0 / .glb).
+Standar ukuran: 1 satuan Blender = 1 meter, dengan titik pusat (0, 0, 0) tepat di tengah telapak kaki.
 """
 
 import bpy
 from mathutils import Vector
 
 BONE_HIERARCHY = [
-    # (name, parent_name, head_xyz_blender_z_up, tail_xyz_blender_z_up)
+    # Format tiap baris: (nama_tulang, nama_tulang_induk, posisi_pangkal_xyz, posisi_ujung_xyz) dengan sumbu Z ke atas
     ("Pelvis",        None,          (0.00, 0.00, 0.92), (0.00, 0.00, 1.08)),
     ("Spine",         "Pelvis",      (0.00, 0.00, 1.08), (0.00, 0.00, 1.30)),
     ("Chest",         "Spine",       (0.00, 0.00, 1.30), (0.00, 0.00, 1.50)),

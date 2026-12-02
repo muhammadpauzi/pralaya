@@ -4,60 +4,62 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Matek.Engine.Rendering;
 
-/// <summary>
-/// Mesh GPU untuk chunk medan 32m x 32m (jarak vertex 1m) yang digambar dalam 1 draw call.
-/// Menyimpan bobot splat 4-channel (Grass, Dirt, Sand, Asphalt) di VertexColor RGBA.
-/// <para>
-/// Data chunk (tinggi &amp; bobot) berasal dari Matek.Core di CPU. Kelas ini mengunggahnya sekali
-/// ke GPU sebagai vertex buffer (titik-titik) dan index buffer (urutan titik pembentuk segitiga).
-/// Index buffer membuat vertex yang dipakai bersama oleh beberapa segitiga cukup disimpan sekali.
-/// </para>
-/// <para>
-/// Mengimplementasikan <see cref="IDisposable"/> karena buffer GPU tidak dibersihkan oleh garbage collector.
-/// </para>
-/// </summary>
+/**
+ * Bentuk 3D (mesh) di kartu grafis untuk satu petak tanah (chunk) berukuran 32m x 32m
+ * dengan jarak antar titik 1m, yang bisa digambar sekaligus dalam satu perintah gambar.
+ *
+ * Data ketinggian dan campuran tekstur (Rumput, Tanah, Pasir, Aspal) berasal dari Matek.Core
+ * di CPU. Kelas ini mengirimkannya sekali ke memori GPU sebagai:
+ * - VertexBuffer: daftar titik-titik sudut permukaan tanah.
+ * - IndexBuffer: daftar urutan nomor titik untuk merangkai segitiga (titik yang dipakai
+ *   bersama beberapa segitiga cukup disimpan sekali).
+ *
+ * Mengimplementasikan IDisposable karena memori kartu grafis harus dibersihkan manual saat selesai.
+ */
 public sealed class TerrainChunkMesh : IDisposable
 {
-    // Buffer di memori GPU. readonly: dibuat sekali di constructor, tidak diganti lagi.
+    // Penyimpanan titik dan urutan segitiga di memori GPU; dibuat sekali dan tidak diganti-ganti lagi.
     private readonly VertexBuffer _vertexBuffer;
     private readonly IndexBuffer _indexBuffer;
-    // Jumlah segitiga yang akan digambar (dibutuhkan DrawIndexedPrimitives).
+    // Jumlah total segitiga yang akan digambar oleh GPU.
     private readonly int _primitiveCount;
 
-    /// <summary>
-    /// Membangun grid vertex dan index dari data chunk, lalu mengunggahnya ke GPU.
-    /// Alokasi array di sini aman karena hanya terjadi sekali saat load, bukan di Update/Draw.
-    /// </summary>
-    /// <param name="graphicsDevice">Device GPU tempat buffer dibuat.</param>
-    /// <param name="chunkData">Data tinggi dan bobot splat chunk dari simulasi.</param>
+    /**
+     * Menyusun titik-titik dan segitiga dari data tanah, lalu mengunggahnya ke memori kartu grafis.
+     * Pembuatan array di sini aman karena hanya dijalankan sekali saat memuat petak tanah,
+     * bukan di dalam loop Update/Draw.
+     */
     public TerrainChunkMesh(GraphicsDevice graphicsDevice, TerrainChunkData chunkData)
     {
-        // 32 kotak (quad) per sisi butuh 33 vertex per sisi (pagar 32 ruas punya 33 tiang).
+        // 32 kotak per sisi membutuhkan 33 titik per sisi (seperti pagar 32 ruas punya 33 tiang).
         const int verticesPerSide = TerrainConstants.VerticesPerSide;
         const int quadsPerSide = TerrainConstants.ChunkSizeMeters;
 
-        // VertexPositionColorTexture = format vertex bawaan MonoGame: posisi 3D + warna RGBA + koordinat UV.
+        // Format titik bawaan MonoGame yang menyimpan posisi 3D, warna RGBA, dan koordinat tekstur (UV).
         var vertices = new VertexPositionColorTexture[verticesPerSide * verticesPerSide];
-        // Offset dunia chunk: chunk (1, 0) dimulai di X = 32 m, dst.
+        // Posisi awal petak tanah di dunia: misalnya chunk (1, 0) dimulai dari X = 32 meter.
         float baseWorldX = chunkData.ChunkX * TerrainConstants.ChunkSizeMeters;
         float baseWorldZ = chunkData.ChunkZ * TerrainConstants.ChunkSizeMeters;
 
-        // Loop baris (Z) di luar dan kolom (X) di dalam, mengikuti urutan memori row-major.
+        // Telusuri baris (Z) terlebih dahulu lalu kolom (X), sesuai urutan penyimpanan data di array.
         for ( int localZ = 0; localZ < verticesPerSide; localZ++ )
         {
             for ( int localX = 0; localX < verticesPerSide; localX++ )
             {
-                // Index 1D dari koordinat 2D grid; memakai helper Core agar rumusnya sama dengan penyimpanan data.
+                // Ubah koordinat 2D menjadi indeks 1D memakai rumus yang sama dengan penyimpanan di Core.
                 int vertexIndex = chunkData.GetVertexIndex(localX, localZ);
                 float worldX = baseWorldX + ( localX * TerrainConstants.VertexSpacingMeters );
                 float worldZ = baseWorldZ + ( localZ * TerrainConstants.VertexSpacingMeters );
-                // Y = tinggi medan (sumbu atas di MonoGame adalah Y).
+                // Di MonoGame, sumbu Y adalah arah ke atas (ketinggian tanah).
                 float heightY = chunkData.Heights[vertexIndex];
                 SplatWeights splatWeights = chunkData.Weights[vertexIndex];
 
-                // Warna vertex dipakai ulang sebagai wadah data: R=Grass, G=Dirt, B=Sand, A=Asphalt.
-                // Shader splat membaca bobot ini untuk mencampur 4 tekstur. GPU menginterpolasinya antar vertex sehingga transisi halus.
-                // UV = koordinat dunia dalam meter, sehingga tekstur menyambung mulus antar chunk tanpa jahitan.
+                /**
+                 * Warna titik dipakai untuk menitipkan bobot campuran 4 jenis tanah:
+                 * R = Rumput, G = Tanah, B = Pasir, A = Aspal.
+                 * GPU otomatis mencampur nilai warna di antara titik-titik sehingga peralihan tanah mulus.
+                 * Koordinat tekstur (UV) memakai posisi dunia dalam meter agar tekstur tersambung rapi antar petak.
+                 */
                 vertices[vertexIndex] = new VertexPositionColorTexture(
                     new Vector3(worldX, heightY, worldZ),
                     new Color(splatWeights.Grass, splatWeights.Dirt, splatWeights.Sand, splatWeights.Asphalt),
@@ -66,48 +68,50 @@ public sealed class TerrainChunkMesh : IDisposable
             }
         }
 
-        // Setiap quad = 2 segitiga x 3 index = 6 index.
+        // Setiap kotak (quad) terdiri dari 2 segitiga, dan tiap segitiga butuh 3 indeks (total 6 indeks per kotak).
         var indices = new int[quadsPerSide * quadsPerSide * 6];
-        // Posisi tulis berikutnya di array indices.
+        // Penunjuk posisi penulisan berikutnya di dalam array indices.
         int indexOffset = 0;
         for ( int quadZ = 0; quadZ < quadsPerSide; quadZ++ )
         {
             for ( int quadX = 0; quadX < quadsPerSide; quadX++ )
             {
-                // Empat sudut quad. Satu baris ke bawah = tambah verticesPerSide di array row-major.
+                // Hitung nomor indeks keempat sudut kotak; turun satu baris berarti melompat sebanyak verticesPerSide.
                 int topLeft = ( quadZ * verticesPerSide ) + quadX;
                 int topRight = topLeft + 1;
                 int bottomLeft = topLeft + verticesPerSide;
                 int bottomRight = bottomLeft + 1;
 
-                // Segitiga 1: topLeft -> topRight -> bottomLeft.
-                // indexOffset++ (post-increment): tulis di posisi sekarang, lalu maju satu.
-                // Urutan (winding) kedua segitiga dibuat sama, karena backface culling (CullCounterClockwise) memakai urutan ini untuk menentukan sisi depan/belakang.
+                /**
+                 * Rangkai dua segitiga untuk satu kotak dengan arah putaran sudut yang seragam.
+                 * GPU memakai arah putaran ini untuk membedakan mana sisi atas tanah dan mana sisi bawahnya.
+                 * Tanda "++" di indexOffset++ mengisi slot sekarang lalu menggeser penunjuk ke slot berikutnya.
+                 */
                 indices[indexOffset++] = topLeft;
                 indices[indexOffset++] = topRight;
                 indices[indexOffset++] = bottomLeft;
 
-                // Segitiga 2: topRight -> bottomRight -> bottomLeft, dengan winding yang sama.
+                // Segitiga kedua dengan arah putaran yang sama agar tidak tersembunyi oleh GPU.
                 indices[indexOffset++] = topRight;
                 indices[indexOffset++] = bottomRight;
                 indices[indexOffset++] = bottomLeft;
             }
         }
 
-        // 32 x 32 quad x 2 segitiga = 2048 segitiga.
+        // 32 x 32 kotak dikali 2 segitiga = 2048 segitiga.
         _primitiveCount = quadsPerSide * quadsPerSide * 2;
 
-        // WriteOnly: CPU hanya menulis, tidak membaca balik, sehingga driver bebas menaruh buffer di memori GPU tercepat.
+        // BufferUsage.WriteOnly memberi tahu GPU bahwa CPU hanya menulis data ke sini, sehingga GPU bisa menaruhnya di memori tercepat.
         _vertexBuffer = new VertexBuffer(
             graphicsDevice,
             typeof(VertexPositionColorTexture),
             vertices.Length,
             BufferUsage.WriteOnly
         );
-        // Salin data vertex dari RAM ke GPU. Setelah ini array lokal boleh dibuang GC.
+        // Salin data titik dari RAM ke memori GPU; setelah ini array lokal boleh dibersihkan.
         _vertexBuffer.SetData(vertices);
 
-        // ThirtyTwoBits karena array indices bertipe int. 33x33 = 1089 vertex sebenarnya muat di 16-bit (maks 65535).
+        // Memakai ukuran 32-bit karena array indices bertipe int (sebenarnya 1089 titik masih muat di 16-bit).
         _indexBuffer = new IndexBuffer(
             graphicsDevice,
             IndexElementSize.ThirtyTwoBits,
@@ -117,24 +121,22 @@ public sealed class TerrainChunkMesh : IDisposable
         _indexBuffer.SetData(indices);
     }
 
-    /// <summary>
-    /// Menggambar seluruh chunk dalam satu draw call per pass effect.
-    /// Matriks World/View/Projection harus sudah di-set di effect sebelum method ini dipanggil.
-    /// </summary>
-    /// <param name="graphicsDevice">Device GPU yang dipakai menggambar.</param>
-    /// <param name="effect">Shader (misal BasicEffect atau TerrainSplat) yang menentukan cara piksel diwarnai.</param>
+    /**
+     * Menggambar seluruh petak tanah sekaligus dalam satu perintah gambar per tahap shader.
+     * Matriks World, View, dan Projection pada effect harus sudah diatur sebelum memanggil ini.
+     */
     public void Draw(GraphicsDevice graphicsDevice, Effect effect)
     {
-        // Ikat buffer ke device: draw call berikutnya membaca vertex/index dari sini.
+        // Pasang buffer titik dan indeks ke kartu grafis agar perintah gambar berikutnya memakai data ini.
         graphicsDevice.SetVertexBuffer(_vertexBuffer);
         graphicsDevice.Indices = _indexBuffer;
 
-        // Satu technique bisa punya beberapa pass (misal render multi-tahap); umumnya hanya satu.
+        // Satu shader bisa punya beberapa tahap gambar (pass), meski umumnya hanya satu.
         foreach ( EffectPass pass in effect.CurrentTechnique.Passes )
         {
-            // Apply mengirim shader dan parameter (matriks, tekstur) ke GPU sebelum menggambar.
+            // Kirim program shader beserta semua pengaturannya ke GPU sebelum menggambar.
             pass.Apply();
-            // TriangleList: setiap 3 index = 1 segitiga terpisah. Named argument memperjelas arti tiap angka 0.
+            // Gambar daftar segitiga; label parameter (baseVertex:, dll.) memperjelas arti angka 0.
             graphicsDevice.DrawIndexedPrimitives(
                 PrimitiveType.TriangleList,
                 baseVertex: 0,
@@ -144,7 +146,7 @@ public sealed class TerrainChunkMesh : IDisposable
         }
     }
 
-    /// <summary>Melepas vertex buffer dan index buffer dari memori GPU.</summary>
+    // Melepas memori vertex buffer dan index buffer dari kartu grafis saat tidak lagi dipakai.
     public void Dispose()
     {
         _vertexBuffer.Dispose();

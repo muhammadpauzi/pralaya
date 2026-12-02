@@ -7,67 +7,67 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Matek.Engine.UI;
 
-/// <summary>
-/// Menu jeda bergaya terminal amber, konsisten dengan Main Menu: dunia 3D digelapkan, grid noise
-/// ASCII tipis, judul "SYSTEM PAUSED" ber-glitch, daftar tombol <see cref="TerminalMenuList"/>,
-/// scanline CRT, dan bar key-cap kontrol di dasar layar. Tanpa PNG maupun alokasi per-frame.
-/// Logika pilihan &amp; visibilitas ada di <see cref="PauseMenuState"/> (Matek.Core, bisa di-unit-test);
-/// kelas ini hanya menerjemahkan input dan menggambar.
-/// </summary>
+/**
+ * Menu jeda bergaya terminal amber yang seragam dengan Main Menu: dunia 3D di belakangnya digelapkan,
+ * ditambah kisi-kisi karakter acak tipis, judul "SYSTEM PAUSED", daftar tombol (TerminalMenuList),
+ * efek layar CRT, serta bar petunjuk tombol di bawah layar.
+ * Aturan pilihan dan status tampil/tidaknya disimpan di PauseMenuState (Matek.Core);
+ * kelas ini hanya mengurus input dan menggambarnya.
+ */
 public sealed class PauseMenuScreen
 {
-    // Jarak bar petunjuk kontrol dari dasar layar (px), sama dengan Main Menu & HUD.
+    // Jarak bar petunjuk tombol dari tepi bawah layar (pixel), sama seperti Main Menu dan HUD.
     private const int HintBottomMarginPx = 18;
     private const string TitleText = "SYSTEM PAUSED";
     private const string SubtitleText = "// SIMULATION HALTED";
 
-    // Buffer teks bersama untuk judul, subjudul, dan noise; di-Clear() sebelum tiap pemakaian.
+    // Penampung teks bersama untuk judul, subjudul, dan latar acak; dibersihkan (Clear) sebelum dipakai lagi.
     private readonly StringBuilder _lineBuffer = new(256);
-    // Daftar tombol berukuran tetap sesuai jumlah label PauseMenuState.
+    // Daftar tombol dengan jumlah tetap sesuai banyaknya pilihan di PauseMenuState.
     private readonly TerminalMenuList _menuList = new(PauseMenuState.Labels.Length);
-    // Perangkat input terakhir (Keyboard/Mouse/GamePad) untuk memilih ikon di bar petunjuk.
+    // Menyimpan perangkat input terakhir (Keyboard/Mouse/GamePad) untuk menampilkan ikon tombol yang tepat.
     private InputDeviceKind _activeDevice;
-    // Font dari Draw terakhir; Update tidak menerima font, jadi layout di Update memakai salinan ini.
+    // Menyimpan font dari proses gambar terakhir agar Update tetap bisa menghitung tata letak area klik.
     private SpriteFont? _lastFont;
-    // Sisi atas judul (px) hasil ComputeLayout.
+    // Posisi Y sisi atas judul (pixel) hasil perhitungan ComputeLayout.
     private float _titleTop;
 
-    /// <summary>State menu jeda: visibilitas dan index tombol terpilih.</summary>
+    // Menyimpan status tampil/tidaknya menu dan indeks tombol yang sedang dipilih.
     public PauseMenuState State { get; } = new();
-    /// <summary>
-    /// Shortcut ke <see cref="PauseMenuState.IsVisible"/>. SimulationWorld memakai nilai ini sebagai
-    /// isPaused sehingga simulasi berhenti saat menu tampil.
-    /// </summary>
+    /**
+     * Jalan pintas untuk mengecek apakah menu jeda sedang tampil.
+     * SimulationWorld memakai nilai ini untuk menghentikan sementara jalannya simulasi dunia game.
+     */
     public bool IsVisible => State.IsVisible;
 
-    /// <summary>
-    /// Proses input menu jeda untuk satu frame.
-    /// </summary>
-    /// <param name="inputRouter">Sumber input gabungan.</param>
-    /// <param name="viewport">Ukuran layar untuk layout area klik.</param>
-    /// <returns>Opsi yang dikonfirmasi pemain, atau null jika belum ada keputusan.</returns>
+    /**
+     * Memproses input menu jeda untuk satu frame.
+     * Mengembalikan opsi yang dikonfirmasi pemain, atau null jika belum ada keputusan.
+     */
     public PauseMenuOption? Update(InputRouter inputRouter, Viewport viewport)
     {
         _activeDevice = inputRouter.ActiveDevice;
 
-        // Esc/Start membuka atau menutup menu. return null agar tombol yang sama tidak sekaligus
-        // diproses sebagai navigasi/konfirmasi di frame ini.
+        /**
+         * Tombol Esc atau Start akan membuka/menutup menu jeda. Langsung kembalikan null agar tombol yang sama
+         * tidak ikut terbaca sebagai navigasi atau konfirmasi di frame ini.
+         */
         if ( inputRouter.IsPauseTogglePressed() )
         {
             State.Toggle();
             return null;
         }
 
-        // Menu tertutup: tidak ada yang perlu diproses, input diteruskan ke gameplay oleh pemanggil.
+        // Jika menu sedang tertutup, tidak ada yang perlu diproses di sini; input dilanjutkan ke gameplay.
         if ( !State.IsVisible )
         {
             return null;
         }
 
-        // Hitung ulang area klik tiap frame agar hit-test mouse tetap tepat setelah resize window.
+        // Hitung ulang area klik tiap frame agar posisi tombol tetap pas jika ukuran jendela diubah.
         ComputeLayout(viewport, _lastFont);
 
-        // Navigasi naik/turun (W/S/Panah atau D-Pad/Stick). else if: satu langkah per frame saja.
+        // Navigasi naik/turun memakai Keyboard (W/S/Panah) atau GamePad (D-Pad/Stick), satu langkah per frame.
         if ( inputRouter.IsMenuUpPressed() )
         {
             State.MoveSelection(-1);
@@ -77,7 +77,7 @@ public sealed class PauseMenuScreen
             State.MoveSelection(1);
         }
 
-        // Mouse: hover memindahkan pilihan; klik kiri langsung mengonfirmasi item di bawah kursor.
+        // Mouse: mengarahkan kursor memindahkan pilihan; klik kiri langsung mengonfirmasi tombol tersebut.
         int pointerIndex = _menuList.FindPointerSelection(inputRouter);
         if ( pointerIndex >= 0 )
         {
@@ -88,7 +88,7 @@ public sealed class PauseMenuScreen
             }
         }
 
-        // Konfirmasi dengan Enter/Space atau tombol A GamePad.
+        // Konfirmasi pilihan dengan Enter, Space, atau tombol A di GamePad.
         if ( inputRouter.IsMenuConfirmPressed() )
         {
             return HandleConfirm();
@@ -97,15 +97,10 @@ public sealed class PauseMenuScreen
         return null;
     }
 
-    /// <summary>
-    /// Gambar menu jeda di atas frame 3D yang sudah dirender. Tidak memanggil Clear agar dunia tetap terlihat.
-    /// </summary>
-    /// <param name="spriteBatch">Batch 2D bersama; Begin/End dipanggil di sini.</param>
-    /// <param name="pixelTexture">Tekstur putih 1x1 px untuk kotak, overlay, dan scanline.</param>
-    /// <param name="terminalFont">Font terminal utama; null = hanya overlay &amp; scanline yang digambar.</param>
-    /// <param name="smallFont">Font kecil bar petunjuk; null = pakai <paramref name="terminalFont"/>.</param>
-    /// <param name="viewport">Ukuran layar.</param>
-    /// <param name="totalSeconds">Waktu total untuk animasi glitch, decode, dan kursor.</param>
+    /**
+     * Menggambar menu jeda di atas dunia 3D yang sudah digambar sebelumnya.
+     * Tidak membersihkan layar agar dunia 3D tetap tampak redup di belakang menu.
+     */
     public void Draw(
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
@@ -114,7 +109,7 @@ public sealed class PauseMenuScreen
         Viewport viewport,
         float totalSeconds)
     {
-        // Menu tertutup: tidak menggambar apa pun (tidak ada Begin/End kosong yang sia-sia).
+        // Jika menu tertutup, tidak perlu menggambar apa pun.
         if ( !State.IsVisible )
         {
             return;
@@ -123,33 +118,39 @@ public sealed class PauseMenuScreen
         _lastFont = terminalFont;
         ComputeLayout(viewport, terminalFont);
 
-        // Intensitas ledakan glitch 0..1 (sebagian besar waktu 0, sesekali melonjak).
+        // Kekuatan efek glitch 0..1 (sebagian besar waktu bernilai 0, sesekali melonjak singkat).
         float glitchIntensity = AsciiGlitch.BurstIntensity(totalSeconds);
-        // Seed berganti 24x per detik agar karakter glitch "bergetar" cepat tapi deterministik.
+        // Nilai acak berubah 24 kali per detik agar huruf acak bergetar cepat namun konsisten.
         uint glitchSeed = ( uint )( totalSeconds * 24f );
-        // Garis tengah horizontal layar untuk semua teks rata tengah.
+        // Garis tengah horizontal layar untuk memusatkan semua teks.
         float centerX = viewport.Width * 0.5f;
 
-        // Satu batch untuk seluruh menu. AlphaBlend untuk overlay transparan; PointClamp agar glyph
-        // bitmap diambil per pixel terdekat (nearest), tidak di-blur oleh filter bilinear.
+        /**
+         * Satu batch untuk seluruh menu: mendukung transparansi dan memakai PointClamp agar tepi huruf
+         * bitmap tetap tajam tanpa dihaluskan.
+         */
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, null);
 
-        // Dunia 3D tetap terlihat samar di belakang, digelapkan agar menu kontras
-        // (kotak hitam selayar dengan opacity 80%: hanya 20% cahaya scene yang tembus).
+        /**
+         * Dunia 3D di belakang tetap terlihat samar, digelapkan dengan kotak hitam kepekatan 80%
+         * agar tulisan menu tetap kontras dan mudah dibaca.
+         */
         spriteBatch.Draw(pixelTexture, new Rectangle(0, 0, viewport.Width, viewport.Height), Color.Black * 0.8f);
 
         if ( terminalFont is not null )
         {
-            // Noise latar 4% (lebih tipis dari Main Menu 6%) karena di belakangnya masih ada scene 3D.
+            // Latar karakter acak dibuat lebih tipis (4%) dibanding Main Menu (6%) karena masih ada dunia 3D di belakangnya.
             TerminalTheme.DrawNoiseField(spriteBatch, terminalFont, _lineBuffer, viewport, totalSeconds, glitchIntensity, baseOpacity: 0.04f);
 
-            // Judul: maks 30% huruf diganti glyph noise saat glitch penuh, warna amber terang.
+            // Judul menu: maksimal 30% huruf teracak saat glitch penuh, berwarna amber terang.
             _lineBuffer.Clear();
             AsciiGlitch.AppendGlitched(_lineBuffer, TitleText, 0.3f * glitchIntensity, glitchSeed, AsciiGlitch.NoiseGlyphs);
             TerminalTheme.DrawCenteredTrackedText(spriteBatch, terminalFont, _lineBuffer, centerX, _titleTop, TerminalTheme.Amber);
 
-            // Subjudul tanpa glitch, satu baris (LineSpacing) di bawah judul, warna redup.
-            // Append(const string) hanya menyalin karakter ke buffer, tidak mengalokasikan string baru.
+            /**
+             * Subjudul tanpa efek glitch, diletakkan satu baris di bawah judul dengan warna amber gelap.
+             * Append(SubtitleText) hanya menyalin teks ke penampung tanpa membuat string baru di memori.
+             */
             _lineBuffer.Clear();
             _lineBuffer.Append(SubtitleText);
             TerminalTheme.DrawCenteredTrackedText(
@@ -161,7 +162,7 @@ public sealed class PauseMenuScreen
                 TerminalTheme.AmberDim
             );
 
-            // Daftar tombol (posisinya sudah diatur di ComputeLayout).
+            // Menggambar daftar tombol yang posisinya sudah diatur oleh ComputeLayout.
             _menuList.Draw(
                 spriteBatch,
                 pixelTexture,
@@ -174,7 +175,7 @@ public sealed class PauseMenuScreen
             );
         }
 
-        // Bar petunjuk memakai font kecil jika ada; fallback ke font terminal.
+        // Pakai font kecil jika tersedia; jika tidak ada, gunakan font terminal.
         SpriteFont? hintFont = smallFont ?? terminalFont;
         if ( hintFont is not null )
         {
@@ -188,19 +189,16 @@ public sealed class PauseMenuScreen
             );
         }
 
-        // Overlay CRT digambar terakhir agar scanline menutupi semua elemen di bawahnya.
+        // Efek layar CRT digambar paling akhir agar garis-garisnya menutupi seluruh lapisan menu.
         TerminalTheme.DrawCrtOverlay(spriteBatch, pixelTexture, viewport, glitchIntensity);
         spriteBatch.End();
     }
 
-    /// <summary>
-    /// Terapkan efek samping konfirmasi lalu kembalikan opsi yang dipilih ke pemanggil.
-    /// </summary>
-    /// <returns>Opsi terpilih; pemanggil (SurvivalGame) yang menangani aksi seperti kembali ke Main Menu.</returns>
+    // Menjalankan efek langsung dari tombol yang dipilih (seperti menutup menu saat Resume), lalu mengembalikan opsinya ke SurvivalGame.
     private PauseMenuOption HandleConfirm()
     {
         PauseMenuOption chosenOption = State.CurrentOption;
-        // Resume cukup menutup menu di sini; simulasi otomatis jalan lagi karena IsVisible = false.
+        // Untuk Resume cukup tutup menu jeda di sini; simulasi dunia game otomatis berjalan lagi saat IsVisible menjadi false.
         if ( chosenOption == PauseMenuOption.Resume )
         {
             State.IsVisible = false;
@@ -209,23 +207,23 @@ public sealed class PauseMenuScreen
         return chosenOption;
     }
 
-    /// <summary>
-    /// Hitung posisi judul dan daftar tombol agar seluruh blok berada di tengah vertikal layar.
-    /// </summary>
-    /// <param name="viewport">Ukuran layar.</param>
-    /// <param name="font">Font aktif; null = pakai perkiraan tinggi baris 17px.</param>
+    // Menghitung posisi judul dan daftar tombol agar seluruh blok menu berada di tengah layar secara vertikal.
     private void ComputeLayout(Viewport viewport, SpriteFont? font)
     {
-        // Blok = judul + subjudul + jeda 1.5 baris + tombol, dipusatkan vertikal
-        // 1 + 1 + 1.5 = 3.5 baris header. 17f = perkiraan LineSpacing saat font belum ada.
+        /**
+         * Tinggi header = 1 baris judul + 1 baris subjudul + 1.5 baris jeda = 3.5 baris.
+         * Nilai 17f dipakai sebagai perkiraan tinggi baris jika font belum dimuat.
+         */
         float lineHeight = font?.LineSpacing ?? 17f;
         float headerHeight = lineHeight * 3.5f;
         float blockHeight = headerHeight + _menuList.Height(font);
 
-        // Centering vertikal: (tinggi layar - tinggi blok) / 2. Math.Max(20f, ...) menjaga minimal 20px
-        // dari atas saat window terlalu pendek (hasil centering bisa negatif). Dibulatkan agar teks tajam.
+        /**
+         * Dipusatkan vertikal dengan jarak minimal 20 pixel dari tepi atas agar tidak terpotong jika jendela pendek.
+         * Dibulatkan ke pixel utuh supaya teks tetap tajam.
+         */
         _titleTop = MathF.Round(Math.Max(20f, ( viewport.Height - blockHeight ) * 0.5f));
-        // Tombol dimulai tepat di bawah header, berpusat di tengah horizontal layar.
+        // Daftar tombol dimulai tepat di bawah header dan rata tengah secara horizontal.
         _menuList.Layout(viewport.Width * 0.5f, _titleTop + headerHeight, font);
     }
 }

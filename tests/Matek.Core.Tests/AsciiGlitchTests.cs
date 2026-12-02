@@ -3,118 +3,123 @@ using Matek.Core.UI;
 
 namespace Matek.Core.Tests;
 
-/// <summary>
-/// Unit test untuk <c>AsciiGlitch</c>: efek teks "glitch" terminal (acak, decode, hujan noise, burst).
-/// Keacakan memakai hash dari seed (bukan <c>Random</c>), jadi hasilnya deterministik dan bisa dites.
-/// Semua method menulis ke StringBuilder milik pemanggil (zero allocation), tanpa butuh GPU atau font.
-/// </summary>
+/**
+ * Pengujian untuk AsciiGlitch, yaitu fitur efek teks "glitch" ala layar terminal
+ * (mengacak huruf, membuka teks bertahap, baris noise, dan kedipan singkat).
+ * Keacakannya dihitung dari angka seed tetap sehingga hasilnya selalu sama dan mudah diuji.
+ * Semua fungsi menulis langsung ke StringBuilder milik pemanggil tanpa butuh layar atau GPU.
+ */
 public sealed class AsciiGlitchTests
 {
-    // Teks contoh dipakai bersama oleh semua test; berisi spasi untuk menguji aturan "spasi tidak diganti".
+    // Teks contoh yang dipakai bersama; sengaja ada spasi untuk menguji bahwa spasi tidak ikut diacak.
     private const string Source = "START NEW GAME";
 
-    // [Fact]: test tunggal tanpa parameter.
-    /// <summary>
-    /// Memastikan amount 0 menyalin teks apa adanya, dan amount 1 mengganti SEMUA karakter non-spasi
-    /// dengan glyph noise sambil mempertahankan spasi dan panjang teks (agar layout tidak bergeser).
-    /// </summary>
+    /**
+     * Memastikan intensitas 0 membiarkan teks tetap utuh, sedangkan intensitas 1 mengganti
+     * semua huruf dengan karakter acak sambil menjaga spasi dan panjang teks agar tata letak tidak bergeser.
+     */
     [Fact]
     public void AppendGlitched_ZeroAmountKeepsTextAndFullAmountReplacesOnlyNonSpaces()
     {
-        // Arrange: dua buffer terpisah untuk dua skenario ekstrem (0% dan 100% glitch).
+        // Siapkan dua penampung teks terpisah untuk kondisi 0% dan 100% glitch.
         var untouched = new StringBuilder();
         var scrambled = new StringBuilder();
 
-        // Act: seed 42 sama di kedua panggilan; yang dibedakan hanya amount (0f vs 1f).
+        // Jalankan dengan seed yang sama (42), hanya intensitas glitch yang dibedakan (0 dan 1).
         AsciiGlitch.AppendGlitched(untouched, Source, 0f, 42, AsciiGlitch.NoiseGlyphs);
         AsciiGlitch.AppendGlitched(scrambled, Source, 1f, 42, AsciiGlitch.NoiseGlyphs);
 
-        // Assert: amount 0 harus identik dengan sumber.
+        // Intensitas 0 harus menghasilkan teks yang persis sama dengan teks asli.
         Assert.Equal(Source, untouched.ToString());
-        // Panjang harus sama agar teks glitch menempati kolom terminal yang sama.
+        // Panjang teks harus tetap sama supaya kolom di layar terminal tidak berantakan.
         Assert.Equal(Source.Length, scrambled.Length);
-        // Cek per karakter: posisi spasi tetap spasi, sisanya harus glyph dari set noise.
+
+        // Periksa tiap huruf satu per satu: spasi tetap spasi, huruf lain harus berubah menjadi karakter noise.
         for (int charIndex = 0; charIndex < Source.Length; charIndex++)
         {
             if (Source[charIndex] == ' ')
             {
-                // Spasi dipertahankan supaya batas kata tetap terbaca walau huruf teracak.
+                // Spasi dipertahankan supaya pemisah antar kata tetap terlihat meski hurufnya teracak.
                 Assert.Equal(' ', scrambled[charIndex]);
             }
             else
             {
-                // Assert.Contains(char, string): string adalah koleksi char, jadi cek "glyph ini ada di NoiseGlyphs".
+                // Pastikan karakter hasil acakan berasal dari daftar karakter noise yang diizinkan.
                 Assert.Contains(scrambled[charIndex], AsciiGlitch.NoiseGlyphs);
             }
         }
     }
 
-    /// <summary>
-    /// Memastikan efek decode membuka huruf dari kiri ke kanan sesuai progress,
-    /// dan pada progress 1 seluruh teks asli tampil lengkap.
-    /// </summary>
+    /**
+     * Memastikan efek decode membuka huruf asli secara bertahap dari kiri ke kanan sesuai progres,
+     * lalu menampilkan seluruh teks asli secara utuh saat progres mencapai 1.
+     */
     [Fact]
     public void AppendDecoding_RevealsLeftToRightAndCompletesAtFullProgress()
     {
-        // Arrange: buffer untuk kondisi setengah jalan dan selesai.
+        // Siapkan penampung teks untuk kondisi setengah jalan (0.5) dan selesai (1.0).
         var halfway = new StringBuilder();
         var complete = new StringBuilder();
 
-        // Act: progress 0.5 pada 14 karakter -> 7 karakter pertama sudah terbuka.
+        // Progres 0.5 dari 14 karakter berarti 7 karakter pertama di sebelah kiri sudah terbuka.
         AsciiGlitch.AppendDecoding(halfway, Source, 0.5f, 7, AsciiGlitch.NoiseGlyphs);
         AsciiGlitch.AppendDecoding(complete, Source, 1f, 7, AsciiGlitch.NoiseGlyphs);
 
-        // Assert: range operator [..7] mengambil 7 karakter awal; bagian ini harus sudah sama dengan sumber.
-        // Sisa kanan tidak dicek karena isinya noise acak (kecuali spasi).
+        /**
+         * Ambil 7 karakter pertama dengan [..7] dan pastikan sudah sama persis dengan teks asli.
+         * Sisa karakter di sebelah kanan masih berupa acakan sehingga tidak perlu dibandingkan persis.
+         */
         Assert.Equal(Source[..7], halfway.ToString()[..7]);
-        // Progress penuh = teks asli utuh, tanpa satu pun glyph noise tersisa.
+        // Saat progres penuh, seluruh teks harus kembali asli tanpa sisa karakter acak.
         Assert.Equal(Source, complete.ToString());
     }
 
-    /// <summary>
-    /// Memastikan baris noise selalu selebar yang diminta, density 0 menghasilkan baris kosong (spasi),
-    /// dan density 1 mengisi setiap kolom dengan glyph noise.
-    /// </summary>
+    /**
+     * Memastikan baris noise selalu punya lebar sesuai permintaan, menghasilkan baris kosong
+     * berisi spasi saat kepadatan 0, dan terisi penuh karakter acak saat kepadatan 1.
+     */
     [Fact]
     public void AppendNoiseRow_HasRequestedWidthAndRespectsDensityBounds()
     {
-        // Arrange: dua baris untuk batas bawah dan atas density.
+        // Siapkan dua baris untuk menguji batas kepadatan paling rendah (0) dan paling tinggi (1).
         var emptyRow = new StringBuilder();
         var fullRow = new StringBuilder();
 
-        // Act: lebar 80 kolom, baris ke-3, waktu 12.5 detik; hanya density yang berbeda (0f vs 1f).
+        // Buat baris selebar 80 kolom pada baris ke-3 di waktu 12.5 detik.
         AsciiGlitch.AppendNoiseRow(emptyRow, 80, 3, 12.5f, 0f);
         AsciiGlitch.AppendNoiseRow(fullRow, 80, 3, 12.5f, 1f);
 
-        // Assert: density 0 = 80 spasi persis (new string(' ', 80) membuat string berisi 80 spasi).
+        // Kepadatan 0 harus menghasilkan tepat 80 karakter spasi.
         Assert.Equal(new string(' ', 80), emptyRow.ToString());
         Assert.Equal(80, fullRow.Length);
-        // Assert.All menjalankan lambda untuk tiap char; gagal bila ada satu saja yang bukan glyph noise.
+        // Pastikan setiap karakter pada baris penuh merupakan karakter dari daftar NoiseGlyphs.
         Assert.All(fullRow.ToString(), glyph => Assert.Contains(glyph, AsciiGlitch.NoiseGlyphs));
     }
 
-    /// <summary>
-    /// Memastikan intensitas burst selalu di rentang [0, 1] dan bernilai 0 di luar jendela burst
-    /// (sekitar 0.22 detik pertama tiap periode 2.7 detik). Diuji dengan sapuan waktu 0-60 detik.
-    /// </summary>
+    /**
+     * Memastikan kekuatan kedipan (burst) selalu berada di rentang 0 sampai 1 dan bernilai 0
+     * di luar waktu kedipan (sekitar 0.22 detik awal tiap siklus 2.7 detik), diuji dari detik 0 sampai 60.
+     */
     [Fact]
     public void BurstIntensity_IsZeroOutsideBurstWindowAndBoundedInside()
     {
-        // Tidak ada Arrange/Act/Assert terpisah: loop mengambil sampel tiap 0.01 detik (6000 sampel).
+        // Uji berulang setiap 0.01 detik selama 60 detik penuh (6000 titik waktu).
         for (float seconds = 0f; seconds < 60f; seconds += 0.01f)
         {
-            // Act: hitung intensitas pada waktu ini.
+            // Hitung intensitas kedipan pada detik ini.
             float intensity = AsciiGlitch.BurstIntensity(seconds);
-            // Posisi waktu di dalam periode 2.7 detik (operator % = sisa bagi, juga berlaku untuk float).
+            // Cari posisi waktu di dalam satu siklus 2.7 detik menggunakan sisa pembagian (%).
             float timeInPeriod = seconds % 2.7f;
 
-            // Assert.InRange(nilai, min, max) inklusif: intensitas tidak boleh negatif atau melebihi 1.
+            // Intensitas tidak boleh kurang dari 0 atau lebih dari 1.
             Assert.InRange(intensity, 0f, 1f);
-            // Batas periode diberi toleransi karena pembulatan float pada operator % vs pembagian
-            // Jendela "pasti mati" dipersempit (0.23 s/d 2.65, bukan 0.22 s/d 2.7) agar sampel di dekat batas tidak gagal palsu.
+
+            /**
+             * Beri sedikit jarak aman di sekitar batas siklus karena hitungan desimal komputer
+             * kadang menghasilkan selisih sangat kecil. Di luar jendela kedipan, nilainya harus tepat 0.
+             */
             if (timeInPeriod > 0.23f && timeInPeriod < 2.65f)
             {
-                // Di luar burst, intensitas harus tepat 0 (efek benar-benar mati, tidak ada kedip samar).
                 Assert.Equal(0f, intensity);
             }
         }

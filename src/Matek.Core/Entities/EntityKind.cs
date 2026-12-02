@@ -1,33 +1,33 @@
-// File-scoped namespace (C# 10+): seluruh isi file otomatis masuk namespace ini,
-// jadi tidak perlu kurung kurawal tambahan dan indentasi lebih hemat.
+/**
+ * Penulisan namespace satu baris ini membuat seluruh isi file otomatis masuk ke dalamnya,
+ * sehingga tidak perlu kurung kurawal tambahan dan kode lebih rapi.
+ */
 namespace Matek.Core.Entities;
 
-/// <summary>
-/// Jenis entitas di dunia simulasi (pemain, zombie, dst).
-/// Dipakai simulasi/AI dan renderer untuk memutuskan perilaku dan mesh yang digambar.
-/// </summary>
-/// <remarks>
-/// <c>: byte</c> menetapkan tipe dasar enum menjadi 1 byte (default-nya <c>int</c> 4 byte).
-/// Lebih hemat memori bila disimpan di banyak entitas atau dikirim lewat jaringan/save file.
-/// Nilai angka ditulis eksplisit agar stabil: menambah anggota baru tidak menggeser nilai lama
-/// (penting untuk data yang tersimpan). Celah nilai 1 sengaja dibiarkan kosong (cadangan).
-/// </remarks>
+/**
+ * Jenis makhluk atau entitas di dunia game (pemain, zombie, dan lainnya).
+ * Dipakai oleh logika game dan bagian gambar untuk menentukan perilaku serta model 3D.
+ *
+ * ": byte" membuat setiap nilai hanya memakai 1 byte memori (bukan 4 byte seperti biasa),
+ * jadi lebih hemat saat menyimpan banyak karakter. Angkanya ditulis manual agar tidak
+ * bergeser jika nanti kita menambah jenis baru. Angka 1 sengaja dilewati sebagai cadangan.
+ */
 public enum EntityKind : byte
 {
-    // Karakter yang dikendalikan input pemain.
+    // Karakter yang dikendalikan langsung oleh pemain.
     Player = 0,
-    // Musuh humanoid; memakai Skeleton19 yang sama dengan pemain.
+    // Musuh zombie; memakai kerangka 19 tulang yang sama dengan pemain.
     Zombie = 2
 }
 
-/// <summary>
-/// Tipe tubuh dasar (base mesh) karakter. Keduanya berbagi satu kerangka 19-bone;
-/// perbedaan tinggi ditangani lewat skala (lihat <see cref="Skeleton19.GetHeightScale"/>).
-/// </summary>
+/**
+ * Pilihan bentuk tubuh dasar karakter. Keduanya memakai kerangka 19 tulang yang sama;
+ * perbedaan tinggi badan diatur lewat faktor skala di Skeleton19.GetHeightScale.
+ */
 public enum BaseBodyType : byte
 {
-    // Rig referensi: tinggi ~1.75 meter (skala 1.0).
+    // Model acuan dengan tinggi sekitar 1.75 meter (skala normal 1.0).
     Male = 0,   // ~1.75m
-    // Rig yang diskalakan 1.66 / 1.75 ≈ 0.949 dari Male.
+    // Model yang dikecilkan menjadi 1.66 / 1.75 (sekitar 0.949 dari Male).
     Female = 1  // ~1.66m
 }

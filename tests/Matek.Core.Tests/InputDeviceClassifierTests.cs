@@ -2,34 +2,34 @@ using Matek.Core.Input;
 
 namespace Matek.Core.Tests;
 
-/// <summary>
-/// Unit test untuk <c>InputDeviceClassifier</c>: menebak jenis controller dari nama yang dilaporkan OS,
-/// supaya UI bisa menampilkan ikon tombol yang benar (Cross/Circle vs A/B).
-/// Fungsi ini hanya memproses string, jadi bisa dites tanpa controller fisik maupun MonoGame.
-/// </summary>
+/**
+ * Pengujian untuk InputDeviceClassifier yang menebak jenis controller dari namanya.
+ * Tujuannya agar game bisa menampilkan ikon tombol yang sesuai (Silang/Lingkaran untuk PlayStation,
+ * atau A/B untuk Xbox) tanpa perlu menghubungkan controller sungguhan saat pengujian.
+ */
 public sealed class InputDeviceClassifierTests
 {
-    // [Theory] + [InlineData]: satu logika test, banyak data; tiap baris dilaporkan sebagai test sendiri.
-    /// <summary>
-    /// Memastikan nama yang mengandung penanda PlayStation (PS5, Sony, DualSense) dikenali sebagai PlayStation,
-    /// sedangkan nama lain, termasuk <c>null</c>, jatuh ke default Xbox (layout paling umum di PC).
-    /// </summary>
+    /**
+     * Memastikan nama controller yang mengandung kata khas PlayStation (PS5, Sony, DualSense)
+     * dikenali sebagai PlayStation, sedangkan nama lain atau nilai kosong (null) diarahkan ke Xbox
+     * sebagai pilihan bawaan karena paling umum dipakai di PC.
+     */
     [Theory]
-    // Penanda "PS5" pada nama controller.
+    // Nama yang mengandung penanda "PS5".
     [InlineData("PS5 Controller", InputDeviceKind.PlayStation)]
-    // Nama vendor "Sony" (nama resmi di Linux/SDL untuk DualShock/DualSense).
+    // Nama pabrikan resmi "Sony" yang sering muncul di sistem operasi Linux.
     [InlineData("Sony Interactive Entertainment Wireless Controller", InputDeviceKind.PlayStation)]
-    // Nama produk "DualSense" tanpa kata Sony.
+    // Nama produk "DualSense" tanpa menyebut Sony.
     [InlineData("DualSense Wireless Controller", InputDeviceKind.PlayStation)]
-    // Controller Xbox asli -> Xbox.
+    // Controller Xbox asli dikenali sebagai Xbox.
     [InlineData("Xbox Series X Controller", InputDeviceKind.Xbox)]
-    // Gamepad generik tak dikenal -> default Xbox (XInput adalah standar umum).
+    // Controller umum yang tidak dikenal diarahkan ke standar bawaan Xbox.
     [InlineData("Generic USB Gamepad", InputDeviceKind.Xbox)]
-    // Edge case: nama null (OS tidak memberi nama) tidak boleh melempar NullReferenceException.
+    // Kasus khusus: jika nama tidak tersedia (null), fungsi tetap aman dan tidak error.
     [InlineData(null, InputDeviceKind.Xbox)]
     public void FromGamePadName_DetectsPlayStationElseDefaultsToXbox(string? displayName, InputDeviceKind expectedKind)
     {
-        // Act & Assert: digabung karena hanya satu panggilan; Assert.Equal(expected, actual) membandingkan enum.
+        // Bandingkan jenis controller yang diharapkan dengan hasil tebakan dari nama.
         Assert.Equal(expectedKind, InputDeviceClassifier.FromGamePadName(displayName));
     }
 }

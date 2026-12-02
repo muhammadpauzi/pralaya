@@ -2,26 +2,23 @@ using System.Numerics;
 
 namespace Matek.Core.World;
 
-/// <summary>
-/// Jenis potongan bangunan modular yang menempati satu sel grid 1.0 m.
-/// </summary>
+/**
+ * Jenis potongan bangunan modular yang menempati satu kotak grid berukuran 1.0 meter.
+ */
 public enum ModularPieceKind : byte
 {
-    // Dinding polos.
+    // Dinding polos utuh.
     WallSolid = 0,     // Lebar 1.0m x Tinggi 2.8m dengan plinth dasar 0.25m
-    // Satu-satunya jenis yang bisa dibuka/ditutup (lihat ToggleDoor dan UpdateDoors).
+    // Kusen pintu; satu-satunya jenis potongan yang daun pintunya bisa dibuka atau ditutup.
     WallDoorFrame = 1, // Kusen statis berpasangan dengan Door_Leaf berengsel kiri
     // Dinding dengan lubang jendela.
     WallWindow = 2
 }
 
-/// <summary>
-/// Arah hadap potongan modular, berputar searah jarum jam tiap 90 derajat.
-/// </summary>
-/// <remarks>
-/// Nilai 0..3 sengaja berurutan supaya sudut cukup dihitung <c>nilai * 90°</c>
-/// (lihat <see cref="ModularCellPiece.FacingRadians"/>), tanpa switch.
-/// </remarks>
+/**
+ * Arah hadap potongan bangunan, berputar searah jarum jam setiap 90 derajat.
+ * Angkanya berurutan 0..3 agar sudut putarannya mudah dihitung (nilai * 90 derajat).
+ */
 public enum CardinalDirection : byte
 {
     North = 0, // 0 deg
@@ -30,61 +27,54 @@ public enum CardinalDirection : byte
     West = 3   // 270 deg
 }
 
-/// <summary>
-/// Data satu potongan bangunan di grid: posisi sel, jenis, arah, dan status pintu.
-/// </summary>
-/// <remarks>
-/// Berupa <c>struct</c> agar semua potongan tersimpan rapat dalam satu List tanpa objek terpisah
-/// di heap. Konsekuensinya: membaca dari List menghasilkan SALINAN, jadi setelah diubah
-/// salinan itu harus ditulis balik (pola "baca, ubah, tulis balik" di ModularGrid).
-/// </remarks>
+/**
+ * Data satu potongan bangunan di grid: koordinat kotak, jenis, arah hadap, dan status pintu.
+ *
+ * Dibuat sebagai struct agar tersimpan rapat dan ringan di memori. Karena struct selalu
+ * menghasilkan salinan saat diambil dari daftar, perubahan harus ditulis balik ke daftarnya.
+ */
 public struct ModularCellPiece
 {
-    // Koordinat sel grid (indeks integer, 1 sel = 1 m).
+    // Koordinat kotak grid dalam bilangan bulat (1 kotak = 1 meter).
     public int GridX;
     public int GridZ;
-    // Jenis potongan dan arah hadapnya.
+    // Jenis potongan bangunan dan arah hadapnya.
     public ModularPieceKind Kind;
     public CardinalDirection Facing;
-    // Status target pintu: true = ingin terbuka.
+    // Status target pintu: true berarti pintu sedang ingin dibuka.
     public bool IsDoorOpen;
-    // Sudut daun pintu saat ini (radian), dianimasikan menuju target oleh UpdateDoors.
+    // Sudut bukaan daun pintu saat ini (radian), digerakkan bertahap oleh UpdateDoors.
     public float DoorOpenAngleRadians;
 
-    // Posisi pojok sel dalam meter (Y = 0, di atas tanah).
-    // "readonly" pada member struct menjanjikan tidak mengubah field, sehingga compiler
-    // tidak perlu membuat salinan defensif saat dipanggil dari konteks readonly.
+    /**
+     * Posisi pojok kotak ini di dunia 3D dalam satuan meter (di permukaan tanah Y = 0).
+     * Kata "readonly" menandakan properti ini hanya membaca dan tidak mengubah isi struct.
+     */
     public readonly Vector3 WorldOrigin =>
         new(GridX * TerrainConstants.ModularGridMeters, 0f, GridZ * TerrainConstants.ModularGridMeters);
 
-    // Sudut hadap dalam radian: nilai enum (0..3) dikali π/2 (90°).
+    // Sudut hadap dalam satuan radian: nilai arah (0..3) dikali seperempat lingkaran (π/2).
     public readonly float FacingRadians => ( int )Facing * ( MathF.PI * 0.5f );
 }
 
-/// <summary>
-/// Registri arsitektur grid modular 1.0m untuk dinding, kusen pintu, dan daun pintu berengsel.
-/// </summary>
-/// <remarks>
-/// Hanya menyimpan data dan logika (tanpa rendering), sesuai aturan Matek.Core.
-/// Renderer membaca <see cref="Pieces"/> untuk menggambar mesh .glb di tiap sel.
-/// </remarks>
+/**
+ * Daftar pengelola bangunan grid modular 1.0m untuk dinding, kusen, dan pintu berengsel.
+ * Kelas ini hanya menyimpan data dan logika; bagian gambar di Matek.Engine yang membaca
+ * daftar Pieces untuk menampilkan model 3D di layar.
+ */
 public sealed class ModularGrid
 {
-    // Kapasitas awal 64 agar List tidak perlu tumbuh (realokasi) saat bangunan kecil dibuat.
+    // Kapasitas awal 64 agar daftar tidak perlu memperbesar memorinya saat membangun rumah kecil.
     private readonly List<ModularCellPiece> _pieces = new(64);
-    // Diekspos sebagai IReadOnlyList: pihak luar bisa membaca tapi tidak bisa Add/Remove langsung.
+    // Hanya boleh dibaca dari luar agar pihak luar tidak bisa menambah atau menghapus sembarangan.
     public IReadOnlyList<ModularCellPiece> Pieces => _pieces;
 
-    /// <summary>
-    /// Menambah satu potongan bangunan ke grid. Pintu dimulai dalam keadaan tertutup.
-    /// </summary>
-    /// <param name="gridX">Kolom sel.</param>
-    /// <param name="gridZ">Baris sel.</param>
-    /// <param name="kind">Jenis potongan.</param>
-    /// <param name="facing">Arah hadap.</param>
+    /**
+     * Menambahkan satu potongan bangunan baru ke grid. Jika berupa pintu, awalnya tertutup.
+     */
     public void AddPiece(int gridX, int gridZ, ModularPieceKind kind, CardinalDirection facing)
     {
-        // Object initializer; field yang tidak disebut (IsDoorOpen, DoorOpenAngleRadians) bernilai default false/0.
+        // Status pintu yang tidak ditulis di sini otomatis bernilai awal false dan 0.
         _pieces.Add(new ModularCellPiece
         {
             GridX = gridX,
@@ -94,71 +84,70 @@ public sealed class ModularGrid
         });
     }
 
-    /// <summary>
-    /// Membalik status buka/tutup pintu pada indeks tertentu. Indeks tidak valid atau bukan pintu diabaikan.
-    /// </summary>
-    /// <param name="pieceIndex">Indeks di <see cref="Pieces"/>.</param>
+    /**
+     * Membalik status buka/tutup pintu pada nomor urut tertentu.
+     * Jika nomor urutnya di luar batas atau bukan pintu, perintah ini diabaikan.
+     */
     public void ToggleDoor(int pieceIndex)
     {
-        // Trik cast ke uint: angka negatif menjadi sangat besar, jadi satu perbandingan
-        // sekaligus memeriksa "pieceIndex < 0" dan "pieceIndex >= Count".
+        /**
+         * Mengubah ke uint membuat angka negatif berubah menjadi sangat besar, sehingga satu
+         * pengecekan ini sekaligus memastikan pieceIndex tidak negatif dan tidak melebihi jumlah isi.
+         */
         if ( ( uint )pieceIndex >= ( uint )_pieces.Count )
         {
             return;
         }
 
-        // Ambil SALINAN struct dari List.
+        // Ambil salinan data potongan dari daftar.
         ModularCellPiece piece = _pieces[pieceIndex];
-        // Hanya kusen pintu yang punya daun pintu.
+        // Hanya kusen pintu yang memiliki daun pintu yang bisa digerakkan.
         if ( piece.Kind != ModularPieceKind.WallDoorFrame )
         {
             return;
         }
 
-        // Ubah target saja; animasi sudutnya dikerjakan UpdateDoors.
+        // Ubah status targetnya saja; gerakan memutar pintunya dikerjakan bertahap di UpdateDoors.
         piece.IsDoorOpen = !piece.IsDoorOpen;
-        // Tulis balik salinan ke List, kalau tidak perubahan hilang.
+        // Simpan balik salinan yang sudah diubah ke daftar agar perubahannya tidak hilang.
         _pieces[pieceIndex] = piece;
     }
 
-    /// <summary>
-    /// Menganimasikan semua daun pintu menuju sudut targetnya dengan kecepatan konstan.
-    /// </summary>
-    /// <param name="elapsedSeconds">Durasi tick dalam detik.</param>
-    /// <param name="angularSpeed">
-    /// Kecepatan putar dalam radian/detik. Default 5.0: membuka 90° (π/2 ≈ 1.57 rad) butuh ≈ 0.31 detik.
-    /// </param>
+    /**
+     * Menggerakkan semua daun pintu secara halus menuju sudut targetnya dengan kecepatan tetap.
+     * Kecepatan bawaan 5.0 rad/detik membuat pintu terbuka 90 derajat dalam sekitar 0.31 detik.
+     */
     public void UpdateDoors(float elapsedSeconds, float angularSpeed = 5.0f)
     {
-        // Loop for dengan indeks (bukan foreach) agar bisa menulis balik ke List dan tanpa alokasi enumerator.
+        // Memakai loop for dengan indeks agar bisa menulis balik perubahan struct ke dalam daftar.
         for ( int pieceIndex = 0; pieceIndex < _pieces.Count; pieceIndex++ )
         {
             ModularCellPiece piece = _pieces[pieceIndex];
-            // Lewati potongan yang bukan pintu.
+            // Lewati potongan bangunan yang bukan pintu.
             if ( piece.Kind != ModularPieceKind.WallDoorFrame )
             {
                 continue;
             }
 
-            // Target: terbuka = 90° (π/2 rad), tertutup = 0.
+            // Sudut target: terbuka penuh = 90 derajat (π/2 radian), tertutup = 0.
             float targetAngle = piece.IsDoorOpen ? MathF.PI * 0.5f : 0f;
-            // Sisa sudut yang harus ditempuh (bisa negatif saat menutup).
+            // Selisih sudut yang masih harus ditempuh (bisa negatif saat pintu menutup).
             float angleDelta = targetAngle - piece.DoorOpenAngleRadians;
-            // Langkah maksimum tick ini = kecepatan * waktu; membuat gerak tidak bergantung frame rate.
+            // Jarak putar maksimal pada langkah ini, agar kecepatan pintu sama di semua frame rate.
             float maxStep = angularSpeed * elapsedSeconds;
 
             if ( MathF.Abs(angleDelta) <= maxStep )
             {
-                // Sudah cukup dekat: kunci tepat di target agar tidak bergetar melewati target (overshoot).
+                // Jika sudah sangat dekat, langsung kunci tepat di sudut target agar tidak bergetar.
                 piece.DoorOpenAngleRadians = targetAngle;
             }
             else
             {
-                // Melangkah sebesar maxStep ke arah target; MathF.Sign memberi +1 atau -1.
+                // Putar sebesar maxStep ke arah target (+1 atau -1 sesuai tanda selisih sudut).
                 piece.DoorOpenAngleRadians += MathF.Sign(angleDelta) * maxStep;
             }
 
-            // Tulis balik salinan struct yang sudah diperbarui.
+            // Simpan balik data potongan yang sudut pintunya sudah diperbarui.
             _pieces[pieceIndex] = piece;
         }
     }

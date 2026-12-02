@@ -5,86 +5,77 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Matek.Engine.UI;
 
-/// <summary>
-/// Gaya visual terminal amber bersama untuk semua layar (Main Menu, Pause, HUD): palet warna,
-/// teks ber-tracking, grid noise ASCII, dan scanline CRT. Satu sumber gaya = tampilan konsisten.
-/// Kelas static: tidak punya state per-instance, cukup kumpulan konstanta warna dan helper gambar.
-/// </summary>
+/**
+ * Gaya tampilan terminal warna amber (oranye kekuningan) yang dipakai bersama oleh semua layar
+ * (Main Menu, Pause, dan HUD): berisi palet warna, fungsi teks berjarak, latar karakter acak,
+ * serta efek garis layar CRT. Satu sumber gaya membuat seluruh layar terlihat seragam.
+ * Dibuat static karena hanya berisi daftar warna dan fungsi bantu tanpa data per objek.
+ */
 public static class TerminalTheme
 {
-    // Palet warna (RGB 0..255). static readonly, bukan const, karena Color adalah struct
-    // dan C# hanya mengizinkan const untuk tipe primitif/string.
-    // Amber: warna utama teks aktif & highlight, meniru monitor fosfor amber tahun 80-an.
+    /**
+     * Palet warna (merah, hijau, biru 0..255). Memakai static readonly (bukan const) karena Color adalah struct,
+     * sedangkan C# hanya mengizinkan const untuk tipe dasar seperti int, float, atau string.
+     */
+    // Amber: warna utama untuk teks aktif dan sorotan, meniru monitor tabung jadul tahun 80-an.
     public static readonly Color Amber = new(255, 176, 64);
-    // AmberMuted: amber sedikit redup untuk teks sekunder (subjudul, item menu tidak terpilih).
+    // AmberMuted: warna amber agak redup untuk teks pendukung seperti subjudul dan menu yang belum dipilih.
     public static readonly Color AmberMuted = new(205, 145, 70);
-    // AmberDim: amber gelap untuk label, bayangan judul, dan elemen latar.
+    // AmberDim: warna amber gelap untuk label kecil, bayangan judul, dan hiasan latar.
     public static readonly Color AmberDim = new(140, 92, 38);
-    // HintText: abu-abu netral untuk nama aksi di bar petunjuk kontrol, agar tidak bersaing dengan menu.
+    // HintText: abu-abu netral untuk nama aksi di bar petunjuk tombol agar tidak mencuri perhatian dari menu.
     public static readonly Color HintText = new(170, 170, 170);
-    // InverseText: hampir hitam kecokelatan, warna teks di atas blok highlight amber (inverse video).
+    // InverseText: warna hampir hitam kecokelatan untuk teks di atas kotak sorotan amber.
     public static readonly Color InverseText = new(18, 12, 6);
-    // SplitRed/SplitCyan: salinan teks untuk efek RGB split saat glitch.
-    // Color * 0.6f mengalikan semua channel (termasuk alpha) = premultiplied alpha 60%,
-    // cara benar membuat warna transparan di MonoGame dengan BlendState.AlphaBlend.
+    /**
+     * SplitRed/SplitCyan: warna bayangan merah dan biru untuk efek pergeseran warna saat layar mengalami glitch.
+     * Mengalikan Color * 0.6f akan meredupkan seluruh komponen warna sekaligus tingkat transparansinya (60%),
+     * cara yang benar membuat warna transparan di MonoGame saat memakai BlendState.AlphaBlend.
+     */
     public static readonly Color SplitRed = new Color(255, 40, 70) * 0.6f;
     public static readonly Color SplitCyan = new Color(40, 220, 255) * 0.6f;
 
-    /// <summary>Jarak antar huruf tambahan (px) untuk label &amp; judul.</summary>
+    // Jarak tambahan antar huruf (pixel) untuk judul dan label agar terlihat lebih lega.
     public const float TrackingPx = 2f;
 
-    // Sampel 16 karakter "0" untuk mengukur lebar sel. Mengukur banyak karakter lalu dibagi
-    // memberi rata-rata advance yang lebih akurat daripada mengukur 1 karakter (pembulatan per glyph).
+    /**
+     * Contoh 16 huruf "0" untuk mengukur lebar satu kolom karakter. Mengukur banyak huruf sekaligus lalu dibagi
+     * memberi nilai rata-rata yang lebih tepat dibanding mengukur 1 huruf saja.
+     */
     private const string CellMeasureSample = "0000000000000000";
 
-    /// <summary>
-    /// Lebar satu sel karakter = advance rata-rata glyph ASCII. Jangan ukur dari "█": bounding box
-    /// blok lebih lebar dari advance sebenarnya sehingga grid berhenti sebelum tepi kanan layar.
-    /// </summary>
-    /// <param name="font">Font monospace yang dipakai grid.</param>
-    /// <returns>Lebar satu kolom karakter dalam px (bisa pecahan, mis. 8.4).</returns>
+    /**
+     * Menghitung lebar rata-rata satu huruf di font monospace.
+     * Jangan mengukur pakai huruf blok "█" karena kotaknya lebih lebar daripada jarak geser hurufnya,
+     * yang bisa membuat latar noise berhenti sebelum menyentuh tepi kanan layar.
+     */
     public static float CellWidth(SpriteFont font) => font.MeasureString(CellMeasureSample).X / CellMeasureSample.Length;
 
-    /// <summary>
-    /// Lebar teks (px) termasuk tracking tambahan. Tracking hanya ada di antara huruf, jadi
-    /// jumlahnya (panjang - 1) celah; Math.Max mencegah nilai negatif untuk teks kosong.
-    /// </summary>
-    /// <param name="font">Font untuk mengukur.</param>
-    /// <param name="text">Teks di StringBuilder (MeasureString menerima StringBuilder tanpa alokasi string).</param>
-    /// <returns>Lebar total teks ber-tracking dalam px.</returns>
+    /**
+     * Menghitung lebar total teks (pixel) termasuk jarak tambahan antar huruf.
+     * Jarak tambahan hanya ada di sela-sela huruf, jadi jumlahnya (panjang teks - 1); Math.Max mencegah angka minus jika teks kosong.
+     */
     public static float MeasureTracked(SpriteFont font, StringBuilder text) =>
         font.MeasureString(text).X + (Math.Max(0, text.Length - 1) * TrackingPx);
 
-    /// <summary>
-    /// Gambar teks dengan tracking <see cref="TrackingPx"/> di posisi yang dibulatkan ke pixel utuh.
-    /// </summary>
-    /// <param name="spriteBatch">Batch yang sudah di-Begin oleh pemanggil.</param>
-    /// <param name="font">Font yang dipakai (Spacing-nya diubah sementara lalu dikembalikan).</param>
-    /// <param name="text">Teks yang digambar.</param>
-    /// <param name="position">Pojok kiri atas teks (px).</param>
-    /// <param name="color">Warna teks.</param>
+    // Menggambar teks dengan jarak antar huruf tambahan (TrackingPx) pada posisi yang dibulatkan ke pixel utuh.
     public static void DrawTrackedText(SpriteBatch spriteBatch, SpriteFont font, StringBuilder text, Vector2 position, Color color)
     {
-        // Tracking ditambah sementara lewat SpriteFont.Spacing; font dipakai bersama layar lain sehingga
-        // nilai aslinya dikembalikan. DrawString menghitung posisi glyph saat dipanggil, jadi aman.
-        // Spacing = jarak ekstra (px) yang ditambahkan SpriteFont di antara setiap pasangan karakter.
+        /**
+         * Jarak huruf ditambah sementara lewat SpriteFont.Spacing, lalu dikembalikan seperti semula
+         * karena font ini dipakai bersama oleh layar lain.
+         */
         float originalSpacing = font.Spacing;
         font.Spacing = originalSpacing + TrackingPx;
-        // MathF.Round ke pixel utuh: posisi pecahan (mis. x = 100.5) membuat glyph jatuh di antara pixel
-        // sehingga tampak buram/goyang. Koordinat bulat + PointClamp = teks terminal tajam.
+        /**
+         * Dibulatkan ke bilangan bulat: posisi pecahan (misalnya x = 100.5) membuat huruf jatuh di antara pixel
+         * sehingga terlihat agak buram. Angka bulat membuat teks terminal tampil tajam.
+         */
         spriteBatch.DrawString(font, text, new Vector2(MathF.Round(position.X), MathF.Round(position.Y)), color);
         font.Spacing = originalSpacing;
     }
 
-    /// <summary>
-    /// Gambar teks ber-tracking yang rata tengah horizontal terhadap <paramref name="centerX"/>.
-    /// </summary>
-    /// <param name="spriteBatch">Batch yang sudah di-Begin.</param>
-    /// <param name="font">Font teks.</param>
-    /// <param name="text">Teks yang digambar.</param>
-    /// <param name="centerX">Koordinat X garis tengah (biasanya viewport.Width / 2).</param>
-    /// <param name="top">Koordinat Y sisi atas teks.</param>
-    /// <param name="color">Warna teks.</param>
+    // Menggambar teks berjarak yang posisinya rata tengah secara horizontal terhadap garis tengah centerX.
     public static void DrawCenteredTrackedText(
         SpriteBatch spriteBatch,
         SpriteFont font,
@@ -93,23 +84,19 @@ public static class TerminalTheme
         float top,
         Color color)
     {
-        // Rumus centering: kiri = tengah - lebar / 2. Lebar diukur termasuk tracking supaya
-        // teks benar-benar simetris; pembulatan pixel dilakukan di DrawTrackedText.
+        /**
+         * Rumus rata tengah: posisi kiri = titik tengah - setengah lebar teks.
+         * Lebar diukur termasuk jarak antar huruf agar benar-benar simetris.
+         */
         float textWidth = MeasureTracked(font, text);
         DrawTrackedText(spriteBatch, font, text, new Vector2(centerX - (textWidth * 0.5f), top), color);
     }
 
-    /// <summary>
-    /// Latar grid karakter acak abu-abu transparan selebar layar; saat glitch makin padat &amp; terang.
-    /// <paramref name="lineBuffer"/> milik pemanggil agar tidak ada alokasi per frame.
-    /// </summary>
-    /// <param name="spriteBatch">Batch yang sudah di-Begin.</param>
-    /// <param name="font">Font monospace untuk karakter noise.</param>
-    /// <param name="lineBuffer">Buffer milik pemanggil, diisi ulang per baris.</param>
-    /// <param name="viewport">Ukuran layar untuk menghitung jumlah kolom &amp; baris.</param>
-    /// <param name="totalSeconds">Waktu total, agar pola noise berubah pelan seiring waktu.</param>
-    /// <param name="glitchIntensity">0..1; makin besar makin padat dan terang.</param>
-    /// <param name="baseOpacity">Opacity dasar noise (default 6%); Pause memakai 4% agar lebih tipis.</param>
+    /**
+     * Menggambar latar belakang berupa kisi-kisi karakter acak yang tipis di seluruh layar;
+     * saat terjadi efek glitch, karakter acak ini muncul lebih padat dan terang.
+     * Menggunakan lineBuffer dari pemanggil agar tidak membuat objek teks baru di setiap frame.
+     */
     public static void DrawNoiseField(
         SpriteBatch spriteBatch,
         SpriteFont font,
@@ -121,37 +108,39 @@ public static class TerminalTheme
     {
         float cellWidth = CellWidth(font);
         float cellHeight = font.LineSpacing;
-        // Jumlah kolom/baris = ukuran layar / ukuran sel. Cast int memotong ke bawah,
-        // jadi +1 memastikan sel sisa di tepi kanan/bawah tetap tertutup noise.
+        /**
+         * Jumlah kolom dan baris = ukuran layar dibagi ukuran satu huruf.
+         * Ditambah 1 agar sisa ruang di tepi kanan dan bawah layar tetap tertutup penuh.
+         */
         int columns = (int)(viewport.Width / cellWidth) + 1;
         int rows = (int)(viewport.Height / cellHeight) + 1;
-        // Kepadatan = peluang tiap sel berisi karakter: 22% normal, naik sampai 47% saat glitch penuh.
+        // Kepadatan adalah peluang tiap kotak terisi karakter: 22% saat normal, naik hingga 47% saat glitch penuh.
         float density = 0.22f + (0.25f * glitchIntensity);
-        // Opacity noise ikut naik sampai 2x lipat saat glitch (1 + intensitas).
+        // Tingkat kejelasan (opacity) ikut naik hingga 2 kali lipat saat glitch.
         Color noiseColor = Color.White * (baseOpacity * (1f + glitchIntensity));
 
-        // Satu DrawString per baris (bukan per karakter) = jauh lebih sedikit panggilan; buffer di-Clear
-        // tiap baris sehingga tidak ada string baru yang dialokasikan.
+        /**
+         * Menggambar satu baris sekaligus (bukan satu huruf per panggilan) jauh lebih ringan bagi GPU;
+         * lineBuffer dibersihkan tiap baris sehingga tidak memesan memori baru saat layar digambar.
+         */
         for (int row = 0; row < rows; row++)
         {
             lineBuffer.Clear();
             AsciiGlitch.AppendNoiseRow(lineBuffer, columns, row, totalSeconds, density);
-            // Y dibulatkan ke pixel utuh supaya tiap baris noise tajam.
+            // Posisi Y dibulatkan ke angka bulat supaya tiap baris karakter acak tampak tajam.
             spriteBatch.DrawString(font, lineBuffer, new Vector2(0f, MathF.Round(row * cellHeight)), noiseColor);
         }
     }
 
-    /// <summary>Kedipan amber singkat saat glitch, lalu scanline CRT tiap 3px di atas semuanya.</summary>
-    /// <param name="spriteBatch">Batch yang sudah di-Begin; panggil paling akhir agar overlay di atas semua elemen.</param>
-    /// <param name="pixelTexture">Tekstur putih 1x1 px yang di-stretch menjadi kotak/garis.</param>
-    /// <param name="viewport">Ukuran layar yang ditutup overlay.</param>
-    /// <param name="glitchIntensity">0..1; mengatur kekuatan kedipan amber.</param>
+    // Menggambar kedipan amber tipis saat glitch dan garis-garis horizontal ala monitor CRT di atas seluruh layar.
     public static void DrawCrtOverlay(SpriteBatch spriteBatch, Texture2D pixelTexture, Viewport viewport, float glitchIntensity)
     {
-        // Kedipan: kotak amber selayar dengan opacity maksimal 5%. Saat intensitas 0, alpha 0 = tidak terlihat.
+        // Kedipan layar: kotak amber seluas layar dengan transparansi maksimal 5% (hilang saat glitchIntensity = 0).
         spriteBatch.Draw(pixelTexture, new Rectangle(0, 0, viewport.Width, viewport.Height), Amber * (0.05f * glitchIntensity));
-        // Scanline: garis hitam setinggi 1px setiap 3px (1 gelap, 2 normal) meniru celah antar baris
-        // berkas elektron monitor CRT. Opacity 22% cukup terasa tanpa membuat teks sulit dibaca.
+        /**
+         * Garis scanline: menggambar garis hitam setinggi 1 pixel setiap jarak 3 pixel untuk meniru garis-garis
+         * pada layar monitor tabung (CRT). Transparansi 22% cukup terasa tanpa mengganggu pembacaan teks.
+         */
         for (int scanlineY = 0; scanlineY < viewport.Height; scanlineY += 3)
         {
             spriteBatch.Draw(pixelTexture, new Rectangle(0, scanlineY, viewport.Width, 1), Color.Black * 0.22f);

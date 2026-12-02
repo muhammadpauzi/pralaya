@@ -3,39 +3,44 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Matek.Engine.Rendering;
 
-/// <summary>
-/// Merender model 3D rigid langsung ke RenderTarget2D untuk thumbnail inventori dan paperdoll karakter.
-/// <para>
-/// RenderTarget2D adalah tekstur yang bisa dijadikan tujuan gambar. Alih-alih menggambar ke back buffer
-/// (layar), GPU menggambar model ke tekstur ini, lalu tekstur tersebut bisa ditampilkan dengan SpriteBatch
-/// seperti gambar 2D biasa. Dengan begitu ikon item tidak perlu file PNG terpisah.
-/// </para>
-/// </summary>
+/**
+ * Menggambar model 3D langsung ke sebuah tekstur (RenderTarget2D) untuk dijadikan ikon item
+ * di inventori atau tampilan karakter.
+ *
+ * RenderTarget2D adalah kanvas gambar di memori kartu grafis. Alih-alih menggambar ke layar,
+ * kita menggambar model 3D ke kanvas ini, lalu hasilnya bisa ditampilkan dengan SpriteBatch
+ * seperti gambar 2D biasa. Jadi kita tidak perlu membuat file PNG ikon satu per satu.
+ */
 public sealed class ItemThumbnailRenderer
 {
-    // Disimpan agar setiap pemanggilan render tidak perlu menerima device lagi.
+    // Disimpan di kelas ini agar kita tidak perlu mengirim ulang GraphicsDevice setiap kali merender ikon.
     private readonly GraphicsDevice _graphicsDevice;
 
-    /// <summary>Membuat renderer thumbnail yang terikat ke satu GraphicsDevice.</summary>
-    /// <param name="graphicsDevice">Device GPU tempat render target dibuat dan model digambar.</param>
+    // Membuat renderer ikon yang terhubung ke kartu grafis (GraphicsDevice) game.
     public ItemThumbnailRenderer(GraphicsDevice graphicsDevice)
     {
         _graphicsDevice = graphicsDevice;
     }
 
-    /// <summary>
-    /// Menggambar <paramref name="model"/> ke render target persegi baru dengan kamera tetap.
-    /// Memanggil ini membuat resource GPU baru, jadi panggil saat load/cache, bukan setiap frame di Draw.
-    /// </summary>
-    /// <param name="model">Model rigid (tanpa animasi tulang) yang memakai BasicEffect.</param>
-    /// <param name="thumbnailSize">Lebar dan tinggi thumbnail dalam piksel (default 128).</param>
-    /// <param name="yawRadians">Putaran model pada sumbu Y; 0.6 rad (sekitar 34 derajat) memperlihatkan sisi depan dan samping.</param>
-    /// <returns>Render target berisi gambar model. Pemanggil wajib Dispose saat tidak dipakai lagi.</returns>
+    /**
+     * Menggambar model 3D ke kanvas tekstur persegi baru dari sudut kamera yang sudah ditentukan.
+     * Karena fungsi ini membuat tekstur baru di memori GPU, panggillah saat memuat game atau
+     * menyimpan cache ikon—jangan dipanggil berulang-ulang di dalam Draw() setiap frame.
+     *
+     * Parameter:
+     * - model: model 3D kaku (tanpa animasi tulang) yang memakai BasicEffect.
+     * - thumbnailSize: ukuran lebar dan tinggi ikon dalam piksel (bawaan 128x128).
+     * - yawRadians: putaran model pada sumbu Y; 0.6 radian (~34 derajat) agar sisi depan dan samping terlihat.
+     * Pemanggil wajib memanggil Dispose() pada hasil RenderTarget2D jika sudah tidak dipakai.
+     */
     public RenderTarget2D RenderModelThumbnail(Model model, int thumbnailSize = 128, float yawRadians = 0.6f)
     {
-        // mipMap false: thumbnail ditampilkan di ukuran aslinya, jadi tidak perlu versi kecil.
-        // SurfaceFormat.Color = RGBA 8-bit per channel (mendukung transparansi).
-        // Depth24 = depth buffer 24-bit agar bagian model yang lebih dekat menutupi bagian belakangnya.
+        /**
+         * Pengaturan tekstur ikon:
+         * - mipMap false: ikon ditampilkan di ukuran asli, tidak perlu versi pengecilan.
+         * - SurfaceFormat.Color: format warna RGBA 8-bit yang mendukung latar transparan.
+         * - Depth24: penyimpan kedalaman 24-bit agar bagian depan model menutupi bagian belakangnya.
+         */
         var renderTarget = new RenderTarget2D(
             _graphicsDevice,
             thumbnailSize,
@@ -45,39 +50,45 @@ public sealed class ItemThumbnailRenderer
             preferredDepthFormat: DepthFormat.Depth24
         );
 
-        // Simpan target render sebelumnya agar bisa dikembalikan setelah thumbnail selesai digambar
-        // (bisa back buffer atau render target lain jika dipanggil di tengah pass lain).
+        /**
+         * Simpan tujuan gambar sebelumnya (biasanya layar utama) supaya bisa dikembalikan lagi
+         * setelah kita selesai menggambar ikon.
+         */
         RenderTargetBinding[] previousTargets = _graphicsDevice.GetRenderTargets();
-        // Mulai sekarang semua draw call masuk ke tekstur thumbnail, bukan ke layar.
+        // Arahkan semua perintah gambar berikutnya ke kanvas tekstur ikon, bukan ke layar.
         _graphicsDevice.SetRenderTarget(renderTarget);
-        // Latar transparan (alpha 0) agar ikon bisa ditempel di atas panel UI apa pun.
+        // Bersihkan kanvas dengan warna transparan agar ikon bisa ditempel di atas panel UI mana saja.
         _graphicsDevice.Clear(Color.Transparent);
 
-        // World: putar model di sumbu Y. View: kamera di (0, 0.7, 1.8) melihat ke (0, 0.35, 0), sedikit dari atas depan.
-        // Kamera dekat (jarak ~1.8 m) cocok untuk benda kecil seukuran item yang origin-nya di dasar (aturan Blender: 1 unit = 1 m).
+        /**
+         * Atur posisi model dan kamera kecil khusus untuk memotret ikon:
+         * - World: putar model sedikit agar terlihat 3D.
+         * - View: kamera diletakkan di (0, 0.7, 1.8) mengarah sedikit ke bawah ke titik (0, 0.35, 0),
+         *   pas untuk benda seukuran item (di Blender: 1 unit = 1 meter).
+         */
         Matrix worldMatrix = Matrix.CreateRotationY(yawRadians);
         Matrix viewMatrix = Matrix.CreateLookAt(new Vector3(0f, 0.7f, 1.8f), new Vector3(0f, 0.35f, 0f), Vector3.Up);
-        // FOV 38 derajat, aspect ratio 1.0 (thumbnail persegi), near 0.05 m, far 20 m.
+        // Sudut pandang 38 derajat, rasio 1:1 (persegi), jarak pandang 0.05 m sampai 20 m.
         Matrix projectionMatrix = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(38f), 1.0f, 0.05f, 20f);
 
-        // Model .glb bisa terdiri dari beberapa mesh; tiap mesh punya effect sendiri per bagian (ModelMeshPart).
+        // Satu file model .glb bisa terdiri dari beberapa bagian mesh yang masing-masing punya shader sendiri.
         foreach ( ModelMesh mesh in model.Meshes )
         {
-            // Cast ke BasicEffect: asumsi model diproses dengan effect bawaan MonoGame.
+            // Setiap bagian memakai BasicEffect bawaan MonoGame untuk mengatur posisi dan pencahayaan.
             foreach ( BasicEffect basicEffect in mesh.Effects )
             {
-                // Lighting 3 lampu bawaan MonoGame agar bentuk model terlihat jelas tanpa setup lampu manual.
+                // Nyalakan 3 lampu bawaan MonoGame supaya bentuk 3D item terlihat jelas tanpa atur lampu manual.
                 basicEffect.EnableDefaultLighting();
                 basicEffect.World = worldMatrix;
                 basicEffect.View = viewMatrix;
                 basicEffect.Projection = projectionMatrix;
             }
 
-            // ModelMesh.Draw menggambar semua part mesh memakai effect yang baru diatur di atas.
+            // Gambar seluruh bagian mesh memakai pengaturan kamera dan lampu di atas.
             mesh.Draw();
         }
 
-        // Kembalikan target sebelumnya; tanpa ini frame berikutnya akan tergambar ke thumbnail, bukan ke layar.
+        // Kembalikan tujuan gambar ke layar utama; jika lupa, frame game berikutnya akan tergambar ke ikon ini.
         _graphicsDevice.SetRenderTargets(previousTargets);
         return renderTarget;
     }

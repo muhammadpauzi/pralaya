@@ -1,32 +1,29 @@
-// File-scoped namespace: semua tipe di bawah masuk ke Matek.Core.Input.
+// Semua tipe di file ini masuk ke namespace Matek.Core.Input.
 namespace Matek.Core.Input;
 
-/// <summary>Jenis perangkat input terakhir yang dipakai pemain, menentukan label petunjuk kontrol.</summary>
-/// <remarks>
-/// Layer Engine (InputRouter) mendeteksi perangkat mana yang terakhir menekan tombol, lalu UI
-/// menampilkan label yang sesuai (ENTER vs A vs ✕). Enum ini ada di Core agar logika pemilihan
-/// label bisa di-test tanpa MonoGame.
-/// </remarks>
+/**
+ * Jenis perangkat input terakhir yang dipakai pemain, untuk menentukan label tombol yang tampil.
+ * Bagian Engine mendeteksi perangkat mana yang terakhir ditekan, lalu layar menampilkan label
+ * yang sesuai (misalnya ENTER, A, atau ✕). Diletakkan di Core agar bisa diuji tanpa MonoGame.
+ */
 public enum InputDeviceKind : byte
 {
-    // Keyboard + mouse (nilai 0 = default saat game baru dibuka).
+    // Keyboard dan mouse (nilai 0 menjadi bawaan saat game baru dibuka).
     KeyboardMouse = 0,
-    // GamePad layout Xbox/XInput (A, B, X, Y, START).
+    // Controller dengan tata letak tombol Xbox (A, B, X, Y, START).
     Xbox = 1,
-    // GamePad PlayStation (✕, ○, □, △, OPTIONS).
+    // Controller PlayStation (✕, ○, □, △, OPTIONS).
     PlayStation = 2
 }
 
-/// <summary>
-/// Menentukan <see cref="InputDeviceKind"/> dari informasi perangkat. Kelas static tanpa state.
-/// </summary>
+// Alat bantu untuk menebak jenis perangkat dari nama controller-nya.
 public static class InputDeviceClassifier
 {
-    /// <summary>
-    /// Potongan kata yang menandakan controller PlayStation di nama perangkat SDL
-    /// (mis. "PS4 Controller", "Sony Interactive Entertainment Wireless Controller", "DualSense Wireless Controller").
-    /// </summary>
-    /// <remarks><c>static readonly</c>: array dibuat sekali, jadi pengecekan tidak mengalokasi.</remarks>
+    /**
+     * Potongan kata yang menandakan controller PlayStation pada nama perangkat dari sistem
+     * (misalnya "PS4 Controller" atau "DualSense Wireless Controller").
+     * Dibuat sekali saja agar pengecekan tidak memesan memori baru terus-menerus.
+     */
     private static readonly string[] PlayStationNameMarkers =
     [
         // Nama merek umum.
@@ -41,33 +38,35 @@ public static class InputDeviceClassifier
         "PS5"
     ];
 
-    /// <summary>
-    /// Tebak merek GamePad dari nama perangkat SDL. Controller generik dianggap Xbox
-    /// karena layout XInput adalah standar default MonoGame.
-    /// </summary>
-    /// <param name="displayName">Nama perangkat (mis. dari <c>GamePad.GetCapabilities(...).DisplayName</c>); boleh null.</param>
-    /// <returns><see cref="InputDeviceKind.PlayStation"/> bila nama cocok, selain itu <see cref="InputDeviceKind.Xbox"/>.</returns>
+    /**
+     * Menebak merek controller dari nama perangkatnya. Jika tidak dikenali, dianggap sebagai Xbox
+     * karena tata letak tombol Xbox adalah standar bawaan di MonoGame.
+     */
     public static InputDeviceKind FromGamePadName(string? displayName)
     {
-        // string? = nullable reference type: compiler mengingatkan kita untuk menangani null.
-        // Nama kosong/tidak diketahui: pakai Xbox sebagai default paling aman.
+        /**
+         * Tanda tanya pada "string?" artinya nilainya boleh kosong (null).
+         * Jika nama perangkat kosong atau tidak diketahui, pakai Xbox sebagai pilihan paling aman.
+         */
         if (string.IsNullOrEmpty(displayName))
         {
             return InputDeviceKind.Xbox;
         }
 
-        // Cek setiap marker. foreach pada array tidak mengalokasi enumerator (compiler mengubahnya jadi loop for).
+        // Periksa setiap kata kunci PlayStation di atas satu per satu.
         foreach (string marker in PlayStationNameMarkers)
         {
-            // OrdinalIgnoreCase: bandingkan per karakter tanpa aturan bahasa/budaya dan tanpa membedakan huruf besar/kecil.
-            // Lebih cepat dan konsisten daripada perbandingan berbasis culture untuk teks teknis seperti nama perangkat.
+            /**
+             * Cocokkan teks tanpa membedakan huruf besar/kecil dan tanpa aturan bahasa tertentu,
+             * sehingga lebih cepat dan konsisten untuk nama perangkat teknis.
+             */
             if (displayName.Contains(marker, StringComparison.OrdinalIgnoreCase))
             {
                 return InputDeviceKind.PlayStation;
             }
         }
 
-        // Tidak ada marker yang cocok: anggap controller berlayout Xbox.
+        // Tidak ada kata kunci yang cocok: anggap controller memakai tata letak Xbox.
         return InputDeviceKind.Xbox;
     }
 }

@@ -2,39 +2,39 @@ using System.Numerics;
 
 namespace Matek.Core.Entities;
 
-/// <summary>
-/// Hierarki kerangka 19-bone bersama untuk Male (~1.75m), Female (~1.66m), dan Zombie
-/// agar cukup 1 set animasi untuk semua karakter humanoid.
-/// </summary>
-/// <remarks>
-/// Kerangka disimpan sebagai beberapa array paralel (nama, induk, offset) yang diindeks
-/// dengan nomor tulang yang sama. Gaya data-oriented ini cache-friendly dan tanpa objek per tulang.
-/// Urutan tulang dijamin "induk selalu lebih dulu dari anak", sehingga matriks dunia
-/// bisa dihitung dengan satu loop maju tanpa rekursi.
-/// </remarks>
+/**
+ * Susunan kerangka 19 tulang bersama untuk karakter pria (~1.75m), wanita (~1.66m), dan zombie
+ * supaya cukup satu set animasi untuk semua karakter manusia.
+ *
+ * Data kerangka disimpan dalam beberapa array sejajar (nama, tulang induk, dan jarak offset)
+ * dengan nomor urut yang sama. Tulang induk selalu punya nomor urut lebih kecil dari anaknya,
+ * sehingga posisi akhir semua tulang bisa dihitung berurutan dari atas ke bawah dalam satu loop.
+ */
 public static class Skeleton19
 {
-    // Jumlah total tulang; dipakai untuk ukuran semua buffer pose.
+    // Jumlah total tulang; dipakai sebagai ukuran tetap untuk semua wadah pose.
     public const int BoneCount = 19;
 
-    // --- Indeks tulang (konstanta, bukan enum, agar bisa langsung dipakai sebagai indeks array tanpa cast) ---
-    // Batang tubuh: Pelvis adalah akar seluruh hierarki.
+    /**
+     * Daftar nomor urut tulang (dibuat sebagai angka tetap agar bisa langsung dipakai
+     * sebagai indeks array tanpa konversi). Pelvis adalah pangkal utama seluruh kerangka.
+     */
     public const int Pelvis = 0;
     public const int Spine = 1;
     public const int Chest = 2;
     public const int Neck = 3;
     public const int Head = 4;
-    // Lengan; _L = kiri, _R = kanan.
+    // Bagian lengan (_L = kiri, _R = kanan).
     public const int UpperArm_L = 5;
     public const int UpperArm_R = 6;
     public const int Forearm_L = 7;
     public const int Forearm_R = 8;
     public const int Hand_L = 9;
     public const int Hand_R = 10;
-    // Socket: tulang "tempel" tanpa geometri, titik pegangan untuk senjata/prop bolt-on.
+    // Titik tempel (socket) tanpa bentuk 3D, khusus untuk pegangan senjata atau barang.
     public const int Socket_Hand_L = 11;
     public const int Socket_Hand_R = 12;
-    // Kaki.
+    // Bagian kaki.
     public const int Thigh_L = 13;
     public const int Thigh_R = 14;
     public const int Calf_L = 15;
@@ -42,14 +42,10 @@ public static class Skeleton19
     public const int Foot_L = 17;
     public const int Foot_R = 18;
 
-    /// <summary>
-    /// Nama tulang sesuai indeks; harus sama persis dengan nama bone di file .glb dari Blender
-    /// agar importer bisa mencocokkan tulang.
-    /// </summary>
-    /// <remarks>
-    /// Ditulis dengan collection expression <c>[ ... ]</c> (C# 12). <c>static readonly</c>
-    /// berarti array dibuat sekali saat kelas pertama dipakai.
-    /// </remarks>
+    /**
+     * Nama setiap tulang sesuai urutan indeksnya. Nama ini harus sama persis dengan
+     * nama tulang di file model .glb dari Blender agar bisa dicocokkan saat dimuat.
+     */
     public static readonly string[] BoneNames =
     [
         "Pelvis",
@@ -73,13 +69,10 @@ public static class Skeleton19
         "Foot_R"
     ];
 
-    /// <summary>
-    /// Indeks tulang induk untuk setiap tulang; -1 berarti akar (tidak punya induk).
-    /// </summary>
-    /// <remarks>
-    /// Setiap induk memiliki indeks lebih kecil dari anaknya, syarat agar loop di
-    /// <see cref="ComputeWorldMatrices"/> selalu menemukan matriks induk yang sudah dihitung.
-    /// </remarks>
+    /**
+     * Nomor urut tulang induk untuk masing-masing tulang; -1 berarti tulang pangkal (tidak punya induk).
+     * Setiap induk selalu bernomor lebih kecil dari anaknya agar hitungan di ComputeWorldMatrices berurutan.
+     */
     public static readonly int[] ParentIndices =
     [
         -1,         // Pelvis
@@ -103,24 +96,20 @@ public static class Skeleton19
         Calf_R      // Foot_R
     ];
 
-    /// <summary>
-    /// Offset lokal rest-pose dalam satuan meter (1 unit = 1 meter) untuk rig Male 1.75m.
-    /// </summary>
-    /// <remarks>
-    /// Tiap offset adalah posisi pangkal tulang relatif terhadap pangkal induknya (X kanan, Y atas, Z depan).
-    /// Contoh: Pelvis 0.92 m di atas tanah; kaki: 0.92 - 0.06 - 0.42 - 0.40 ≈ 0.04 m (pergelangan kaki).
-    /// X negatif = sisi kiri, X positif = sisi kanan; bahu 0.19 m dan pinggul 0.10 m dari garis tengah.
-    /// </remarks>
+    /**
+     * Jarak posisi awal tiap tulang (dalam meter) untuk model pria setinggi 1.75m.
+     * Setiap angka menunjukkan posisi pangkal tulang relatif terhadap induknya (X kanan, Y atas, Z depan).
+     */
     public static readonly Vector3[] DefaultLocalOffsets =
     [
-        // Akar: pinggul 0.92 m dari tanah.
+        // Pangkal utama: pinggul berada 0.92 m di atas tanah.
         new(0.00f, 0.92f, 0.00f),   // Pelvis
-        // Tulang belakang naik bertahap: total pinggul ke kepala 0.16 + 0.22 + 0.20 + 0.10 = 0.68 m.
+        // Tulang belakang naik bertahap ke atas hingga kepala.
         new(0.00f, 0.16f, 0.00f),   // Spine
         new(0.00f, 0.22f, 0.00f),   // Chest
         new(0.00f, 0.20f, 0.00f),   // Neck
         new(0.00f, 0.10f, 0.00f),   // Head
-        // Bahu: 19 cm ke samping dan 16 cm di atas Chest.
+        // Bahu: 19 cm ke samping kiri/kanan dan 16 cm di atas dada.
         new(-0.19f, 0.16f, 0.00f),  // UpperArm_L
         new(0.19f, 0.16f, 0.00f),   // UpperArm_R
         // Lengan menggantung ke bawah (Y negatif): lengan atas 28 cm, lengan bawah 25 cm.
@@ -128,63 +117,58 @@ public static class Skeleton19
         new(0.00f, -0.28f, 0.00f),  // Forearm_R
         new(0.00f, -0.25f, 0.00f),  // Hand_L
         new(0.00f, -0.25f, 0.00f),  // Hand_R
-        // Socket genggaman: 6 cm di bawah dan 4 cm di depan pergelangan (tengah telapak).
+        // Titik genggaman: 6 cm di bawah dan 4 cm di depan pergelangan (tengah telapak).
         new(0.00f, -0.06f, 0.04f),  // Socket_Hand_L
         new(0.00f, -0.06f, 0.04f),  // Socket_Hand_R
         // Sendi pinggul: 10 cm ke samping, 6 cm di bawah Pelvis.
         new(-0.10f, -0.06f, 0.00f), // Thigh_L
         new(0.10f, -0.06f, 0.00f),  // Thigh_R
-        // Paha 42 cm, betis 40 cm.
+        // Panjang paha 42 cm dan betis 40 cm ke bawah.
         new(0.00f, -0.42f, 0.00f),  // Calf_L
         new(0.00f, -0.42f, 0.00f),  // Calf_R
         new(0.00f, -0.40f, 0.00f),  // Foot_L
         new(0.00f, -0.40f, 0.00f)   // Foot_R
     ];
 
-    /// <summary>
-    /// Faktor skala tinggi kerangka untuk tipe tubuh tertentu.
-    /// </summary>
-    /// <param name="bodyType">Tipe tubuh dasar.</param>
-    /// <returns>Female: 1.66 / 1.75 ≈ 0.949; selain itu 1.0 (ukuran rig referensi Male).</returns>
-    /// <remarks>
-    /// Satu set offset diskalakan seragam, sehingga animasi yang sama tetap cocok untuk tubuh lebih pendek.
-    /// </remarks>
+    /**
+     * Mengembalikan faktor pengali tinggi kerangka berdasarkan tipe tubuh.
+     * Model wanita dikalikan 1.66 / 1.75 (sekitar 0.949), sedangkan model acuan pria bernilai 1.0.
+     */
     public static float GetHeightScale(BaseBodyType bodyType) =>
         bodyType == BaseBodyType.Female ? 1.66f / 1.75f : 1.0f;
 
-    /// <summary>
-    /// Menghitung matriks dunia tiap tulang secara in-place (tanpa alokasi) untuk skinning dan gear bolt-on.
-    /// </summary>
-    /// <param name="rootWorldMatrix">
-    /// Transform akar karakter (rotasi yaw + posisi). Modifier <c>in</c> mengoper struct 64 byte
-    /// ini lewat referensi read-only, jadi tidak disalin.
-    /// </param>
-    /// <param name="bodyType">Menentukan skala tinggi offset tulang.</param>
-    /// <param name="localRotations">Rotasi lokal tiap tulang dari animator (hanya dibaca).</param>
-    /// <param name="outputWorldMatrices">Buffer tujuan milik pemanggil; ditimpa seluruhnya.</param>
+    /**
+     * Menghitung posisi dan rotasi akhir tiap tulang di dunia 3D langsung ke wadah hasil
+     * milik pemanggil (tanpa memesan memori baru).
+     * Parameter rootWorldMatrix adalah posisi/arah karakter di dunia (dikirim sebagai referensi
+     * baca-saja dengan "in" agar tidak menyalin data besar).
+     */
     public static void ComputeWorldMatrices(
         in Matrix4x4 rootWorldMatrix,
         BaseBodyType bodyType,
         ReadOnlySpan<Quaternion> localRotations,
         Span<Matrix4x4> outputWorldMatrices)
     {
-        // Dihitung sekali di luar loop, bukan 19 kali.
+        // Hitung skala tinggi sekali saja di luar loop agar lebih hemat.
         float heightScale = GetHeightScale(bodyType);
 
-        // Loop maju aman karena induk selalu berindeks lebih kecil (sudah dihitung lebih dulu).
+        // Loop maju aman karena tulang induk selalu bernomor lebih kecil dan sudah dihitung duluan.
         for ( int boneIndex = 0; boneIndex < BoneCount; boneIndex++ )
         {
-            // Panjang tulang diskalakan sesuai tinggi tubuh; rotasi tidak perlu diskalakan.
+            // Panjang tulang disesuaikan dengan tinggi badan; sudut putaran tidak perlu diubah.
             Vector3 scaledOffset = DefaultLocalOffsets[boneIndex] * heightScale;
-            // Matriks lokal = putar di pangkal tulang, lalu geser ke posisinya relatif terhadap induk.
-            // (Konvensi row-vector System.Numerics: A * B = terapkan A dulu, lalu B.)
+            /**
+             * Matriks lokal memutar tulang di pangkalnya dulu, lalu menggesernya ke posisi relatif induk.
+             * Di System.Numerics, A * B berarti terapkan A lebih dulu, baru B.
+             */
             Matrix4x4 localMatrix = Matrix4x4.CreateFromQuaternion(localRotations[boneIndex])
                                   * Matrix4x4.CreateTranslation(scaledOffset);
 
             int parentIndex = ParentIndices[boneIndex];
-            // Matriks dunia = lokal * dunia induk: transform anak "menumpang" pada transform induk,
-            // sehingga memutar paha ikut memutar betis dan kaki.
-            // Akar (parentIndex -1) menumpang pada rootWorldMatrix (posisi dan arah karakter di dunia).
+            /**
+             * Transformasi anak mengikuti transformasi induknya, sehingga memutar paha otomatis
+             * ikut menggerakkan betis dan kaki. Tulang pangkal (parentIndex -1) mengikuti posisi karakter.
+             */
             outputWorldMatrices[boneIndex] = parentIndex < 0
                 ? localMatrix * rootWorldMatrix
                 : localMatrix * outputWorldMatrices[parentIndex];
