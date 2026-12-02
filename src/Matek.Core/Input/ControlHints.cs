@@ -12,7 +12,7 @@ public readonly record struct ControlHint(string[] Keys, string Action);
  * Daftar petunjuk kontrol untuk setiap jenis perangkat (keyboard, Xbox, PlayStation).
  * Semua daftar dibuat sekali saja saat game mulai agar saat layar digambar berulang kali tiap frame,
  * game tidak perlu memesan memori baru (sehingga tidak patah-patah).
- * Font Roboto Condensed tidak punya simbol panah (↑↓) dan simbol PlayStation (✕), jadi tombolnya ditulis sebagai kata (UP, DOWN, CROSS).
+ * Font Exo 2 tidak punya simbol panah (↑↓) dan simbol PlayStation (✕), jadi tombolnya ditulis sebagai kata (UP, DOWN, CROSS).
  * Catatan: array yang dikembalikan hanya untuk dibaca dan jangan diubah isinya.
  */
 public static class ControlHints

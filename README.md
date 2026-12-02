@@ -11,7 +11,7 @@ Isometric 3D tactical survival game built with **MonoGame 3.8.6 (.NET 10)**, tar
 | **Core Simulation** | .NET 10 (`Matek.Core`), zero GPU dependencies, `SpatialHashGrid`, 19-bone skeleton math |
 | **Game Engine** | MonoGame 3.8.6 (`Matek.Engine`, `MonoGame.Framework.Native`), `SpriteBatch`, `RenderTarget2D`, unified Keyboard/Mouse/GamePad input |
 | **Graphics & Shaders** | Vulkan (`Platforms/DesktopVK`), HLSL Shader Model 6.0 compiled natively via `MonoGame.Tool.Dxc` (`TerrainSplat.fx`, `AsciiCrt.fx`) |
-| **Content Pipeline** | MonoGame 3.8.6 C# Content Builder (`Content/Builder/Builder.cs`) with FreeType font baking (`Exo 2`, `Roboto Condensed`, `DejaVu Sans Mono`) |
+| **Content Pipeline** | MonoGame 3.8.6 C# Content Builder (`Content/Builder/Builder.cs`) with FreeType font baking (`Exo 2`, `DejaVu Sans Mono`) |
 | **3D Asset Pipeline** | Blender 4.x/5.x Python (`bpy` / `bmesh`) exporting glTF 2.0 (`.glb`), `1 BU = 1m`, 19-bone shared rig + Livery Texture Swap |
 | **Testing** | xUnit (`tests/Matek.Core.Tests`) for fast headless verification of AI, spatial queries, terrain, and UI state |
 
