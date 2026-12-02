@@ -62,7 +62,7 @@ public sealed class SettingsScreen
     // Tinggi bar petunjuk perkiraan sebelum font dimuat.
     private int _hintHeight = 22;
     private float _tabTop;
-    // Kotak tombol APPLY di layar, dan animasi warnanya (redup = tidak ada perubahan, putih = ada perubahan / di-hover).
+    // Kotak tombol APPLY di layar, dan animasi kemunculannya (0 = tersembunyi saat tidak ada perubahan, 1 = tampil penuh).
     private Rectangle _applyBounds;
     private readonly UIHoverAnimator _applyHighlight = new(1);
     private bool _isApplyHovered;
@@ -177,9 +177,18 @@ public sealed class SettingsScreen
         // Lapisan 3: scrollbar + bayangan tepi area scroll, tombol APPLY, lalu bar petunjuk tombol.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
         _scrollView.DrawOverlay(spriteBatch, pixelTexture, Color.Black);
-        if ( uiFont is not null )
+        // APPLY hanya muncul jika ada perubahan; nilai animasi dipakai sebagai kepekatan sehingga tombol memudar masuk/keluar.
+        var applyOpacity = _applyHighlight[0];
+        if ( uiFont is not null && applyOpacity > 0.01f )
         {
-            UIButton.Draw(spriteBatch, uiFont, ApplyText, _applyBounds, _applyHighlight[0]);
+            UITheme.DrawCenteredText(
+                spriteBatch,
+                uiFont,
+                ApplyText,
+                _applyBounds.Center.X,
+                _applyBounds.Y + ( ( _applyBounds.Height - uiFont.LineSpacing ) * 0.5f ),
+                UITheme.TextActive * applyOpacity
+            );
         }
         if ( hintFont is not null )
         {
@@ -370,7 +379,7 @@ public sealed class SettingsScreen
 
         _scrollView.Animate(totalSeconds);
 
-        // APPLY: putih penuh saat di-hover dengan perubahan tertunda, hampir putih jika ada perubahan, redup jika tidak ada.
+        // APPLY: tersembunyi (0) tanpa perubahan, tampil 85% saat ada perubahan, penuh saat di-hover.
         var applyTarget = _hasPendingChanges ? ( _isApplyHovered ? 1f : 0.85f ) : 0f;
         _applyHighlight.SetTarget(0, applyTarget);
         _applyHighlight.Update(totalSeconds);
