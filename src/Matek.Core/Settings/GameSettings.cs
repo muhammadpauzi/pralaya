@@ -5,7 +5,7 @@ namespace Matek.Core.Settings;
  * Cara jendela game ditampilkan. Nilai angka ditulis langsung agar file settings.json lama
  * tetap terbaca benar walau urutan daftar ini diubah suatu hari nanti.
  */
-public enum DisplayMode : byte
+public enum WindowMode : byte
 {
     // Jendela biasa yang bisa digeser dan diubah ukurannya.
     Windowed = 0,
@@ -49,7 +49,7 @@ public sealed class GameSettings
     ];
 
     // ===== Graphics =====
-    public DisplayMode DisplayMode { get; set; } = DisplayMode.Windowed;
+    public WindowMode WindowMode { get; set; } = WindowMode.Windowed;
     // Nomor urut di Resolutions; 0 = 1280 x 720 (ukuran awal jendela).
     public int ResolutionIndex { get; set; }
     // VSync menyamakan waktu gambar dengan refresh monitor agar layar tidak "sobek" (tearing).
@@ -80,9 +80,9 @@ public sealed class GameSettings
      */
     public void Normalize()
     {
-        if ( !Enum.IsDefined(DisplayMode) )
+        if ( !Enum.IsDefined(WindowMode) )
         {
-            DisplayMode = DisplayMode.Windowed;
+            WindowMode = WindowMode.Windowed;
         }
 
         if ( !Enum.IsDefined(FrameRateLimit) )

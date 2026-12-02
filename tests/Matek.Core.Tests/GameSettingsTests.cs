@@ -15,8 +15,8 @@ public sealed class GameSettingsTests
     {
         var settings = new GameSettings();
 
-        SettingsCatalog.Adjust(settings, SettingId.DisplayMode, -1);
-        Assert.Equal(DisplayMode.Fullscreen, settings.DisplayMode);
+        SettingsCatalog.Adjust(settings, SettingId.WindowMode, -1);
+        Assert.Equal(WindowMode.Fullscreen, settings.WindowMode);
 
         SettingsCatalog.Adjust(settings, SettingId.VSync, 1);
         Assert.False(settings.VSync);
@@ -49,7 +49,7 @@ public sealed class GameSettingsTests
             ResolutionIndex = 99,
             MasterVolume = -5,
             StickDeadzone = 1000,
-            DisplayMode = ( DisplayMode )200
+            WindowMode = ( WindowMode )200
         };
 
         settings.Normalize();
@@ -57,7 +57,7 @@ public sealed class GameSettingsTests
         Assert.Equal(GameSettings.Resolutions.Length - 1, settings.ResolutionIndex);
         Assert.Equal(0, settings.MasterVolume);
         Assert.Equal(SettingsCatalog.StickDeadzoneMax, settings.StickDeadzone);
-        Assert.Equal(DisplayMode.Windowed, settings.DisplayMode);
+        Assert.Equal(WindowMode.Windowed, settings.WindowMode);
     }
 
     // Pengaturan yang disimpan harus terbaca kembali sama persis; file rusak menghasilkan pengaturan bawaan.
@@ -68,11 +68,11 @@ public sealed class GameSettingsTests
         var path = Path.Combine(directory, "settings.json");
         try
         {
-            var saved = new GameSettings { DisplayMode = DisplayMode.Borderless, MusicVolume = 35, InvertZoom = true };
+            var saved = new GameSettings { WindowMode = WindowMode.Borderless, MusicVolume = 35, InvertZoom = true };
             Assert.True(GameSettingsStore.Save(path, saved));
 
             var loaded = GameSettingsStore.Load(path);
-            Assert.Equal(DisplayMode.Borderless, loaded.DisplayMode);
+            Assert.Equal(WindowMode.Borderless, loaded.WindowMode);
             Assert.Equal(35, loaded.MusicVolume);
             Assert.True(loaded.InvertZoom);
 

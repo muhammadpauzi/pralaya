@@ -22,7 +22,7 @@ public enum SettingsRowKind : byte
 public enum SettingId : byte
 {
     None = 0,
-    DisplayMode,
+    WindowMode,
     Resolution,
     VSync,
     FrameRateLimit,
@@ -67,13 +67,13 @@ public static class SettingsCatalog
     public const int StickDeadzoneStep = 5;
 
     // Teks pilihan, urutannya sama dengan nilai enum agar bisa diambil langsung dengan indeks (tanpa string baru).
-    private static readonly string[] DisplayModeLabels = ["WINDOWED", "BORDERLESS", "FULLSCREEN"];
+    private static readonly string[] WindowModeLabels = ["WINDOWED", "BORDERLESS", "FULLSCREEN"];
     private static readonly string[] FrameRateLabels = ["30 FPS", "60 FPS", "120 FPS", "144 FPS", "UNLIMITED"];
 
     public static readonly SettingsRow[] GraphicsRows =
     [
         new(SettingsRowKind.Header, "DISPLAY"),
-        new(SettingsRowKind.Choice, "DISPLAY MODE", SettingId.DisplayMode),
+        new(SettingsRowKind.Choice, "WINDOW MODE", SettingId.WindowMode),
         new(SettingsRowKind.Choice, "RESOLUTION", SettingId.Resolution),
         new(SettingsRowKind.Header, "PERFORMANCE"),
         new(SettingsRowKind.Toggle, "VSYNC", SettingId.VSync),
@@ -126,7 +126,7 @@ public static class SettingsCatalog
     // Teks nilai untuk baris Choice; diambil dari array tetap sehingga tidak membuat string baru tiap frame.
     public static string GetChoiceText(GameSettings settings, SettingId id) => id switch
     {
-        SettingId.DisplayMode => DisplayModeLabels[( int )settings.DisplayMode],
+        SettingId.WindowMode => WindowModeLabels[( int )settings.WindowMode],
         SettingId.Resolution => settings.Resolution.Label,
         SettingId.FrameRateLimit => FrameRateLabels[( int )settings.FrameRateLimit],
         _ => string.Empty
@@ -181,8 +181,8 @@ public static class SettingsCatalog
             case SettingId.InvertZoom:
                 settings.InvertZoom = !settings.InvertZoom;
                 return true;
-            case SettingId.DisplayMode:
-                settings.DisplayMode = ( DisplayMode )Wrap(( int )settings.DisplayMode + direction, DisplayModeLabels.Length);
+            case SettingId.WindowMode:
+                settings.WindowMode = ( WindowMode )Wrap(( int )settings.WindowMode + direction, WindowModeLabels.Length);
                 return true;
             case SettingId.Resolution:
                 settings.ResolutionIndex = Wrap(settings.ResolutionIndex + direction, GameSettings.Resolutions.Length);
@@ -200,7 +200,7 @@ public static class SettingsCatalog
 
     // Apakah pengaturan ini memengaruhi tampilan grafis (perlu ApplyChanges di Engine).
     public static bool IsGraphicsSetting(SettingId id) =>
-        id is SettingId.DisplayMode or SettingId.Resolution or SettingId.VSync or SettingId.FrameRateLimit;
+        id is SettingId.WindowMode or SettingId.Resolution or SettingId.VSync or SettingId.FrameRateLimit;
 
     // Apakah pengaturan ini memengaruhi volume suara.
     public static bool IsAudioSetting(SettingId id) =>

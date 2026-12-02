@@ -1,8 +1,10 @@
+using Matek.Core.Settings;
 using Matek.Core.Simulation;
 using Matek.Core.UI;
 using Matek.Engine.Camera;
 using Matek.Engine.Input;
 using Matek.Engine.Rendering;
+using Matek.Engine.Settings;
 using Matek.Engine.UI.Components;
 using Matek.Engine.UI.Hud;
 using Matek.Engine.UI.Screens;
@@ -43,6 +45,15 @@ public sealed class SurvivalGame : Game
     private readonly MainMenuScreen _mainMenuScreen = new();
     private readonly PauseMenuScreen _pauseMenuScreen = new();
     private readonly SettingsScreen _settingsScreen = new();
+    private readonly FpsCounter _fpsCounter = new();
+
+    /**
+     * Pengaturan pemain, dimuat dari file saat game dibuka dan disimpan saat keluar dari layar Settings.
+     * _settingsReturnScreen mencatat layar asal (Main Menu atau Gameplay dengan menu jeda) untuk tombol kembali.
+     */
+    private readonly string _settingsPath = GameSettingsStore.DefaultPath;
+    private readonly GameSettings _settings;
+    private GameScreenId _settingsReturnScreen = GameScreenId.MainMenu;
     private readonly HudRenderer _hudRenderer = new();
 
     // Penanda layar mana yang sedang tampil sekarang (Splash -> MainMenu -> Gameplay).
@@ -101,6 +112,10 @@ public sealed class SurvivalGame : Game
             // Menyalakan penghalusan tepi (MSAA) agar garis miring objek 3D tidak bergerigi.
             PreferMultiSampling = true,
         };
+
+        // Muat pengaturan tersimpan lalu isi nilai grafisnya sebelum kartu grafis dibuat (ApplyChanges belum boleh dipanggil).
+        _settings = GameSettingsStore.Load(_settingsPath);
+        GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: false);
 
         // Folder tempat file aset (.xnb) disimpan dan dicari oleh Content.Load.
         Content.RootDirectory = "Content";
@@ -175,6 +190,9 @@ public sealed class SurvivalGame : Game
         _uiFont = TryLoadContent<SpriteFont>("Fonts/UIFont");
         _uiSmallFont = TryLoadContent<SpriteFont>("Fonts/UISmallFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
+
+        // Volume diterapkan setelah sistem audio MonoGame siap.
+        GameSettingsApplier.ApplyAudio(_settings);
     }
 
     /**
@@ -191,6 +209,8 @@ public sealed class SurvivalGame : Game
         var elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
         // Baca input SEKALI saja per frame agar deteksi tombol "baru ditekan" seragam di seluruh bagian game.
         _inputRouter.Update();
+        // Area mati stik dari pengaturan (persen -> 0..1), dibaca ulang tiap frame agar perubahan di Settings langsung terasa.
+        _inputRouter.StickDeadzone = _settings.StickDeadzone / 100f;
 
         // 1. Layar Pembuka (Splash): jika selesai atau dilewati, lanjut ke Menu Utama.
         if ( _activeScreen == GameScreenId.Splash )
@@ -221,7 +241,7 @@ public sealed class SurvivalGame : Game
             }
             else if ( chosenOption == MainMenuOption.Settings )
             {
-                _activeScreen = GameScreenId.Settings;
+                OpenSettings(GameScreenId.MainMenu);
             }
             else if ( chosenOption == MainMenuOption.Quit )
             {
@@ -234,12 +254,25 @@ public sealed class SurvivalGame : Game
             return;
         }
 
-        // 3. Settings: tombol Esc/Start kembali ke Menu Utama.
+        // 3. Settings: perubahan langsung diterapkan; Esc/B menyimpan ke file lalu kembali ke layar asal.
         if ( _activeScreen == GameScreenId.Settings )
         {
-            if ( _settingsScreen.Update(_inputRouter, GraphicsDevice.Viewport) )
+            if ( _settingsScreen.Update(_inputRouter, GraphicsDevice.Viewport, _settings, out var changedSetting) )
             {
-                _activeScreen = GameScreenId.MainMenu;
+                if ( !GameSettingsStore.Save(_settingsPath, _settings) )
+                {
+                    Console.Error.WriteLine($"Matek: gagal menyimpan pengaturan ke {_settingsPath}");
+                }
+
+                _activeScreen = _settingsReturnScreen;
+            }
+            else if ( SettingsCatalog.IsGraphicsSetting(changedSetting) )
+            {
+                GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: true);
+            }
+            else if ( SettingsCatalog.IsAudioSetting(changedSetting) )
+            {
+                GameSettingsApplier.ApplyAudio(_settings);
             }
 
             base.Update(gameTime);
@@ -255,6 +288,14 @@ public sealed class SurvivalGame : Game
             return;
         }
 
+        // OPTIONS di menu jeda membuka Settings; menu jeda tetap terbuka sehingga saat kembali pemain masih dalam jeda.
+        if ( pauseAction == PauseMenuOption.Options )
+        {
+            OpenSettings(GameScreenId.Gameplay);
+            base.Update(gameTime);
+            return;
+        }
+
         /**
          * Simulasi dunia hanya menerima angka (waktu frame, arah gerak, status jeda) tanpa tahu soal GPU atau keyboard.
          * Saat menu jeda terbuka (isPaused bernilai true), simulasi otomatis berhenti bersih.
@@ -264,8 +305,12 @@ public sealed class SurvivalGame : Game
         // Bekukan kamera saat jeda agar tampilan di belakang menu tidak ikut bergeser.
         if ( !_pauseMenuScreen.IsVisible )
         {
-            // Scroll mouse: 1 notch = 120 unit di MonoGame, jadi dibagi 120 untuk mendapat jumlah notch.
-            _camera.Zoom(_inputRouter.ScrollWheelDelta / 120f);
+            /**
+             * Scroll mouse: 1 notch = 120 unit di MonoGame, jadi dibagi 120 untuk mendapat jumlah notch,
+             * lalu dikali kepekaan zoom (persen) dan dibalik arahnya jika INVERT ZOOM menyala.
+             */
+            var zoomDirection = _settings.InvertZoom ? -1f : 1f;
+            _camera.Zoom(_inputRouter.ScrollWheelDelta / 120f * ( _settings.ZoomSensitivity / 100f ) * zoomDirection);
             // Rasio lebar/tinggi layar dikirim agar tampilan 3D tidak terlihat gepeng.
             _camera.Update(GraphicsDevice.Viewport.AspectRatio, _simulationWorld.Player.Position, elapsedSeconds);
         }
@@ -290,6 +335,13 @@ public sealed class SurvivalGame : Game
         }
 
         DrawActiveScreen(totalSeconds);
+        // Penghitung FPS di atas semua layar jika SHOW FPS menyala.
+        var fpsFont = _uiSmallFont ?? _uiFont;
+        if ( _settings.ShowFps && fpsFont is not null )
+        {
+            _fpsCounter.Draw(_spriteBatch, fpsFont, GraphicsDevice.Viewport, totalSeconds);
+        }
+
         // Pemudaran digambar paling akhir agar menutupi layar yang baru saja digambar.
         _screenFade.Draw(_spriteBatch, _pixelTexture, GraphicsDevice.Viewport, totalSeconds);
         base.Draw(gameTime);
@@ -327,11 +379,11 @@ public sealed class SurvivalGame : Game
                 GraphicsDevice,
                 _spriteBatch,
                 _pixelTexture,
-                _splashTitleFont,
                 _uiFont,
                 _uiSmallFont,
                 GraphicsDevice.Viewport,
-                totalSeconds
+                totalSeconds,
+                _settings
             );
             return;
         }
@@ -393,6 +445,14 @@ public sealed class SurvivalGame : Game
         _spriteBatch?.Dispose();
         // Aset yang dimuat lewat Content.Load akan dibersihkan otomatis oleh base.UnloadContent().
         base.UnloadContent();
+    }
+
+    // Membuka layar Settings dan mencatat layar asal untuk tombol kembali.
+    private void OpenSettings(GameScreenId returnScreen)
+    {
+        _settingsReturnScreen = returnScreen;
+        _settingsScreen.Open();
+        _activeScreen = GameScreenId.Settings;
     }
 
     /**

@@ -50,7 +50,8 @@ Matek.Core.Tests
    - **Blender Scripts**: Target Blender 4.x/5.x (`Principled BSDF`, `bmesh` custom data layers instead of cached `BMVert` references).
 5. **UI Standard (Gold on Dark)**:
    - Roboto Condensed only: `UIFont` (Regular 18), `UISmallFont` (Regular 14), `SplashTitleFont` (Regular 64). No ASCII art, glitch, or CRT effects. Roboto Condensed has no arrow/PlayStation glyphs, so key hints use words (`UP`, `DOWN`, `CROSS`).
-   - Shared palette in `Matek.Engine/UI/Theme/UITheme.cs`. Folders: `Components/`, `Layout/` (UILayout), `Theme/` (UITheme, UITextures), `Screens/`, `Hud/`. UI types are prefixed `UI` (not `Ui`); reuse components `UIButton` (gold gradient rounded, texture baked in code via `UITextures`), `UILayout`, `MenuButtonList`, `ControlHintBar` instead of hardcoding per screen.
+   - Shared palette in `Matek.Engine/UI/Theme/UITheme.cs`; component sizes via `UISize` (Small/Medium/Large) in `Theme/UISize.cs`. Folders: `Components/`, `Layout/` (UILayout), `Theme/` (UITheme, UITextures, UISize), `Screens/`, `Hud/`. UI types are prefixed `UI` (not `Ui`). Reuse components instead of hardcoding per screen: `UIButton`, `MenuButtonList`, `UITabBar` (text tabs, sliding underline), `UIScrollView` (scissor clip), `UISettingRow`, `UIToggle`, `UISlider`, `UIOptionSelector`, `UIKeyCap`, `ControlHintBar`, `UIHoverAnimator`, `UIParticleField`, `UIScreenFade`.
+   - Settings: data + rules in `Matek.Core/Settings` (`GameSettings`, `SettingsCatalog`, `GameSettingsStore` -> `ApplicationData/Matek/settings.json`); applied to MonoGame by `Matek.Engine/Settings/GameSettingsApplier`.
    - Zero external PNGs for frames, buttons, or bars.
    - All interactive screens must support **Mouse**, **Keyboard (`WASD`/Arrows + `Enter`/`Esc`)**, and **GamePad**.
 
