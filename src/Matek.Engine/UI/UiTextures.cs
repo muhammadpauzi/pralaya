@@ -58,4 +58,54 @@ public static class UiTextures
         texture.SetData(pixels);
         return texture;
     }
+
+    /**
+     * Membuat bingkai bersudut bulat (hanya garis tepi, bagian dalamnya transparan penuh).
+     * Caranya: cakupan bentuk luar dikurangi cakupan bentuk dalam yang sudah diperkecil sebesar ketebalan garis.
+     * Ukuran tekstur harus sama dengan ukuran gambarnya di layar agar lengkung dan tebal garis tidak melar.
+     */
+    public static Texture2D CreateRoundedBorder(
+        GraphicsDevice graphicsDevice,
+        int width,
+        int height,
+        float cornerRadius,
+        float thickness,
+        Color color)
+    {
+        var pixels = new Color[width * height];
+        float halfWidth = width * 0.5f;
+        float halfHeight = height * 0.5f;
+        // Bentuk dalam lebih kecil di tiap sisi, jadi jari-jarinya ikut berkurang agar garis tebalnya merata di sudut.
+        float innerRadius = MathF.Max(cornerRadius - thickness, 0f);
+
+        for (int pixelY = 0; pixelY < height; pixelY++)
+        {
+            for (int pixelX = 0; pixelX < width; pixelX++)
+            {
+                float pointX = MathF.Abs(pixelX + 0.5f - halfWidth);
+                float pointY = MathF.Abs(pixelY + 0.5f - halfHeight);
+
+                // Jarak bertanda ke bentuk luar dan ke bentuk dalam (rumus sama seperti CreateRoundedGradient).
+                float outerDistance = RoundedBoxDistance(pointX, pointY, halfWidth, halfHeight, cornerRadius);
+                float innerDistance = RoundedBoxDistance(pointX, pointY, halfWidth - thickness, halfHeight - thickness, innerRadius);
+
+                // Garis = ada di bentuk luar tapi tidak di bentuk dalam; Math.Clamp menjaga alpha tetap 0..1.
+                float outerCoverage = Math.Clamp(0.5f - outerDistance, 0f, 1f);
+                float innerCoverage = Math.Clamp(0.5f - innerDistance, 0f, 1f);
+                pixels[(pixelY * width) + pixelX] = color * Math.Clamp(outerCoverage - innerCoverage, 0f, 1f);
+            }
+        }
+
+        var texture = new Texture2D(graphicsDevice, width, height);
+        texture.SetData(pixels);
+        return texture;
+    }
+
+    // Jarak bertanda dari titik (sudah dilipat ke kuadran kanan-bawah) ke kotak bersudut bulat: negatif di dalam, positif di luar.
+    private static float RoundedBoxDistance(float pointX, float pointY, float halfWidth, float halfHeight, float radius)
+    {
+        float offsetX = MathF.Max(pointX - (halfWidth - radius), 0f);
+        float offsetY = MathF.Max(pointY - (halfHeight - radius), 0f);
+        return MathF.Sqrt((offsetX * offsetX) + (offsetY * offsetY)) - radius;
+    }
 }

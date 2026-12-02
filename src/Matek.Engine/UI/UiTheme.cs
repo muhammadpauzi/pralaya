@@ -34,7 +34,7 @@ public static class UiTheme
     public static void DrawCenteredText(SpriteBatch spriteBatch, SpriteFont font, string text, float centerX, float top, Color color)
     {
         // Rumus rata tengah: posisi kiri = titik tengah - setengah lebar teks.
-        float textWidth = font.MeasureString(text).X;
-        spriteBatch.DrawString(font, text, new Vector2(MathF.Round(centerX - (textWidth * 0.5f)), MathF.Round(top)), color);
+        var textWidth = font.MeasureString(text).X;
+        spriteBatch.DrawString(font, text, new Vector2(MathF.Round(centerX - ( textWidth * 0.5f )), MathF.Round(top)), color);
     }
 }
