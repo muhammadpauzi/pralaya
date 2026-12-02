@@ -47,6 +47,7 @@ public sealed class MainMenuScreen
     private static readonly string[] TitleShadowText = Array.ConvertAll(TitleRows, row => row.Replace('█', '░'));
 
     private const string SubtitleText = "ISOMETRIC SURVIVAL // ONLINE";
+    private const string CellMeasureSample = "0000000000000000";
 
     // Pre-alokasi buffer sekali saat konstruksi agar tidak memicu Garbage Collector di dalam Draw()
     private readonly StringBuilder _lineBuffer = new(256);
@@ -121,7 +122,9 @@ public sealed class MainMenuScreen
 
         if (terminalFont is not null)
         {
-            _cellWidth = terminalFont.MeasureString("█").X;
+            // Lebar sel = advance rata-rata glyph ASCII. MeasureString("█") lebih lebar dari advance
+            // sebenarnya (bounding box blok), sehingga grid noise berhenti sebelum tepi kanan layar.
+            _cellWidth = terminalFont.MeasureString(CellMeasureSample).X / CellMeasureSample.Length;
             _cellHeight = terminalFont.LineSpacing;
         }
 
