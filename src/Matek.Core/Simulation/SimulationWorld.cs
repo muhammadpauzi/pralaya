@@ -25,6 +25,20 @@ public sealed class SimulationWorld
     public SpatialHashGrid SpatialGrid { get; } = new(cellSize: 4.0f, initialBucketCapacity: 128);
     // Petak tanah pertama di koordinat (0, 0), mencakup area 0 sampai 32 meter.
     public TerrainChunkData StartingChunk { get; } = new(0, 0);
+
+    /**
+     * Jumlah chunk dari pusat ke tepi world. Radius 2 = grid 5x5 chunk (chunk -2..2 di X dan Z),
+     * sehingga luas world 5 x 32m = 160m x 160m dengan chunk (0, 0) di tengah.
+     */
+    public const int WorldRadiusChunks = 2;
+
+    // Batas world dalam meter: chunk -2 mulai di -64m, chunk 2 berakhir di 3 x 32 = 96m.
+    public const float WorldMinMeters = -WorldRadiusChunks * TerrainConstants.ChunkSizeMeters;
+    public const float WorldMaxMeters = ( WorldRadiusChunks + 1 ) * TerrainConstants.ChunkSizeMeters;
+
+    // Semua chunk world (termasuk StartingChunk); dibuat sekali di constructor, tidak berubah saat main.
+    public IReadOnlyList<TerrainChunkData> Chunks => _chunks;
+    private readonly List<TerrainChunkData> _chunks = new(( ( WorldRadiusChunks * 2 ) + 1 ) * ( ( WorldRadiusChunks * 2 ) + 1 ));
     // Daftar bangunan modular seperti dinding dan pintu.
     public ModularGrid Architecture { get; } = new();
 
@@ -45,6 +59,15 @@ public sealed class SimulationWorld
     {
         // Ukir cekungan air awal di petak 32x32m: pusatnya di titik (22, 20) dengan jari-jari 4 meter.
         StartingChunk.CarveWaterBasin(centerX: 22, centerZ: 20, radiusMeters: 4.0f);
+
+        // Susun grid chunk world baris demi baris; chunk (0, 0) memakai StartingChunk yang sudah ada kolamnya.
+        for ( int chunkZ = -WorldRadiusChunks; chunkZ <= WorldRadiusChunks; chunkZ++ )
+        {
+            for ( int chunkX = -WorldRadiusChunks; chunkX <= WorldRadiusChunks; chunkX++ )
+            {
+                _chunks.Add(chunkX == 0 && chunkZ == 0 ? StartingChunk : new TerrainChunkData(chunkX, chunkZ));
+            }
+        }
 
         /**
          * Pasang contoh dinding modular selebar 1 meter dan sebuah pintu berengsel.
@@ -102,6 +125,13 @@ public sealed class SimulationWorld
              * membuat kecepatan jalan tetap sama baik di layar 30 fps maupun 144 fps.
              */
             Player.Position += Player.Velocity * elapsedSeconds;
+
+            // Jaga pemain tetap di dalam world: jepit X dan Z ke batas world dikurangi radius tubuhnya.
+            Player.Position = new Vector3(
+                Math.Clamp(Player.Position.X, WorldMinMeters + Player.Radius, WorldMaxMeters - Player.Radius),
+                Player.Position.Y,
+                Math.Clamp(Player.Position.Z, WorldMinMeters + Player.Radius, WorldMaxMeters - Player.Radius)
+            );
         }
         else
         {

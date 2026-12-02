@@ -1,5 +1,7 @@
+using Matek.Core.Entities;
 using Matek.Core.Simulation;
 using Matek.Core.UI;
+using Matek.Core.World;
 using Matek.Engine.Camera;
 using Matek.Engine.Input;
 using Matek.Engine.Rendering;
@@ -56,8 +58,11 @@ public sealed class SurvivalGame : Game
     private Texture2D _pixelTexture = null!;
     // Shader bawaan MonoGame (warna + pencahayaan dasar), dipakai sementara untuk menggambar tanah.
     private BasicEffect _fallbackTerrainEffect = null!;
-    // Bentuk 3D (titik dan segitiga) di memori GPU untuk petak tanah awal.
-    private TerrainChunkMesh _startingChunkMesh = null!;
+    // Bentuk 3D (titik dan segitiga) di memori GPU untuk setiap petak tanah world (satu mesh per chunk).
+    private readonly List<TerrainChunkMesh> _chunkMeshes = new();
+    // Shader & mesh kubus placeholder karakter (dibuat di kode, belum memakai model .glb dari Blender).
+    private BasicEffect _characterEffect = null!;
+    private CubeMesh _playerCubeMesh = null!;
     // Kanvas gambar sementara di memori GPU (tanda "?" berarti boleh kosong/null sebelum dibuat).
     private RenderTarget2D? _uiRenderTarget;
     // Font boleh bernilai null: jika file font gagal dimuat, game tetap berjalan tanpa crash.
@@ -137,14 +142,29 @@ public sealed class SurvivalGame : Game
 
         _fallbackTerrainEffect = new BasicEffect(GraphicsDevice)
         {
-            // Gunakan warna yang tersimpan di tiap titik segitiga sebagai warna permukaan.
-            VertexColorEnabled = true,
+            // Warna titik tanah berisi bobot material (R = rumput), bukan warna asli, sehingga tampil merah.
+            // Dimatikan dulu: tanah digambar polos putih keabuan memakai DiffuseColor (RGB 0..1).
+            VertexColorEnabled = false,
+            DiffuseColor = new Vector3(0.82f, 0.82f, 0.80f),
             // Matikan pencahayaan dulu karena mesh tanah belum punya data arah pantulan cahaya (normal).
             LightingEnabled = false,
         };
 
-        // Kirim data petak tanah awal dari CPU ke memori kartu grafis satu kali saja.
-        _startingChunkMesh = new TerrainChunkMesh(GraphicsDevice, _simulationWorld.StartingChunk);
+        // Shader terpisah untuk kubus karakter: warnanya diambil dari warna tiap titik (shading palsu per sisi)
+        _characterEffect = new BasicEffect(GraphicsDevice)
+        {
+            VertexColorEnabled = true,
+            LightingEnabled = false,
+        };
+
+        // Kubus karakter berwarna amber (warna tema UI) agar kontras di atas tanah abu-abu
+        _playerCubeMesh = new CubeMesh(GraphicsDevice, new Color(255, 176, 64));
+
+        // Kirim data semua petak tanah dari CPU ke memori kartu grafis satu kali saja (5x5 = 25 mesh).
+        foreach ( TerrainChunkData chunk in _simulationWorld.Chunks )
+        {
+            _chunkMeshes.Add(new TerrainChunkMesh(GraphicsDevice, chunk));
+        }
 
         // Muat font dari folder Content (tanpa ekstensi .xnb). Jika gagal, nilainya jadi null agar game tidak langsung mati.
         _terminalFont = TryLoadContent<SpriteFont>("Fonts/TerminalFont");
@@ -223,6 +243,8 @@ public sealed class SurvivalGame : Game
         // Bekukan kamera saat jeda agar tampilan di belakang menu tidak ikut bergeser.
         if ( !_pauseMenuScreen.IsVisible )
         {
+            // Scroll mouse: 1 notch = 120 unit di MonoGame, jadi dibagi 120 untuk mendapat jumlah notch.
+            _camera.Zoom(_inputRouter.ScrollWheelDelta / 120f);
             // Rasio lebar/tinggi layar dikirim agar tampilan 3D tidak terlihat gepeng.
             _camera.Update(GraphicsDevice.Viewport.AspectRatio, _simulationWorld.Player.Position, elapsedSeconds);
         }
@@ -310,7 +332,13 @@ public sealed class SurvivalGame : Game
          * Urutannya dibuat terbalik dari urutan pembuatan (yang dibuat belakangan dilepas lebih dulu).
          */
         _uiRenderTarget?.Dispose();
-        _startingChunkMesh?.Dispose();
+        foreach ( TerrainChunkMesh chunkMesh in _chunkMeshes )
+        {
+            chunkMesh.Dispose();
+        }
+
+        _playerCubeMesh?.Dispose();
+        _characterEffect?.Dispose();
         _fallbackTerrainEffect?.Dispose();
         _pixelTexture?.Dispose();
         _spriteBatch?.Dispose();
@@ -415,7 +443,25 @@ public sealed class SurvivalGame : Game
         // View memindahkan dunia ke sudut pandang kamera, Projection memberi efek perspektif 3D ke layar.
         _fallbackTerrainEffect.View = _camera.View;
         _fallbackTerrainEffect.Projection = _camera.Projection;
-        _startingChunkMesh.Draw(GraphicsDevice, _fallbackTerrainEffect);
+        // Satu draw call per chunk (25 total). Loop for, bukan foreach, agar jelas tanpa alokasi di Draw.
+        for ( int chunkIndex = 0; chunkIndex < _chunkMeshes.Count; chunkIndex++ )
+        {
+            _chunkMeshes[chunkIndex].Draw(GraphicsDevice, _fallbackTerrainEffect);
+        }
+
+        /**
+         * Kubus pemain 1 meter. Urutan matriks XNA dibaca kiri ke kanan: putar dulu, lalu pindahkan.
+         * Posisi pemain ada di kaki, jadi kubus diangkat 0.5m agar alasnya pas di tanah.
+         * Atan2(X, Z) mengubah arah hadap menjadi sudut putar (yaw) sehingga kubus ikut berbalik saat berjalan.
+         */
+        SimEntity player = _simulationWorld.Player;
+        float yawRadians = MathF.Atan2(player.Forward.X, player.Forward.Z);
+        _characterEffect.World =
+            Matrix.CreateRotationY(yawRadians) *
+            Matrix.CreateTranslation(player.Position.X, player.Position.Y + 0.5f, player.Position.Z);
+        _characterEffect.View = _camera.View;
+        _characterEffect.Projection = _camera.Projection;
+        _playerCubeMesh.Draw(GraphicsDevice, _characterEffect);
     }
 
     /**
