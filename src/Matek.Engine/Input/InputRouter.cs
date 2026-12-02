@@ -1,3 +1,4 @@
+using Matek.Core.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using NumericVector2 = System.Numerics.Vector2;
@@ -16,8 +17,12 @@ public sealed class InputRouter
     private MouseState _currentMouseState;
     private GamePadState _previousGamePadState;
     private GamePadState _currentGamePadState;
+    private InputDeviceKind _connectedGamePadKind = InputDeviceKind.Xbox;
 
     public Point MousePosition => _currentMouseState.Position;
+
+    /// <summary>Perangkat yang terakhir disentuh pemain; dipakai UI untuk memilih label petunjuk kontrol.</summary>
+    public InputDeviceKind ActiveDevice { get; private set; } = InputDeviceKind.KeyboardMouse;
 
     public bool IsLeftClickJustPressed =>
         _currentMouseState.LeftButton == ButtonState.Pressed &&
@@ -32,6 +37,34 @@ public sealed class InputRouter
         _currentKeyboardState = Keyboard.GetState();
         _currentMouseState = Mouse.GetState();
         _currentGamePadState = GamePad.GetState(PlayerIndex.One);
+
+        UpdateActiveDevice();
+    }
+
+    private void UpdateActiveDevice()
+    {
+        // Merek GamePad cukup dibaca sekali saat tersambung, bukan setiap frame
+        if ( _currentGamePadState.IsConnected && !_previousGamePadState.IsConnected )
+        {
+            _connectedGamePadKind = InputDeviceClassifier.FromGamePadName(GamePad.GetCapabilities(PlayerIndex.One).DisplayName);
+        }
+
+        bool isGamePadTouched = _currentGamePadState.IsConnected && (
+            _currentGamePadState.Buttons != _previousGamePadState.Buttons ||
+            _currentGamePadState.DPad != _previousGamePadState.DPad ||
+            _currentGamePadState.ThumbSticks.Left.LengthSquared() > 0.25f
+        );
+
+        if ( isGamePadTouched )
+        {
+            ActiveDevice = _connectedGamePadKind;
+        }
+        else if ( _currentKeyboardState.GetPressedKeyCount() > 0 ||
+                  _currentMouseState.Position != _previousMouseState.Position ||
+                  _currentMouseState.LeftButton == ButtonState.Pressed )
+        {
+            ActiveDevice = InputDeviceKind.KeyboardMouse;
+        }
     }
 
     public bool IsPauseTogglePressed() =>

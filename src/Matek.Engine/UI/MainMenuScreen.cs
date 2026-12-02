@@ -1,4 +1,5 @@
 using System.Text;
+using Matek.Core.Input;
 using Matek.Core.UI;
 using Matek.Engine.Input;
 using Microsoft.Xna.Framework;
@@ -29,11 +30,13 @@ public sealed class MainMenuScreen
     // Pre-alokasi buffer sekali saat konstruksi agar tidak memicu Garbage Collector di dalam Draw()
     private readonly StringBuilder _lineBuffer = new(64);
     private readonly RectI[] _buttonRects = new RectI[MainMenuState.Labels.Length];
+    private InputDeviceKind _activeDevice;
 
     public MainMenuState State { get; } = new();
 
     public MainMenuOption? Update(InputRouter inputRouter, Viewport viewport)
     {
+        _activeDevice = inputRouter.ActiveDevice;
         // Hitung ulang koordinat tombol tiap frame agar tetap pada posisinya jika window di-resize
         ComputeButtonLayout(viewport);
 
@@ -189,9 +192,9 @@ public sealed class MainMenuScreen
             );
         }
 
-        // Petunjuk kontrol di pojok kiri bawah
+        // Petunjuk kontrol di pojok kiri bawah, mengikuti perangkat terakhir (Keyboard / Xbox / PlayStation)
         _lineBuffer.Clear();
-        _lineBuffer.Append("[W/S] NAVIGATE     [ENTER] SELECT");
+        _lineBuffer.Append(ControlHints.MainMenu(_activeDevice));
         DrawTrackedText(
             spriteBatch,
             bodyFont,
