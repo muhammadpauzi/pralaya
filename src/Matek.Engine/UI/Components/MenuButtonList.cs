@@ -41,34 +41,8 @@ public sealed class MenuButtonList
     public void Layout(float centerX, float top) =>
         UILayout.ArrangeColumn(_buttonRects, centerX, top, UIButton.DefaultWidth, UIButton.DefaultHeight, ButtonGapPx);
 
-    /**
-     * Mengecek apakah kursor mouse sedang menunjuk atau mengklik salah satu tombol, atau mengembalikan -1 jika tidak.
-     * Hanya aktif saat mouse benar-benar bergerak atau diklik, agar kursor yang diam tidak mengganggu navigasi keyboard/stick.
-     */
-    public int FindPointerSelection(InputRouter inputRouter)
-    {
-        /**
-         * Jika mouse diam dan tidak diklik, abaikan saja. Tanpa pengecekan ini, kursor yang kebetulan diam
-         * di atas satu tombol akan terus memaksa pilihan kembali ke tombol itu saat pemain menekan tombol panah.
-         */
-        if (!inputRouter.HasMouseMoved && !inputRouter.IsLeftClickJustPressed)
-        {
-            return -1;
-        }
-
-        // Mengecek satu per satu apakah posisi titik mouse berada di dalam kotak tombol.
-        Point mousePoint = inputRouter.MousePosition;
-        for (int itemIndex = 0; itemIndex < _buttonRects.Length; itemIndex++)
-        {
-            if (_buttonRects[itemIndex].Contains(mousePoint.X, mousePoint.Y))
-            {
-                return itemIndex;
-            }
-        }
-
-        // Mouse bergerak tetapi berada di luar semua tombol.
-        return -1;
-    }
+    // Mengecek apakah kursor mouse menunjuk/mengklik salah satu tombol (-1 jika tidak); aturannya ada di UILayout.
+    public int FindPointerSelection(InputRouter inputRouter) => UILayout.FindPointerIndex(_buttonRects, inputRouter);
 
     // Menggambar semua tombol menu. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
     public void Draw(SpriteBatch spriteBatch, SpriteFont font, string[] labels, int selectedIndex)

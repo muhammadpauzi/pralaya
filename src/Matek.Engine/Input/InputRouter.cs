@@ -140,6 +140,20 @@ public sealed class InputRouter
         IsButtonJustPressed(Buttons.DPadDown) ||
         ( _currentGamePadState.ThumbSticks.Left.Y < -0.5f && _previousGamePadState.ThumbSticks.Left.Y >= -0.5f );
 
+    // Bernilai true saat pemain menekan arah kiri di menu (A, Panah Kiri, D-Pad Kiri, atau stik kiri didorong ke kiri).
+    public bool IsMenuLeftPressed() =>
+        IsKeyJustPressed(Keys.A) ||
+        IsKeyJustPressed(Keys.Left) ||
+        IsButtonJustPressed(Buttons.DPadLeft) ||
+        ( _currentGamePadState.ThumbSticks.Left.X < -0.5f && _previousGamePadState.ThumbSticks.Left.X >= -0.5f );
+
+    // Bernilai true saat pemain menekan arah kanan di menu (D, Panah Kanan, D-Pad Kanan, atau stik kiri didorong ke kanan).
+    public bool IsMenuRightPressed() =>
+        IsKeyJustPressed(Keys.D) ||
+        IsKeyJustPressed(Keys.Right) ||
+        IsButtonJustPressed(Buttons.DPadRight) ||
+        ( _currentGamePadState.ThumbSticks.Left.X > 0.5f && _previousGamePadState.ThumbSticks.Left.X <= 0.5f );
+
     // Bernilai true pada frame ketika tombol Enter, Space, atau tombol A gamepad baru ditekan untuk memilih menu.
     public bool IsMenuConfirmPressed() =>
         IsKeyJustPressed(Keys.Enter) ||

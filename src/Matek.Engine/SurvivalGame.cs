@@ -43,6 +43,7 @@ public sealed class SurvivalGame : Game
     private readonly SplashScreen _splashScreen = new();
     private readonly MainMenuScreen _mainMenuScreen = new();
     private readonly PauseMenuScreen _pauseMenuScreen = new();
+    private readonly SettingsScreen _settingsScreen = new();
     private readonly HudRenderer _hudRenderer = new();
 
     // Penanda layar mana yang sedang tampil sekarang (Splash -> MainMenu -> Gameplay).
@@ -216,6 +217,10 @@ public sealed class SurvivalGame : Game
             {
                 _activeScreen = GameScreenId.Gameplay;
             }
+            else if ( chosenOption == MainMenuOption.Settings )
+            {
+                _activeScreen = GameScreenId.Settings;
+            }
             else if ( chosenOption == MainMenuOption.Quit )
             {
                 // Meminta MonoGame menutup game dengan rapi, lalu langsung keluar dari Update frame ini.
@@ -227,7 +232,19 @@ public sealed class SurvivalGame : Game
             return;
         }
 
-        // 3. Saat Bermain & Menu Jeda (Pause)
+        // 3. Settings: tombol Esc/Start kembali ke Menu Utama.
+        if ( _activeScreen == GameScreenId.Settings )
+        {
+            if ( _settingsScreen.Update(_inputRouter, GraphicsDevice.Viewport) )
+            {
+                _activeScreen = GameScreenId.MainMenu;
+            }
+
+            base.Update(gameTime);
+            return;
+        }
+
+        // 4. Saat Bermain & Menu Jeda (Pause)
         // Menu jeda selalu diperbarui agar bisa mendeteksi tombol Esc/Start kapan saja.
         PauseMenuOption? pauseAction = _pauseMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
         if ( pauseAction == PauseMenuOption.QuitToDesktop )
@@ -273,6 +290,21 @@ public sealed class SurvivalGame : Game
         {
             // Menu utama menggambar sendiri seluruh layarnya, jadi dunia 3D tidak perlu digambar di belakangnya.
             _mainMenuScreen.Draw(
+                GraphicsDevice,
+                _spriteBatch,
+                _pixelTexture,
+                _splashTitleFont,
+                _uiFont,
+                _uiSmallFont,
+                GraphicsDevice.Viewport
+            );
+            base.Draw(gameTime);
+            return;
+        }
+
+        if ( _activeScreen == GameScreenId.Settings )
+        {
+            _settingsScreen.Draw(
                 GraphicsDevice,
                 _spriteBatch,
                 _pixelTexture,

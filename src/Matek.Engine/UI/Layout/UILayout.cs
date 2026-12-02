@@ -1,4 +1,6 @@
 using Matek.Core.UI;
+using Matek.Engine.Input;
+using Microsoft.Xna.Framework;
 
 namespace Matek.Engine.UI.Layout;
 
@@ -35,5 +37,48 @@ public static class UILayout
         {
             output[itemIndex] = new RectI(left, firstTop + (itemIndex * (itemHeight + gap)), itemWidth, itemHeight);
         }
+    }
+
+    /**
+     * Seperti ArrangeColumn tetapi disusun ke samping (kiri ke kanan), rata tengah terhadap centerX.
+     * Lebar total = (jumlah item * lebar) + (jumlah jarak * gap); dipakai untuk deretan tab.
+     */
+    public static void ArrangeRow(RectI[] output, float centerX, float top, int itemWidth, int itemHeight, int gap)
+    {
+        float totalWidth = ColumnHeight(output.Length, itemWidth, gap);
+        int firstLeft = (int)MathF.Round(centerX - (totalWidth * 0.5f));
+        int rowTop = (int)MathF.Round(top);
+        for (int itemIndex = 0; itemIndex < output.Length; itemIndex++)
+        {
+            output[itemIndex] = new RectI(firstLeft + (itemIndex * (itemWidth + gap)), rowTop, itemWidth, itemHeight);
+        }
+    }
+
+    /**
+     * Mencari kotak mana yang sedang ditunjuk atau diklik mouse, atau mengembalikan -1 jika tidak ada.
+     * Hanya aktif saat mouse benar-benar bergerak atau diklik, agar kursor yang diam tidak mengganggu navigasi keyboard/stick.
+     */
+    public static int FindPointerIndex(RectI[] rects, InputRouter inputRouter)
+    {
+        /**
+         * Jika mouse diam dan tidak diklik, abaikan saja. Tanpa pengecekan ini, kursor yang kebetulan diam
+         * di atas satu item akan terus memaksa pilihan kembali ke item itu saat pemain menekan tombol panah.
+         */
+        if (!inputRouter.HasMouseMoved && !inputRouter.IsLeftClickJustPressed)
+        {
+            return -1;
+        }
+
+        // Mengecek satu per satu apakah titik mouse berada di dalam kotak.
+        Point mousePoint = inputRouter.MousePosition;
+        for (int itemIndex = 0; itemIndex < rects.Length; itemIndex++)
+        {
+            if (rects[itemIndex].Contains(mousePoint.X, mousePoint.Y))
+            {
+                return itemIndex;
+            }
+        }
+
+        return -1;
     }
 }

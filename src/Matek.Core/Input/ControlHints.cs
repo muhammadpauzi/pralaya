@@ -120,4 +120,35 @@ public static class ControlHints
         // Bawaan: keyboard/mouse.
         _ => KeyboardGameplay
     };
+
+    /**
+     * ===== Settings =====
+     * Pindah tab kiri/kanan, kembali ke layar sebelumnya dengan tombol yang sama seperti menutup menu jeda.
+     */
+    private static readonly ControlHint[] KeyboardSettings =
+    [
+        new(["A", "D", "LEFT", "RIGHT"], "TAB"),
+        new(["ESC"], "BACK")
+    ];
+
+    private static readonly ControlHint[] XboxSettings =
+    [
+        new(["LS", "D-PAD"], "TAB"),
+        new(["START"], "BACK")
+    ];
+
+    private static readonly ControlHint[] PlayStationSettings =
+    [
+        new(["LS", "D-PAD"], "TAB"),
+        new(["OPTIONS"], "BACK")
+    ];
+
+    // Mengambil daftar petunjuk tombol layar Settings sesuai perangkat yang terakhir dipakai pemain.
+    public static ControlHint[] Settings(InputDeviceKind deviceKind) => deviceKind switch
+    {
+        InputDeviceKind.Xbox => XboxSettings,
+        InputDeviceKind.PlayStation => PlayStationSettings,
+        // Bawaan: keyboard/mouse.
+        _ => KeyboardSettings
+    };
 }

@@ -2,7 +2,7 @@
 namespace Matek.Core.UI;
 
 /**
- * Membaca perintah tambahan "--screen <Splash|MainMenu|Gameplay>" saat game dijalankan,
+ * Membaca perintah tambahan "--screen <Splash|MainMenu|Gameplay|Settings>" saat game dijalankan,
  * agar developer bisa langsung melompat ke layar tertentu saat pengujian
  * (contoh: dotnet run --project ... -- --screen Gameplay).
  * Tanda "--" pada "dotnet run" memisahkan perintah untuk dotnet dari perintah untuk game kita.

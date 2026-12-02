@@ -17,5 +17,7 @@ public enum GameScreenId : byte
     // Menu utama: START NEW GAME, SETTINGS, QUIT (lihat MainMenuState).
     MainMenu = 1,
     // Layar permainan utama tempat simulasi bertahan hidup berjalan.
-    Gameplay = 2
+    Gameplay = 2,
+    // Layar pengaturan dengan 3 tab: GRAPHICS, AUDIO, CONTROLS (lihat SettingsMenuState).
+    Settings = 3
 }
