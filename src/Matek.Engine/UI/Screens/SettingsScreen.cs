@@ -324,7 +324,7 @@ public sealed class SettingsScreen
         }
     }
 
-    // Kiri/kanan mengubah nilai satu langkah; Enter/Space/A membalik saklar atau memajukan pilihan.
+    // Kiri/kanan mengubah nilai satu langkah (slider: ditahan = terus bergeser); Enter/Space/A membalik saklar atau memajukan pilihan.
     private void UpdateKeyboardAdjust(InputRouter inputRouter, GameSettings settings, ref SettingId changedSetting)
     {
         var row = State.CurrentRow;
@@ -334,6 +334,11 @@ public sealed class SettingsScreen
         }
 
         var direction = inputRouter.IsMenuLeftPressed() ? -1 : inputRouter.IsMenuRightPressed() ? 1 : 0;
+        // Slider ikut bergeser terus selama tombol kiri/kanan ditahan; pilihan dan saklar tidak, agar tidak berputar liar.
+        if ( direction == 0 && row.Kind == SettingsRowKind.Slider )
+        {
+            direction = inputRouter.MenuHorizontalRepeat;
+        }
         if ( direction == 0 && inputRouter.IsMenuConfirmPressed() && row.Kind != SettingsRowKind.Slider )
         {
             direction = 1;

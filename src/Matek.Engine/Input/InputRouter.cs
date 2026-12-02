@@ -64,10 +64,26 @@ public sealed class InputRouter
     public float StickDeadzone { get; set; } = 0.2f;
 
     /**
+     * Tahan-untuk-ulang (key repeat) arah kiri/kanan, seperti keyboard di editor teks: setelah ditahan 0.35 detik,
+     * arah dianggap ditekan lagi setiap 0.05 detik. Dipakai slider agar nilai bisa digeser cepat dengan menahan tombol.
+     */
+    private const float RepeatDelaySeconds = 0.35f;
+    private const float RepeatIntervalSeconds = 0.05f;
+    private int _heldHorizontalDirection;
+    private float _heldHorizontalSeconds;
+    private float _nextHorizontalRepeatSeconds;
+
+    /**
+     * Arah ulang kiri/kanan pada frame ini: -1 atau +1 saat pengulangan terjadi, 0 jika tidak.
+     * Tidak termasuk tekanan pertama (itu tetap dibaca lewat IsMenuLeftPressed/IsMenuRightPressed).
+     */
+    public int MenuHorizontalRepeat { get; private set; }
+
+    /**
      * Dipanggil tepat satu kali di awal SurvivalGame.Update.
      * Menggeser status sekarang menjadi status sebelumnya, lalu membaca status input terbaru dari sistem.
      */
-    public void Update()
+    public void Update(float elapsedSeconds)
     {
         // Langkah 1: simpan status frame ini sebagai "frame sebelumnya".
         _previousKeyboardState = _currentKeyboardState;
@@ -80,7 +96,49 @@ public sealed class InputRouter
         _currentGamePadState = GamePad.GetState(PlayerIndex.One);
 
         UpdateActiveDevice();
+        UpdateHorizontalRepeat(elapsedSeconds);
     }
+
+    // Menghitung lama arah kiri/kanan ditahan dan menyalakan MenuHorizontalRepeat sesuai jadwal pengulangan.
+    private void UpdateHorizontalRepeat(float elapsedSeconds)
+    {
+        MenuHorizontalRepeat = 0;
+        var direction = IsMenuLeftHeld() ? -1 : IsMenuRightHeld() ? 1 : 0;
+        // Arah berubah atau dilepas: mulai hitung dari awal (tekanan pertama tidak diulang sebelum jeda awal).
+        if ( direction != _heldHorizontalDirection )
+        {
+            _heldHorizontalDirection = direction;
+            _heldHorizontalSeconds = 0f;
+            _nextHorizontalRepeatSeconds = RepeatDelaySeconds;
+            return;
+        }
+
+        if ( direction == 0 )
+        {
+            return;
+        }
+
+        _heldHorizontalSeconds += elapsedSeconds;
+        if ( _heldHorizontalSeconds >= _nextHorizontalRepeatSeconds )
+        {
+            MenuHorizontalRepeat = direction;
+            _nextHorizontalRepeatSeconds += RepeatIntervalSeconds;
+        }
+    }
+
+    // Arah kiri sedang ditahan (A, Panah Kiri, D-Pad Kiri, atau stik kiri didorong ke kiri lebih dari setengah).
+    private bool IsMenuLeftHeld() =>
+        _currentKeyboardState.IsKeyDown(Keys.A) ||
+        _currentKeyboardState.IsKeyDown(Keys.Left) ||
+        _currentGamePadState.IsButtonDown(Buttons.DPadLeft) ||
+        _currentGamePadState.ThumbSticks.Left.X < -0.5f;
+
+    // Arah kanan sedang ditahan (D, Panah Kanan, D-Pad Kanan, atau stik kiri didorong ke kanan lebih dari setengah).
+    private bool IsMenuRightHeld() =>
+        _currentKeyboardState.IsKeyDown(Keys.D) ||
+        _currentKeyboardState.IsKeyDown(Keys.Right) ||
+        _currentGamePadState.IsButtonDown(Buttons.DPadRight) ||
+        _currentGamePadState.ThumbSticks.Left.X > 0.5f;
 
     /**
      * Mendeteksi perangkat mana yang sedang disentuh pemain agar UI bisa menyesuaikan

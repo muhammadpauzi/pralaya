@@ -208,7 +208,7 @@ public sealed class SurvivalGame : Game
         // Durasi frame ini dalam detik; mengalikan kecepatan gerak dengan angka ini membuat laju pemain sama di semua FPS.
         var elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
         // Baca input SEKALI saja per frame agar deteksi tombol "baru ditekan" seragam di seluruh bagian game.
-        _inputRouter.Update();
+        _inputRouter.Update(elapsedSeconds);
         // Area mati stik dari pengaturan (persen -> 0..1), dibaca ulang tiap frame agar perubahan di Settings langsung terasa.
         _inputRouter.StickDeadzone = _settings.StickDeadzone / 100f;
 
