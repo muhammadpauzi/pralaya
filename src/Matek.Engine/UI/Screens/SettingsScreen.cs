@@ -121,11 +121,13 @@ public sealed class SettingsScreen
         UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
         if ( uiFont is not null )
         {
-            spriteBatch.DrawString(uiFont, TitleText, new Vector2(SideMarginPx, MathF.Round(_tabTop + ( ( _tabBar.Height - uiFont.LineSpacing ) * 0.5f ))), UITheme.GoldLight);
-            _tabBar.Draw(spriteBatch, pixelTexture, uiFont, SettingsMenuState.Labels, State.SelectedIndex, totalSeconds);
+            spriteBatch.DrawString(uiFont, TitleText, new Vector2(SideMarginPx, MathF.Round(_tabTop + ( ( _tabBar.Height - uiFont.LineSpacing ) * 0.5f ))), UITheme.TextActive);
+            // Key-cap pindah tab di kiri/kanan deretan tab, mengikuti perangkat yang sedang dipakai (Q/E, LB/RB, L1/R1).
+            var (previousKey, nextKey) = TabKeys(_activeDevice);
+            _tabBar.Draw(spriteBatch, pixelTexture, uiFont, SettingsMenuState.Labels, State.SelectedIndex, totalSeconds, hintFont, previousKey, nextKey);
         }
 
-        spriteBatch.Draw(pixelTexture, new Rectangle(0, ( int )_dividerY, viewport.Width, 1), UITheme.GoldDark * 0.5f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(0, ( int )_dividerY, viewport.Width, 1), UITheme.LineSubtle);
         spriteBatch.End();
 
         // Lapisan 2: isi tab di dalam area scroll yang terpotong (scissor).
@@ -146,6 +148,14 @@ public sealed class SettingsScreen
 
         spriteBatch.End();
     }
+
+    // Nama tombol pindah tab untuk key-cap di samping deretan tab.
+    private static (string Previous, string Next) TabKeys(InputDeviceKind device) => device switch
+    {
+        InputDeviceKind.Xbox => ("LB", "RB"),
+        InputDeviceKind.PlayStation => ("L1", "R1"),
+        _ => ("Q", "E")
+    };
 
     // Q/E, LB/RB, atau klik tab untuk berpindah tab.
     private void UpdateTabs(InputRouter inputRouter)

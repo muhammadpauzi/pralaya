@@ -6,7 +6,7 @@ namespace Matek.Engine.UI.Components;
 
 /**
  * Pemilih nilai berputar: "<   NILAI   >". Panah kiri/kanan bisa diklik; setengah kiri kotak = mundur,
- * setengah kanan = maju (lihat SideAt). Panah yang ditunjuk mouse menyala, dan kedua panah
+ * setengah kanan = maju (lihat SideAt). Panah yang ditunjuk mouse menjadi putih, dan kedua panah
  * bergeser sedikit keluar saat baris disorot agar terasa "hidup".
  */
 public static class UIOptionSelector
@@ -27,13 +27,13 @@ public static class UIOptionSelector
         // Panah bergeser keluar maksimal 4 pixel saat baris disorot.
         var nudge = 4f * emphasis;
 
-        var leftColor = hoveredSide < 0 ? UITheme.GoldLight : Color.Lerp(UITheme.GoldMuted * 0.6f, UITheme.GoldMuted, emphasis);
-        var rightColor = hoveredSide > 0 ? UITheme.GoldLight : Color.Lerp(UITheme.GoldMuted * 0.6f, UITheme.GoldMuted, emphasis);
+        var leftColor = hoveredSide < 0 ? UITheme.TextActive : Color.Lerp(UITheme.TextMuted * 0.6f, UITheme.TextMuted, emphasis);
+        var rightColor = hoveredSide > 0 ? UITheme.TextActive : Color.Lerp(UITheme.TextMuted * 0.6f, UITheme.TextMuted, emphasis);
         spriteBatch.DrawString(font, LeftArrow, new Vector2(MathF.Round(bounds.X - nudge), MathF.Round(textTop)), leftColor);
         var rightWidth = font.MeasureString(RightArrow).X;
         spriteBatch.DrawString(font, RightArrow, new Vector2(MathF.Round(bounds.Right - rightWidth + nudge), MathF.Round(textTop)), rightColor);
 
-        // Nilai di tengah kotak, emas redup -> emas terang mengikuti sorotan.
-        UITheme.DrawCenteredText(spriteBatch, font, value, bounds.Center.X, textTop, Color.Lerp(UITheme.GoldMuted, UITheme.GoldLight, emphasis));
+        // Nilai di tengah kotak, putih redup -> putih penuh mengikuti sorotan.
+        UITheme.DrawCenteredText(spriteBatch, font, value, bounds.Center.X, textTop, Color.Lerp(UITheme.TextMuted, UITheme.TextActive, emphasis));
     }
 }

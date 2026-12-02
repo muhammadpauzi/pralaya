@@ -9,7 +9,7 @@ namespace Matek.Engine.UI.Components;
 /**
  * Satu baris halaman Settings: label di kiri, kontrol di kanan (UIToggle, UIOptionSelector, UISlider,
  * atau deretan UIKeyCap untuk KEY BINDINGS). Baris Header digambar sebagai judul kelompok kecil bergaris.
- * Baris yang disorot mendapat latar tipis, garis aksen emas di kiri, dan label yang bergeser sedikit ke kanan.
+ * Gaya "simple": baris yang disorot berteks putih dengan latar putih sangat tipis, baris lain putih redup.
  * Fungsi static ControlRect/SliderRect dipakai juga oleh input mouse, jadi area klik selalu cocok dengan gambar.
  */
 public sealed class UISettingRow
@@ -21,7 +21,6 @@ public sealed class UISettingRow
     private const int PaddingX = 16;
     private const int ControlWidth = 260;
     private const int SliderValueWidth = 52;
-    private const int AccentWidthPx = 3;
     private const string OnText = "ON";
     private const string OffText = "OFF";
     private const string BindingSeparator = "/";
@@ -67,17 +66,15 @@ public sealed class UISettingRow
             return;
         }
 
-        // Latar sorotan dan garis aksen kiri, kepekatannya mengikuti highlight.
+        // Latar sorotan putih sangat tipis (maks 4%), kepekatannya mengikuti highlight.
         if ( highlight > 0.01f )
         {
-            spriteBatch.Draw(pixelTexture, bounds, UITheme.GoldLight * ( 0.07f * highlight ));
-            spriteBatch.Draw(pixelTexture, new Rectangle(bounds.X, bounds.Y, AccentWidthPx, bounds.Height), UITheme.GoldLight * highlight);
+            spriteBatch.Draw(pixelTexture, bounds, Color.White * ( 0.04f * highlight ));
         }
 
-        // Label bergeser maksimal 6 pixel ke kanan saat disorot (efek "masuk").
+        // Label: putih redup -> putih penuh mengikuti sorotan.
         var textTop = MathF.Round(bounds.Y + ( ( bounds.Height - font.LineSpacing ) * 0.5f ));
-        var labelX = MathF.Round(bounds.X + PaddingX + ( 6f * highlight ));
-        spriteBatch.DrawString(font, row.Label, new Vector2(labelX, textTop), Color.Lerp(UITheme.GoldMuted, UITheme.GoldLight, highlight));
+        spriteBatch.DrawString(font, row.Label, new Vector2(bounds.X + PaddingX, textTop), Color.Lerp(UITheme.TextMuted, UITheme.TextActive, highlight));
 
         var control = ControlRect(bounds);
         switch ( row.Kind )
@@ -97,14 +94,14 @@ public sealed class UISettingRow
         }
     }
 
-    // Judul kelompok: teks kecil emas redup di bagian bawah baris, diikuti garis tipis sampai tepi kanan.
+    // Judul kelompok: teks kecil putih redup di bagian bawah baris, diikuti garis tipis sampai tepi kanan.
     private static void DrawHeader(SpriteBatch spriteBatch, Texture2D pixelTexture, SpriteFont smallFont, string label, Rectangle bounds)
     {
         var textTop = bounds.Bottom - smallFont.LineSpacing - 6;
-        spriteBatch.DrawString(smallFont, label, new Vector2(bounds.X + PaddingX, textTop), UITheme.GoldDark);
+        spriteBatch.DrawString(smallFont, label, new Vector2(bounds.X + PaddingX, textTop), UITheme.TextMuted);
         var lineLeft = bounds.X + PaddingX + ( int )MathF.Ceiling(smallFont.MeasureString(label).X) + 12;
         var lineY = textTop + ( smallFont.LineSpacing / 2 );
-        spriteBatch.Draw(pixelTexture, new Rectangle(lineLeft, lineY, Math.Max(0, bounds.Right - PaddingX - lineLeft), 1), UITheme.GoldDark * 0.4f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(lineLeft, lineY, Math.Max(0, bounds.Right - PaddingX - lineLeft), 1), UITheme.LineSubtle);
     }
 
     // Saklar rata kanan dengan teks ON/OFF di kirinya.
@@ -121,7 +118,7 @@ public sealed class UISettingRow
             smallFont,
             stateText,
             new Vector2(MathF.Round(toggleX - 10 - stateWidth), stateTop),
-            Color.Lerp(UITheme.GoldMuted, UITheme.GoldLight, highlight)
+            Color.Lerp(UITheme.TextMuted, UITheme.TextActive, highlight)
         );
     }
 
@@ -138,7 +135,7 @@ public sealed class UISettingRow
             smallFont,
             _valueBuffer,
             new Vector2(MathF.Round(control.Right - valueWidth), MathF.Round(control.Center.Y - ( smallFont.LineSpacing * 0.5f ))),
-            Color.Lerp(UITheme.GoldMuted, UITheme.GoldLight, highlight)
+            Color.Lerp(UITheme.TextMuted, UITheme.TextActive, highlight)
         );
     }
 
@@ -162,7 +159,7 @@ public sealed class UISettingRow
 
         cursorX = DrawKeys(spriteBatch, pixelTexture, smallFont, keyboardKeys, cursorX, keyTop, keyGap, opacity);
         cursorX += groupGap;
-        spriteBatch.DrawString(smallFont, BindingSeparator, new Vector2(MathF.Round(cursorX), keyTop + UIKeyCap.PaddingY), UITheme.GoldMuted * opacity);
+        spriteBatch.DrawString(smallFont, BindingSeparator, new Vector2(MathF.Round(cursorX), keyTop + UIKeyCap.PaddingY), UITheme.TextMuted * opacity);
         cursorX += separatorWidth + groupGap;
         DrawKeys(spriteBatch, pixelTexture, smallFont, gamePadKeys, cursorX, keyTop, keyGap, opacity);
     }

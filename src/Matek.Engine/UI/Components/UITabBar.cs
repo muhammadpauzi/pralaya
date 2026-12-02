@@ -8,18 +8,18 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI.Components;
 
 /**
- * Deretan tab teks horizontal rata tengah (mis. GRAPHICS | AUDIO | CONTROLS), bergaya tab sungguhan, bukan tombol:
- * tab aktif berteks emas terang dengan garis bawah emas yang MELUNCUR ke tab baru saat tab berganti,
- * tab yang ditunjuk mouse mendapat latar tipis. Lebar tiap tab mengikuti panjang teksnya + padding dari UISize.
+ * Deretan tab teks horizontal rata tengah (mis. GRAPHICS | AUDIO | CONTROLS) gaya "simple":
+ * hanya teks huruf besar tebal, tab aktif dan tab yang ditunjuk mouse berwarna putih, tab lain putih redup.
+ * Di kiri dan kanan deretan bisa ditampilkan key-cap tombol pindah tab (mis. LB / RB).
+ * Lebar tiap tab mengikuti panjang teksnya + padding dari UISize.
  * Urutan pemakaian tiap frame: Layout -> FindPointerSelection -> Draw. Tab aktif disimpan oleh pemanggil.
  */
 public sealed class UITabBar
 {
-    // Jarak antar tab (pixel) dan tebal garis bawah tab aktif.
+    // Jarak antar tab (pixel).
     private const int TabGapPx = 4;
-    private const int UnderlineHeightPx = 2;
-    // Kecepatan luncur garis bawah (makin besar makin cepat).
-    private const float UnderlineSpeed = 14f;
+    // Jarak key-cap pindah tab dari tab terluar (pixel).
+    private const int KeyCapGapPx = 18;
     // Lebar perkiraan tiap tab sebelum font dimuat (Update bisa berjalan sebelum Draw pertama).
     private const int FallbackTabWidthPx = 120;
 
@@ -31,10 +31,6 @@ public sealed class UITabBar
     private readonly UIHoverAnimator _hoverAnimator;
     // Tab yang sedang berada di bawah kursor mouse (-1 jika tidak ada).
     private int _hoveredIndex = -1;
-    // Posisi dan lebar garis bawah saat ini (meluncur menuju tab aktif); NaN = belum pernah digambar.
-    private float _underlineX = float.NaN;
-    private float _underlineWidth;
-    private float _lastSeconds = -1f;
 
     public UITabBar(int tabCount, UISize size = UISize.Medium)
     {
@@ -81,8 +77,20 @@ public sealed class UITabBar
         return UILayout.FindPointerIndex(_tabRects, inputRouter);
     }
 
-    // Menggambar semua tab dan garis bawah. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
-    public void Draw(SpriteBatch spriteBatch, Texture2D pixelTexture, SpriteFont font, string[] labels, int selectedIndex, float totalSeconds)
+    /**
+     * Menggambar semua tab. keyFont/previousKey/nextKey opsional: jika diisi, key-cap pindah tab (mis. "LB", "RB")
+     * digambar di kiri tab pertama dan kanan tab terakhir. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
+     */
+    public void Draw(
+        SpriteBatch spriteBatch,
+        Texture2D pixelTexture,
+        SpriteFont font,
+        string[] labels,
+        int selectedIndex,
+        float totalSeconds,
+        SpriteFont? keyFont = null,
+        string? previousKey = null,
+        string? nextKey = null)
     {
         _activeAnimator.Update(totalSeconds, selectedIndex);
         _hoverAnimator.Update(totalSeconds, _hoveredIndex);
@@ -90,64 +98,36 @@ public sealed class UITabBar
         for ( var tabIndex = 0; tabIndex < labels.Length; tabIndex++ )
         {
             var tabRect = _tabRects[tabIndex];
-            var bounds = new Rectangle(tabRect.X, tabRect.Y, tabRect.Width, tabRect.Height);
-            var activeAmount = _activeAnimator[tabIndex];
-            var hoverAmount = _hoverAnimator[tabIndex];
-
-            // Latar tipis saat ditunjuk mouse (maks 8% emas), digambar di belakang teks.
-            if ( hoverAmount > 0.01f )
-            {
-                spriteBatch.Draw(pixelTexture, bounds, UITheme.GoldLight * ( 0.08f * hoverAmount ));
-            }
-
-            // Warna teks: emas redup -> emas terang mengikuti status aktif (penuh) atau hover (sebagian).
-            var emphasis = MathF.Max(activeAmount, hoverAmount * 0.6f);
+            // Putih penuh jika aktif atau di-hover (nilai terbesar dari keduanya), putih redup jika tidak.
+            var emphasis = MathF.Max(_activeAnimator[tabIndex], _hoverAnimator[tabIndex]);
             UITheme.DrawCenteredText(
                 spriteBatch,
                 font,
                 labels[tabIndex],
-                bounds.X + ( bounds.Width * 0.5f ),
-                bounds.Y + ( ( bounds.Height - font.LineSpacing ) * 0.5f ),
-                Color.Lerp(UITheme.GoldMuted, UITheme.GoldLight, emphasis)
+                tabRect.X + ( tabRect.Width * 0.5f ),
+                tabRect.Y + ( ( tabRect.Height - font.LineSpacing ) * 0.5f ),
+                Color.Lerp(UITheme.TextMuted, UITheme.TextActive, emphasis)
             );
         }
 
-        DrawUnderline(spriteBatch, pixelTexture, selectedIndex, totalSeconds);
-    }
-
-    /**
-     * Garis bawah tab aktif meluncur (easing eksponensial) dari posisi lama ke tab baru,
-     * ditambah pendar tipis di atasnya agar terlihat menyala.
-     */
-    private void DrawUnderline(SpriteBatch spriteBatch, Texture2D pixelTexture, int selectedIndex, float totalSeconds)
-    {
-        if ( ( uint )selectedIndex >= ( uint )_tabRects.Length )
+        if ( keyFont is null || _tabRects.Length == 0 )
         {
             return;
         }
 
-        var target = _tabRects[selectedIndex];
-        // Frame pertama: langsung di tempat tujuan. Frame berikutnya: bergerak sebagian jarak sesuai waktu frame.
-        if ( float.IsNaN(_underlineX) )
+        // Key-cap dipusatkan vertikal terhadap tinggi tab.
+        var keyTop = _tabRects[0].Y + ( ( Height - UIKeyCap.Height(keyFont) ) / 2 );
+        if ( previousKey is not null )
         {
-            _underlineX = target.X;
-            _underlineWidth = target.Width;
-        }
-        else
-        {
-            var stepSeconds = _lastSeconds < 0f ? 0f : Math.Clamp(totalSeconds - _lastSeconds, 0f, 0.1f);
-            var blend = 1f - MathF.Exp(-UnderlineSpeed * stepSeconds);
-            _underlineX += ( target.X - _underlineX ) * blend;
-            _underlineWidth += ( target.Width - _underlineWidth ) * blend;
+            var keyX = _tabRects[0].X - KeyCapGapPx - UIKeyCap.Width(keyFont, previousKey);
+            UIKeyCap.Draw(spriteBatch, pixelTexture, keyFont, previousKey, new Vector2(keyX, keyTop));
         }
 
-        _lastSeconds = totalSeconds;
-        var underlineY = target.Y + target.Height - UnderlineHeightPx;
-        var x = ( int )MathF.Round(_underlineX);
-        var width = ( int )MathF.Round(_underlineWidth);
-        // Pendar: kotak emas transparan setinggi 8 pixel tepat di atas garis.
-        spriteBatch.Draw(pixelTexture, new Rectangle(x, underlineY - 8, width, 8), UITheme.GoldLight * 0.06f);
-        spriteBatch.Draw(pixelTexture, new Rectangle(x, underlineY, width, UnderlineHeightPx), UITheme.GoldLight);
+        if ( nextKey is not null )
+        {
+            var lastRect = _tabRects[^1];
+            UIKeyCap.Draw(spriteBatch, pixelTexture, keyFont, nextKey, new Vector2(lastRect.X + lastRect.Width + KeyCapGapPx, keyTop));
+        }
     }
 
     // Lebar satu tab: teks + padding kiri-kanan, atau lebar perkiraan jika font belum dimuat.

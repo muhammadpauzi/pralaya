@@ -11,7 +11,7 @@ namespace Matek.Engine.UI.Screens;
 
 /**
  * Menu jeda yang seragam dengan Main Menu: dunia 3D di belakangnya digelapkan,
- * lalu judul "PAUSED", daftar tombol emas (MenuButtonList), serta bar petunjuk tombol di bawah layar.
+ * lalu judul "PAUSED", daftar tombol teks (MenuButtonList), serta bar petunjuk tombol di bawah layar.
  * Aturan pilihan dan status tampil/tidaknya disimpan di PauseMenuState (Matek.Core);
  * kelas ini hanya mengurus input dan menggambarnya.
  */
@@ -125,7 +125,7 @@ public sealed class PauseMenuScreen
         // Garis tengah horizontal layar untuk memusatkan semua teks.
         var centerX = viewport.Width * 0.5f;
 
-        // Satu batch untuk seluruh menu; LinearClamp menghaluskan tepi huruf Roboto Condensed.
+        // Satu batch untuk seluruh menu; LinearClamp menghaluskan tepi huruf Exo 2.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
         /**
@@ -137,10 +137,10 @@ public sealed class PauseMenuScreen
         // Debu emas tipis di atas dunia yang digelapkan.
         UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
 
-        // Judul emas terang di atas daftar tombol.
+        // Judul putih di atas daftar tombol.
         if ( titleFont is not null )
         {
-            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, centerX, _titleTop, UITheme.GoldLight);
+            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, centerX, _titleTop, UITheme.TextActive);
         }
 
         // Menggambar daftar tombol yang posisinya sudah diatur oleh ComputeLayout.

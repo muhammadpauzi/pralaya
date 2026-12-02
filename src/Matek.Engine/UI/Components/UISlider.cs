@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI.Components;
 
 /**
- * Penggeser nilai (slider) horizontal: jalur tipis, isian emas dari kiri sampai posisi nilai, dan bulatan pegangan.
+ * Penggeser nilai (slider) horizontal: jalur tipis, isian putih dari kiri sampai posisi nilai, dan bulatan pegangan.
  * Saat baris disorot (emphasis), pegangan mendapat pendar. Fungsi static AmountAt dipakai input mouse
  * dengan rumus yang sama seperti saat menggambar, jadi posisi klik selalu cocok dengan gambarnya.
  */
@@ -38,9 +38,9 @@ public sealed class UISlider
         var trackY = bounds.Center.Y - ( TrackHeightPx / 2 );
         var knobCenterX = left + ( int )MathF.Round(usableWidth * amount);
 
-        // Jalur penuh redup, lalu isian emas dari kiri sampai pegangan.
-        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, usableWidth, TrackHeightPx), UITheme.GoldMuted * 0.25f);
-        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, knobCenterX - left, TrackHeightPx), Color.Lerp(UITheme.GoldDark, UITheme.GoldLight, emphasis));
+        // Jalur penuh redup, lalu isian putih dari kiri sampai pegangan.
+        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, usableWidth, TrackHeightPx), UITheme.LineSubtle);
+        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, knobCenterX - left, TrackHeightPx), Color.Lerp(UITheme.TextMuted, UITheme.TextActive, emphasis));
 
         // Pendar di belakang pegangan saat baris disorot.
         if ( emphasis > 0.01f )
@@ -48,14 +48,14 @@ public sealed class UISlider
             spriteBatch.Draw(
                 _knobTexture,
                 new Rectangle(knobCenterX - ( GlowSize / 2 ), bounds.Center.Y - ( GlowSize / 2 ), GlowSize, GlowSize),
-                UITheme.GoldLight * ( 0.18f * emphasis )
+                Color.White * ( 0.12f * emphasis )
             );
         }
 
         spriteBatch.Draw(
             _knobTexture,
             new Rectangle(knobCenterX - ( KnobSize / 2 ), bounds.Center.Y - ( KnobSize / 2 ), KnobSize, KnobSize),
-            Color.Lerp(UITheme.GoldMuted, UITheme.GoldLight, emphasis)
+            Color.Lerp(UITheme.TextMuted, UITheme.TextActive, emphasis)
         );
     }
 

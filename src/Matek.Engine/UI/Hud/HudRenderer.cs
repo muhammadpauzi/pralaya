@@ -9,7 +9,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI.Hud;
 
 /**
- * Tampilan info pemain (HUD) saat bermain dengan gaya emas yang sama dengan Main Menu dan Pause:
+ * Tampilan info pemain (HUD) saat bermain dengan gaya "simple" yang sama dengan Main Menu dan Pause:
  * panel gelap di pojok kiri atas berisi bar nyawa (HP), serta bar petunjuk tombol di bawah layar.
  * Dirancang agar tidak memesan memori baru tiap frame sehingga game tetap mulus.
  * HUD digambar setelah dunia 3D selesai dirender agar selalu muncul di lapisan paling depan.
@@ -56,7 +56,7 @@ public sealed class HudRenderer
             return;
         }
 
-        // LinearClamp menghaluskan tepi huruf Roboto Condensed.
+        // LinearClamp menghaluskan tepi huruf Exo 2.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
         // Angka nyawa 0..100: rasio 0..1 dikali 100 lalu dibulatkan; Append(int) tidak membuat string baru.
@@ -77,28 +77,28 @@ public sealed class HudRenderer
             ( int )MathF.Ceiling(labelWidth + RowGapPx + HealthBarWidthPx + RowGapPx + valueWidth) + ( PanelPaddingPx * 2 ),
             lineHeight + ( PanelPaddingPx * 2 )
         );
-        // Isi panel gelap transparan 85% agar latar dunia masih samar terlihat, dan garis emas 2 pixel di sisi kiri.
-        spriteBatch.Draw(pixelTexture, panelRectangle, UITheme.PanelFill * 0.85f);
-        spriteBatch.Draw(pixelTexture, new Rectangle(panelRectangle.X, panelRectangle.Y, 2, panelRectangle.Height), UITheme.GoldDark);
+        // Isi panel hitam transparan 60% agar latar dunia masih samar terlihat, dan garis putih redup 2 pixel di sisi kiri.
+        spriteBatch.Draw(pixelTexture, panelRectangle, Color.Black * 0.6f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(panelRectangle.X, panelRectangle.Y, 2, panelRectangle.Height), UITheme.TextMuted);
 
         // Kursor X bergeser dari kiri ke kanan: label -> bar -> angka.
         float cursorX = panelRectangle.X + PanelPaddingPx;
         float textTop = panelRectangle.Y + PanelPaddingPx;
-        spriteBatch.DrawString(hudFont, HealthLabel, new Vector2(cursorX, textTop), UITheme.GoldMuted);
+        spriteBatch.DrawString(hudFont, HealthLabel, new Vector2(cursorX, textTop), UITheme.TextMuted);
         cursorX += labelWidth + RowGapPx;
 
-        // Bar nyawa: lintasan gelap penuh, lalu isian emas selebar rasio nyawa. Dipusatkan vertikal terhadap baris teks.
+        // Bar nyawa: lintasan putih tipis penuh, lalu isian putih selebar rasio nyawa. Dipusatkan vertikal terhadap baris teks.
         var barX = ( int )MathF.Round(cursorX);
         var barY = ( int )MathF.Round(textTop + ( ( lineHeight - HealthBarHeightPx ) * 0.5f ));
-        spriteBatch.Draw(pixelTexture, new Rectangle(barX, barY, HealthBarWidthPx, HealthBarHeightPx), Color.Black * 0.6f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(barX, barY, HealthBarWidthPx, HealthBarHeightPx), UITheme.LineSubtle);
         spriteBatch.Draw(
             pixelTexture,
             new Rectangle(barX, barY, ( int )MathF.Round(HealthBarWidthPx * healthRatio), HealthBarHeightPx),
-            UITheme.GoldLight
+            UITheme.TextActive
         );
         cursorX += HealthBarWidthPx + RowGapPx;
 
-        spriteBatch.DrawString(hudFont, _hudBuffer, new Vector2(cursorX, textTop), UITheme.GoldLight);
+        spriteBatch.DrawString(hudFont, _hudBuffer, new Vector2(cursorX, textTop), UITheme.TextActive);
 
         /**
          * Pita gelap transparan selebar layar di belakang bar petunjuk tombol: tanpa ini, teks abu-abu

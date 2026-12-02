@@ -17,8 +17,6 @@ public sealed class MenuButtonList
     // Jarak vertikal antar tombol (pixel).
     private const int ButtonGapPx = 10;
 
-    // Satu komponen tombol dipakai untuk menggambar semua tombol karena ukuran dan tampilannya sama.
-    private readonly UIButton _button = new();
     /**
      * Daftar kotak tiap tombol, dibuat sekali di konstruktor lalu diperbarui posisinya di Layout().
      * Kotak yang sama dipakai untuk menggambar tombol dan untuk mendeteksi mouse, jadi keduanya selalu sejajar.
@@ -57,13 +55,12 @@ public sealed class MenuButtonList
         {
             // RectI (milik Core) diubah ke Rectangle (milik MonoGame) tepat sebelum digambar.
             var buttonRect = _buttonRects[itemIndex];
-            _button.Draw(
+            UIButton.Draw(
                 spriteBatch,
                 font,
                 labels[itemIndex],
                 new Rectangle(buttonRect.X, buttonRect.Y, buttonRect.Width, buttonRect.Height),
-                _hover[itemIndex],
-                totalSeconds
+                _hover[itemIndex]
             );
         }
     }

@@ -4,8 +4,8 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI.Theme;
 
 /**
- * Gaya tampilan bersama untuk semua layar (Main Menu, Pause, HUD): palet emas di atas latar gelap
- * dan fungsi bantu teks rata tengah. Satu sumber gaya membuat seluruh layar terlihat seragam.
+ * Gaya tampilan bersama untuk semua layar (Main Menu, Pause, Settings, HUD): teks putih di atas latar gelap
+ * (emas hanya untuk debu latar dan kubus pemain) dan fungsi bantu teks rata tengah. Satu sumber gaya membuat seluruh layar terlihat seragam.
  * Dibuat static karena hanya berisi daftar warna dan fungsi bantu tanpa data per objek.
  */
 public static class UITheme
@@ -14,18 +14,19 @@ public static class UITheme
      * Palet warna (merah, hijau, biru 0..255). Memakai static readonly (bukan const) karena Color adalah struct,
      * sedangkan C# hanya mengizinkan const untuk tipe dasar seperti int, float, atau string.
      */
-    // GoldLight: emas terang, warna bagian atas tombol dan teks penting (judul, angka).
+    // GoldLight: emas terang untuk debu latar (UIParticleField) dan kubus pemain.
     public static readonly Color GoldLight = new(236, 208, 150);
-    // GoldDark: emas gelap kecokelatan, warna bagian bawah tombol (ujung gradasi).
-    public static readonly Color GoldDark = new(176, 132, 68);
-    // GoldMuted: emas redup untuk teks pendukung seperti subjudul dan tombol yang belum dipilih.
-    public static readonly Color GoldMuted = new(190, 165, 120);
-    // PanelFill: cokelat hampir hitam untuk isi panel dan tombol yang tidak dipilih.
-    public static readonly Color PanelFill = new(24, 20, 14);
-    // TextOnGold: hampir hitam untuk teks di atas permukaan emas agar kontrasnya tinggi.
-    public static readonly Color TextOnGold = new(26, 20, 12);
-    // HintText: abu-abu netral untuk nama aksi di bar petunjuk tombol agar tidak mencuri perhatian.
-    public static readonly Color HintText = new(170, 170, 170);
+    // HintText: putih redup untuk nama aksi di bar petunjuk tombol agar tidak mencuri perhatian.
+    public static readonly Color HintText = Color.White * 0.55f;
+
+    /**
+     * Warna teks gaya "simple": putih penuh untuk yang aktif/di-hover, putih transparan untuk yang tidak aktif.
+     * Color.White * 0.4f mengalikan semua komponen termasuk alpha (premultiplied alpha), cara MonoGame membuat warna transparan.
+     */
+    public static readonly Color TextActive = Color.White;
+    public static readonly Color TextMuted = Color.White * 0.4f;
+    // LineSubtle: garis pemisah dan bingkai tipis yang hampir tak terlihat.
+    public static readonly Color LineSubtle = Color.White * 0.12f;
 
     /**
      * Menggambar teks rata tengah horizontal terhadap garis centerX, dengan sisi atas di posisi top.

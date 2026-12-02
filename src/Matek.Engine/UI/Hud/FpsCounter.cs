@@ -51,7 +51,7 @@ public sealed class FpsCounter
 
         var position = new Vector2(MathF.Round(viewport.Width - MarginPx - font.MeasureString(_buffer).X), MarginPx);
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
-        spriteBatch.DrawString(font, _buffer, position, UITheme.GoldMuted);
+        spriteBatch.DrawString(font, _buffer, position, UITheme.TextMuted);
         spriteBatch.End();
     }
 }

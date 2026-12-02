@@ -133,9 +133,9 @@ public sealed class UIScrollView
 
         // Scrollbar: jalur tipis di sisi kanan, dan pegangan yang tingginya sebanding dengan porsi isi yang terlihat.
         var trackX = Bounds.Right + 10;
-        spriteBatch.Draw(pixelTexture, new Rectangle(trackX, Bounds.Y, 3, Bounds.Height), UITheme.GoldMuted * 0.2f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(trackX, Bounds.Y, 3, Bounds.Height), UITheme.LineSubtle);
         var thumbHeight = Math.Max(24, ( int )( Bounds.Height * ( Bounds.Height / ContentHeight ) ));
         var thumbY = Bounds.Y + ( int )( ( Bounds.Height - thumbHeight ) * ( _offset / maxOffset ) );
-        spriteBatch.Draw(pixelTexture, new Rectangle(trackX, thumbY, 3, thumbHeight), UITheme.GoldLight * 0.8f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(trackX, thumbY, 3, thumbHeight), UITheme.TextMuted);
     }
 }

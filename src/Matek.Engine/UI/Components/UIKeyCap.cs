@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI.Components;
 
 /**
- * Komponen "tutup tombol" (key-cap): kotak emas kecil berisi nama tombol, misalnya [W] atau [ENTER].
+ * Komponen "tutup tombol" (key-cap): kotak kecil bergaris tipis berisi nama tombol, misalnya [W] atau [ENTER].
  * Dipakai oleh bar petunjuk tombol di bawah layar dan baris KEY BINDINGS di Settings.
  * Digambar dengan meregangkan tekstur putih 1x1 pixel, tanpa file gambar.
  */
@@ -15,9 +15,10 @@ public static class UIKeyCap
     public const int PaddingX = 4;
     public const int PaddingY = 2;
 
-    // Warna kotak mengikuti tema: latar emas terang dan huruf hampir hitam supaya kontrasnya tinggi.
-    private static readonly Color Background = UITheme.GoldLight;
-    private static readonly Color Text = UITheme.TextOnGold;
+    // Gaya "simple": isi putih sangat tipis, bingkai putih transparan 1 pixel, dan huruf putih.
+    private static readonly Color Background = Color.White * 0.06f;
+    private static readonly Color Border = Color.White * 0.3f;
+    private static readonly Color Text = UITheme.TextActive;
 
     // Tinggi kotak (pixel) = tinggi baris font + ruang atas dan bawah.
     public static int Height(SpriteFont font) => font.LineSpacing + ( PaddingY * 2 );
@@ -41,6 +42,12 @@ public static class UIKeyCap
         var keyX = ( int )MathF.Round(position.X);
         var keyY = ( int )MathF.Round(position.Y);
         spriteBatch.Draw(pixelTexture, new Rectangle(keyX, keyY, keyWidth, keyHeight), Background * opacity);
+        // Bingkai 1 pixel: empat garis (atas, bawah, kiri, kanan) dari tekstur 1x1 yang diregangkan.
+        var borderColor = Border * opacity;
+        spriteBatch.Draw(pixelTexture, new Rectangle(keyX, keyY, keyWidth, 1), borderColor);
+        spriteBatch.Draw(pixelTexture, new Rectangle(keyX, keyY + keyHeight - 1, keyWidth, 1), borderColor);
+        spriteBatch.Draw(pixelTexture, new Rectangle(keyX, keyY + 1, 1, keyHeight - 2), borderColor);
+        spriteBatch.Draw(pixelTexture, new Rectangle(keyX + keyWidth - 1, keyY + 1, 1, keyHeight - 2), borderColor);
 
         // Huruf rata tengah horizontal: kiri kotak + (lebar kotak - lebar teks) / 2. Vertikal cukup ditambah PaddingY.
         var textPosition = new Vector2(

@@ -11,7 +11,7 @@ namespace Matek.Engine.UI.Screens;
 
 /**
  * Layar Main Menu di atas latar hitam pekat. Seluruh elemen disusun rata tengah:
- * judul "MATEK" (font Roboto Condensed besar), subjudul, daftar tombol emas (MenuButtonList), serta bar petunjuk tombol.
+ * judul "MATEK" (font Exo 2 besar), subjudul, daftar tombol teks (MenuButtonList), serta bar petunjuk tombol.
  * Mendukung kontrol Mouse, Keyboard (WASD/Panah + Enter), dan GamePad.
  * Aturan pilihan menu disimpan di MainMenuState (Matek.Core); kelas ini khusus mengurus input dan tampilan.
  */
@@ -120,25 +120,24 @@ public sealed class MainMenuScreen
 
         /**
          * Mulai batch gambar: digambar berurutan sesuai panggilan dan mendukung transparansi.
-         * LinearClamp menghaluskan tepi huruf Roboto Condensed (font proporsional, bukan bitmap kotak-kotak).
+         * LinearClamp menghaluskan tepi huruf Exo 2 (font proporsional, bukan bitmap kotak-kotak).
          */
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
         // Efek latar: debu emas melayang di belakang semua elemen (digambar pertama = lapisan paling belakang).
         UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
 
-        // Judul besar emas; jika font judul gagal dimuat, judul dilewati saja.
+        // Judul besar; jika font judul gagal dimuat, judul dilewati saja.
         if ( titleFont is not null )
         {
-            // Judul berdenyut halus: warna bergeser sedikit ke putih-emas lalu kembali, siklus sekitar 4 detik.
-            var titlePulse = 0.5f + ( 0.5f * MathF.Sin(totalSeconds * 1.6f) );
-            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, Color.Lerp(UITheme.GoldLight, Color.White, 0.35f * titlePulse));
+            // Judul putih polos (gaya "simple").
+            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, UITheme.TextActive);
         }
 
         if ( uiFont is not null )
         {
-            // Subjudul emas redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
-            UITheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UITheme.GoldMuted);
+            // Subjudul putih redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
+            UITheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UITheme.TextMuted);
             _menuList.Draw(spriteBatch, uiFont, MainMenuState.Labels, State.SelectedIndex, totalSeconds);
         }
 

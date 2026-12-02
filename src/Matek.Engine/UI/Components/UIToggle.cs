@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI.Components;
 
 /**
- * Saklar ON/OFF berbentuk pil: bingkai emas, isi gradasi emas yang memudar masuk saat ON,
+ * Saklar ON/OFF berbentuk pil: bingkai putih tipis, isi putih yang memudar masuk saat ON,
  * dan bulatan (knob) yang meluncur dari kiri (OFF) ke kanan (ON).
  * onAmount 0..1 dikirim dari animator sehingga perpindahannya halus, bukan langsung lompat.
  */
@@ -28,11 +28,11 @@ public sealed class UIToggle
         EnsureTextures(spriteBatch.GraphicsDevice);
         var bounds = new Rectangle(position.X, position.Y, Width, Height);
 
-        // Isi emas memudar sesuai onAmount, bingkai selalu ada.
+        // Isi putih memudar sesuai onAmount, bingkai selalu ada.
         spriteBatch.Draw(_fillTexture, bounds, Color.White * onAmount);
         spriteBatch.Draw(_borderTexture, bounds, Color.White);
 
-        // Knob bergeser dari kiri ke kanan; warnanya emas redup saat OFF dan gelap di atas isi emas saat ON.
+        // Knob bergeser dari kiri ke kanan; warnanya putih redup saat OFF dan gelap di atas isi putih saat ON.
         var knobLeft = bounds.X + KnobInsetPx;
         var knobRight = bounds.Right - KnobInsetPx - KnobSize;
         var knobX = ( int )MathF.Round(MathHelper.Lerp(knobLeft, knobRight, onAmount));
@@ -40,7 +40,7 @@ public sealed class UIToggle
         spriteBatch.Draw(
             _knobTexture,
             new Rectangle(knobX, knobY, KnobSize, KnobSize),
-            Color.Lerp(UITheme.GoldMuted, UITheme.TextOnGold, onAmount)
+            Color.Lerp(UITheme.TextMuted, Color.Black, onAmount)
         );
     }
 
@@ -52,8 +52,8 @@ public sealed class UIToggle
         }
 
         const float radius = Height * 0.5f;
-        _fillTexture = UITextures.CreateRoundedGradient(graphicsDevice, Width, Height, radius, UITheme.GoldLight, UITheme.GoldDark);
-        _borderTexture = UITextures.CreateRoundedBorder(graphicsDevice, Width, Height, radius, 1.5f, UITheme.GoldMuted);
+        _fillTexture = UITextures.CreateRoundedGradient(graphicsDevice, Width, Height, radius, Color.White, Color.White);
+        _borderTexture = UITextures.CreateRoundedBorder(graphicsDevice, Width, Height, radius, 1.5f, UITheme.TextMuted);
         // Knob putih polos agar bisa diwarnai bebas lewat parameter warna SpriteBatch.Draw.
         _knobTexture = UITextures.CreateRoundedGradient(graphicsDevice, KnobSize, KnobSize, KnobSize * 0.5f, Color.White, Color.White);
     }
