@@ -1,14 +1,14 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Theme;
 
 /**
  * Gaya tampilan bersama untuk semua layar (Main Menu, Pause, HUD): palet emas di atas latar gelap
  * dan fungsi bantu teks rata tengah. Satu sumber gaya membuat seluruh layar terlihat seragam.
  * Dibuat static karena hanya berisi daftar warna dan fungsi bantu tanpa data per objek.
  */
-public static class UiTheme
+public static class UITheme
 {
     /**
      * Palet warna (merah, hijau, biru 0..255). Memakai static readonly (bukan const) karena Color adalah struct,

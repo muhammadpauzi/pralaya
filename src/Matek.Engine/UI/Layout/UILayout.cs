@@ -1,13 +1,13 @@
 using Matek.Core.UI;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Layout;
 
 /**
  * Fungsi bantu tata letak yang dipakai ulang semua layar, supaya rumus "rata tengah" dan
  * "susun ke bawah" tidak ditulis ulang di tiap layar. Semua hasil dibulatkan ke pixel utuh
  * agar teks dan tepi tombol tetap tajam.
  */
-public static class UiLayout
+public static class UILayout
 {
     /**
      * Posisi Y sisi atas sebuah blok agar berada di tengah wadah (mis. layar) secara vertikal.

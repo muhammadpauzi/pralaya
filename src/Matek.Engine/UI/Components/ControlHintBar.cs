@@ -1,8 +1,9 @@
 using Matek.Core.Input;
+using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Components;
 
 /**
  * Bar petunjuk tombol di bagian bawah layar, contohnya: [W][S][UP][DOWN] NAVIGATE   [ENTER] SELECT.
@@ -24,8 +25,8 @@ public static class ControlHintBar
     private const int HintGapPx = 22;
 
     // Warna kotak tombol mengikuti tema: latar emas terang dan huruf hampir hitam supaya kontrasnya tinggi.
-    private static readonly Color KeyBackground = UiTheme.GoldLight;
-    private static readonly Color KeyText = UiTheme.TextOnGold;
+    private static readonly Color KeyBackground = UITheme.GoldLight;
+    private static readonly Color KeyText = UITheme.TextOnGold;
 
     // Menghitung tinggi bar dalam pixel (tinggi baris font + jarak atas dan bawah) untuk menempatkannya di bawah layar.
     public static int Height(SpriteFont font) => font.LineSpacing + (KeyPaddingY * 2);
@@ -84,7 +85,7 @@ public static class ControlHintBar
             MathF.Round((viewport.Width - Measure(font, hints)) * 0.5f),
             viewport.Height - bottomMarginPx - Height(font)
         );
-        Draw(spriteBatch, pixelTexture, font, hints, position, UiTheme.HintText);
+        Draw(spriteBatch, pixelTexture, font, hints, position, UITheme.HintText);
     }
 
     // Menggambar seluruh bar dari kiri ke kanan mulai dari position, memakai "kursor" X yang terus bergeser maju.

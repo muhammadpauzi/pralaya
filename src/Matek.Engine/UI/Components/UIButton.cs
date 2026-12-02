@@ -1,7 +1,8 @@
+using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Components;
 
 /**
  * Komponen tombol yang bisa dipakai di layar mana pun: permukaan emas bersudut bulat dengan gradasi
@@ -10,7 +11,7 @@ namespace Matek.Engine.UI;
  * (tanpa isi) dengan teks emas redup.
  * Komponen ini hanya menggambar; posisi (bounds) dan status terpilih ditentukan oleh pemanggil.
  */
-public sealed class UiButton
+public sealed class UIButton
 {
     // Ukuran bawaan tombol menu (pixel), dipakai MenuButtonList agar semua tombol seragam.
     public const int DefaultWidth = 300;
@@ -44,13 +45,13 @@ public sealed class UiButton
          * Teks dipusatkan horizontal dan vertikal: sisi atas tombol + (tinggi tombol - tinggi baris font) / 2.
          * Warna teks: gelap di atas emas (terpilih), atau emas redup di atas latar gelap.
          */
-        UiTheme.DrawCenteredText(
+        UITheme.DrawCenteredText(
             spriteBatch,
             font,
             label,
             bounds.X + (bounds.Width * 0.5f),
             bounds.Y + ((bounds.Height - font.LineSpacing) * 0.5f),
-            isSelected ? UiTheme.TextOnGold : UiTheme.GoldMuted
+            isSelected ? UITheme.TextOnGold : UITheme.GoldMuted
         );
     }
 
@@ -65,14 +66,14 @@ public sealed class UiButton
         // Lepas tekstur lama dari memori GPU sebelum diganti; pembersih memori .NET tidak mengurus memori GPU.
         _surfaceTexture?.Dispose();
         _borderTexture?.Dispose();
-        _surfaceTexture = UiTextures.CreateRoundedGradient(
+        _surfaceTexture = UITextures.CreateRoundedGradient(
             graphicsDevice,
             width,
             height,
             CornerRadiusPx,
-            UiTheme.GoldLight,
-            UiTheme.GoldDark
+            UITheme.GoldLight,
+            UITheme.GoldDark
         );
-        _borderTexture = UiTextures.CreateRoundedBorder(graphicsDevice, width, height, CornerRadiusPx, BorderThicknessPx, UiTheme.GoldMuted);
+        _borderTexture = UITextures.CreateRoundedBorder(graphicsDevice, width, height, CornerRadiusPx, BorderThicknessPx, UITheme.GoldMuted);
     }
 }

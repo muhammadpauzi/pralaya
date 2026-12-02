@@ -3,7 +3,7 @@ using Matek.Engine.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Screens;
 
 /**
  * Layar pembuka logo sederhana: latar hitam pekat dengan teks logo putih tepat di tengah layar.

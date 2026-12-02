@@ -1,13 +1,14 @@
 using Matek.Core.UI;
 using Matek.Engine.Input;
+using Matek.Engine.UI.Layout;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Components;
 
 /**
  * Komponen daftar tombol vertikal rata tengah yang dipakai di Main Menu dan Pause Menu.
- * Tiap tombol digambar oleh komponen UiButton; posisinya disusun oleh UiLayout.ArrangeColumn.
+ * Tiap tombol digambar oleh komponen UIButton; posisinya disusun oleh UILayout.ArrangeColumn.
  * Urutan pemakaian tiap frame: Layout (hitung posisi) -> FindPointerSelection (cek posisi mouse) -> Draw (gambar).
  * Komponen ini tidak menyimpan pilihan aktif sendiri; indeks tombol yang dipilih dikirim dari Matek.Core.
  */
@@ -17,7 +18,7 @@ public sealed class MenuButtonList
     private const int ButtonGapPx = 10;
 
     // Satu komponen tombol dipakai untuk menggambar semua tombol karena ukuran dan tampilannya sama.
-    private readonly UiButton _button = new();
+    private readonly UIButton _button = new();
     /**
      * Daftar kotak tiap tombol, dibuat sekali di konstruktor lalu diperbarui posisinya di Layout().
      * Kotak yang sama dipakai untuk menggambar tombol dan untuk mendeteksi mouse, jadi keduanya selalu sejajar.
@@ -31,14 +32,14 @@ public sealed class MenuButtonList
     }
 
     // Tinggi total seluruh daftar tombol (pixel) untuk memusatkan menu secara vertikal.
-    public float Height => UiLayout.ColumnHeight(_buttonRects.Length, UiButton.DefaultHeight, ButtonGapPx);
+    public float Height => UILayout.ColumnHeight(_buttonRects.Length, UIButton.DefaultHeight, ButtonGapPx);
 
     /**
      * Menyusun posisi tiap tombol: rata tengah terhadap centerX, dimulai dari posisi top ke bawah.
      * Dipanggil tiap frame agar posisi tetap pas meskipun ukuran jendela game diubah.
      */
     public void Layout(float centerX, float top) =>
-        UiLayout.ArrangeColumn(_buttonRects, centerX, top, UiButton.DefaultWidth, UiButton.DefaultHeight, ButtonGapPx);
+        UILayout.ArrangeColumn(_buttonRects, centerX, top, UIButton.DefaultWidth, UIButton.DefaultHeight, ButtonGapPx);
 
     /**
      * Mengecek apakah kursor mouse sedang menunjuk atau mengklik salah satu tombol, atau mengembalikan -1 jika tidak.

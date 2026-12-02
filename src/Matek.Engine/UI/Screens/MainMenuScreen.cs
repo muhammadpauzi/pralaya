@@ -1,10 +1,13 @@
 using Matek.Core.Input;
 using Matek.Core.UI;
 using Matek.Engine.Input;
+using Matek.Engine.UI.Components;
+using Matek.Engine.UI.Layout;
+using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Screens;
 
 /**
  * Layar Main Menu di atas latar hitam pekat. Seluruh elemen disusun rata tengah:
@@ -123,13 +126,13 @@ public sealed class MainMenuScreen
         // Judul besar emas; jika font judul gagal dimuat, judul dilewati saja.
         if (titleFont is not null)
         {
-            UiTheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, UiTheme.GoldLight);
+            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, UITheme.GoldLight);
         }
 
         if (uiFont is not null)
         {
             // Subjudul emas redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
-            UiTheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UiTheme.GoldMuted);
+            UITheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UITheme.GoldMuted);
             _menuList.Draw(spriteBatch, uiFont, MainMenuState.Labels, State.SelectedIndex);
         }
 
@@ -159,7 +162,7 @@ public sealed class MainMenuScreen
         // Garis tengah horizontal adalah setengah lebar layar.
         _centerX = viewport.Width * 0.5f;
         // Posisi atas judul dipusatkan secara vertikal (dengan jarak minimal dari tepi atas jika jendela pendek).
-        _titleTop = UiLayout.CenteredTop(viewport.Height, blockHeight);
+        _titleTop = UILayout.CenteredTop(viewport.Height, blockHeight);
         _subtitleTop = _titleTop + _titleLineHeight + TitleGapPx;
         _menuList.Layout(_centerX, _subtitleTop + _subtitleLineHeight + SubtitleGapPx);
     }

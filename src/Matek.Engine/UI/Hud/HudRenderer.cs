@@ -1,10 +1,12 @@
 using System.Text;
 using Matek.Core.Input;
 using Matek.Core.Simulation;
+using Matek.Engine.UI.Components;
+using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Hud;
 
 /**
  * Tampilan info pemain (HUD) saat bermain dengan gaya emas yang sama dengan Main Menu dan Pause:
@@ -76,13 +78,13 @@ public sealed class HudRenderer
             lineHeight + ( PanelPaddingPx * 2 )
         );
         // Isi panel gelap transparan 85% agar latar dunia masih samar terlihat, dan garis emas 2 pixel di sisi kiri.
-        spriteBatch.Draw(pixelTexture, panelRectangle, UiTheme.PanelFill * 0.85f);
-        spriteBatch.Draw(pixelTexture, new Rectangle(panelRectangle.X, panelRectangle.Y, 2, panelRectangle.Height), UiTheme.GoldDark);
+        spriteBatch.Draw(pixelTexture, panelRectangle, UITheme.PanelFill * 0.85f);
+        spriteBatch.Draw(pixelTexture, new Rectangle(panelRectangle.X, panelRectangle.Y, 2, panelRectangle.Height), UITheme.GoldDark);
 
         // Kursor X bergeser dari kiri ke kanan: label -> bar -> angka.
         float cursorX = panelRectangle.X + PanelPaddingPx;
         float textTop = panelRectangle.Y + PanelPaddingPx;
-        spriteBatch.DrawString(hudFont, HealthLabel, new Vector2(cursorX, textTop), UiTheme.GoldMuted);
+        spriteBatch.DrawString(hudFont, HealthLabel, new Vector2(cursorX, textTop), UITheme.GoldMuted);
         cursorX += labelWidth + RowGapPx;
 
         // Bar nyawa: lintasan gelap penuh, lalu isian emas selebar rasio nyawa. Dipusatkan vertikal terhadap baris teks.
@@ -92,11 +94,11 @@ public sealed class HudRenderer
         spriteBatch.Draw(
             pixelTexture,
             new Rectangle(barX, barY, ( int )MathF.Round(HealthBarWidthPx * healthRatio), HealthBarHeightPx),
-            UiTheme.GoldLight
+            UITheme.GoldLight
         );
         cursorX += HealthBarWidthPx + RowGapPx;
 
-        spriteBatch.DrawString(hudFont, _hudBuffer, new Vector2(cursorX, textTop), UiTheme.GoldLight);
+        spriteBatch.DrawString(hudFont, _hudBuffer, new Vector2(cursorX, textTop), UITheme.GoldLight);
 
         /**
          * Pita gelap transparan selebar layar di belakang bar petunjuk tombol: tanpa ini, teks abu-abu

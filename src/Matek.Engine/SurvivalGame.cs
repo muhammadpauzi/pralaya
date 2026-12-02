@@ -5,7 +5,9 @@ using Matek.Core.World;
 using Matek.Engine.Camera;
 using Matek.Engine.Input;
 using Matek.Engine.Rendering;
-using Matek.Engine.UI;
+using Matek.Engine.UI.Hud;
+using Matek.Engine.UI.Screens;
+using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -158,7 +160,7 @@ public sealed class SurvivalGame : Game
         };
 
         // Kubus karakter berwarna emas (warna tema UI) agar kontras di atas tanah abu-abu
-        _playerCubeMesh = new CubeMesh(GraphicsDevice, UiTheme.GoldLight);
+        _playerCubeMesh = new CubeMesh(GraphicsDevice, UITheme.GoldLight);
 
         // Kirim data semua petak tanah dari CPU ke memori kartu grafis satu kali saja (5x5 = 25 mesh).
         foreach ( TerrainChunkData chunk in _simulationWorld.Chunks )
@@ -167,8 +169,8 @@ public sealed class SurvivalGame : Game
         }
 
         // Muat font dari folder Content (tanpa ekstensi .xnb). Jika gagal, nilainya jadi null agar game tidak langsung mati.
-        _uiFont = TryLoadContent<SpriteFont>("Fonts/UiFont");
-        _uiSmallFont = TryLoadContent<SpriteFont>("Fonts/UiSmallFont");
+        _uiFont = TryLoadContent<SpriteFont>("Fonts/UIFont");
+        _uiSmallFont = TryLoadContent<SpriteFont>("Fonts/UISmallFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
     }
 

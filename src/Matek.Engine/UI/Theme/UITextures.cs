@@ -1,14 +1,14 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Theme;
 
 /**
  * Pembuat tekstur UI langsung dari kode (tanpa file PNG), sesuai aturan proyek "zero external PNG".
  * Tekstur dibuat SEKALI lalu dipakai ulang tiap frame; jangan memanggil fungsi ini di dalam Draw setiap frame
  * karena membuat Texture2D baru itu mahal (memesan memori GPU dan menyalin data pixel).
  */
-public static class UiTextures
+public static class UITextures
 {
     /**
      * Membuat persegi panjang bersudut bulat dengan gradasi warna vertikal (topColor di atas -> bottomColor di bawah).

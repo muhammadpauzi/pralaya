@@ -1,10 +1,13 @@
 using Matek.Core.Input;
 using Matek.Core.UI;
 using Matek.Engine.Input;
+using Matek.Engine.UI.Components;
+using Matek.Engine.UI.Layout;
+using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI;
+namespace Matek.Engine.UI.Screens;
 
 /**
  * Menu jeda yang seragam dengan Main Menu: dunia 3D di belakangnya digelapkan,
@@ -133,7 +136,7 @@ public sealed class PauseMenuScreen
         // Judul emas terang di atas daftar tombol.
         if ( titleFont is not null )
         {
-            UiTheme.DrawCenteredText(spriteBatch, titleFont, TitleText, centerX, _titleTop, UiTheme.GoldLight);
+            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, centerX, _titleTop, UITheme.GoldLight);
         }
 
         // Menggambar daftar tombol yang posisinya sudah diatur oleh ComputeLayout.
@@ -179,7 +182,7 @@ public sealed class PauseMenuScreen
         float blockHeight = _titleLineHeight + TitleGapPx + _menuList.Height;
 
         // Dipusatkan vertikal dengan jarak minimal dari tepi atas agar tidak terpotong jika jendela pendek.
-        _titleTop = UiLayout.CenteredTop(viewport.Height, blockHeight);
+        _titleTop = UILayout.CenteredTop(viewport.Height, blockHeight);
         // Daftar tombol dimulai tepat di bawah judul dan rata tengah secara horizontal.
         _menuList.Layout(viewport.Width * 0.5f, _titleTop + _titleLineHeight + TitleGapPx);
     }
