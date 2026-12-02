@@ -2,7 +2,7 @@
 namespace Matek.Core.Input;
 
 /**
- * Satu pasang petunjuk kontrol: deretan label tombol (misalnya W, S, ↑, ↓) diikuti nama aksinya
+ * Satu pasang petunjuk kontrol: deretan label tombol (misalnya W, S, UP, DOWN) diikuti nama aksinya
  * (misalnya "NAVIGATE" atau "SELECT"). Disimpan sebagai tipe data ringan yang isinya tidak bisa
  * diubah lagi setelah dibuat, lalu digambar oleh ControlHintBar di bagian Engine.
  */
@@ -12,7 +12,7 @@ public readonly record struct ControlHint(string[] Keys, string Action);
  * Daftar petunjuk kontrol untuk setiap jenis perangkat (keyboard, Xbox, PlayStation).
  * Semua daftar dibuat sekali saja saat game mulai agar saat layar digambar berulang kali tiap frame,
  * game tidak perlu memesan memori baru (sehingga tidak patah-patah).
- * Simbol panah dan tombol PlayStation (↑↓ dan □△○✕) sudah tersedia di font terminal kecil.
+ * Font Barlow tidak punya simbol panah (↑↓) dan simbol PlayStation (✕), jadi tombolnya ditulis sebagai kata (UP, DOWN, CROSS).
  * Catatan: array yang dikembalikan hanya untuk dibaca dan jangan diubah isinya.
  */
 public static class ControlHints
@@ -23,22 +23,22 @@ public static class ControlHints
      */
     private static readonly ControlHint[] KeyboardMainMenu =
     [
-        new(["W", "S", "↑", "↓"], "NAVIGATE"),
+        new(["W", "S", "UP", "DOWN"], "NAVIGATE"),
         new(["ENTER"], "SELECT")
     ];
 
     // Xbox: stik kiri (LS) atau D-pad untuk navigasi, tombol A untuk memilih.
     private static readonly ControlHint[] XboxMainMenu =
     [
-        new(["LS", "↑", "↓"], "NAVIGATE"),
+        new(["LS", "D-PAD"], "NAVIGATE"),
         new(["A"], "SELECT")
     ];
 
-    // PlayStation: sama seperti Xbox, tetapi tombol pilihnya adalah ✕.
+    // PlayStation: sama seperti Xbox, tetapi tombol pilihnya adalah CROSS (tombol silang).
     private static readonly ControlHint[] PlayStationMainMenu =
     [
-        new(["LS", "↑", "↓"], "NAVIGATE"),
-        new(["✕"], "SELECT")
+        new(["LS", "D-PAD"], "NAVIGATE"),
+        new(["CROSS"], "SELECT")
     ];
 
     // Mengambil daftar petunjuk tombol Main Menu sesuai perangkat yang terakhir dipakai pemain.
@@ -57,7 +57,7 @@ public static class ControlHints
      */
     private static readonly ControlHint[] KeyboardPauseMenu =
     [
-        new(["W", "S", "↑", "↓"], "NAVIGATE"),
+        new(["W", "S", "UP", "DOWN"], "NAVIGATE"),
         new(["ENTER"], "SELECT"),
         new(["ESC"], "RESUME")
     ];
@@ -65,7 +65,7 @@ public static class ControlHints
     // Xbox: tombol START menutup menu jeda (tombol yang sama untuk membukanya).
     private static readonly ControlHint[] XboxPauseMenu =
     [
-        new(["LS", "↑", "↓"], "NAVIGATE"),
+        new(["LS", "D-PAD"], "NAVIGATE"),
         new(["A"], "SELECT"),
         new(["START"], "RESUME")
     ];
@@ -73,8 +73,8 @@ public static class ControlHints
     // PlayStation: tombol OPTIONS fungsinya sama dengan START di Xbox.
     private static readonly ControlHint[] PlayStationPauseMenu =
     [
-        new(["LS", "↑", "↓"], "NAVIGATE"),
-        new(["✕"], "SELECT"),
+        new(["LS", "D-PAD"], "NAVIGATE"),
+        new(["CROSS"], "SELECT"),
         new(["OPTIONS"], "RESUME")
     ];
 

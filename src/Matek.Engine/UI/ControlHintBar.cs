@@ -5,8 +5,8 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI;
 
 /**
- * Bar petunjuk tombol di bagian bawah layar, contohnya: [W][S][↑][↓] NAVIGATE   [ENTER] SELECT.
- * Setiap tombol digambar sebagai kotak terang dengan huruf gelap, lalu diikuti nama aksinya.
+ * Bar petunjuk tombol di bagian bawah layar, contohnya: [W][S][UP][DOWN] NAVIGATE   [ENTER] SELECT.
+ * Setiap tombol digambar sebagai kotak emas dengan huruf gelap, lalu diikuti nama aksinya.
  * Komponen ini bisa dipakai ulang oleh layar mana pun menggunakan data dari ControlHints.
  * Semua kotaknya digambar dengan meregangkan satu tekstur putih 1x1 pixel, tanpa file gambar PNG.
  */
@@ -18,14 +18,14 @@ public static class ControlHintBar
     private const int KeyPaddingY = 2;
     // Jarak antar kotak tombol dalam satu aksi, misalnya antara [W] dan [S] (pixel).
     private const int KeyGapPx = 3;
-    // Jarak dari kotak tombol terakhir ke nama aksinya, misalnya dari [↓] ke "NAVIGATE" (pixel).
+    // Jarak dari kotak tombol terakhir ke nama aksinya, misalnya dari [DOWN] ke "NAVIGATE" (pixel).
     private const int ActionGapPx = 7;
     // Jarak antar kelompok petunjuk, misalnya dari "NAVIGATE" ke [ENTER] (pixel). Dibuat paling lebar agar jelas terpisah.
     private const int HintGapPx = 22;
 
-    // Warna kotak tombol: latar hampir putih dan huruf hampir hitam supaya kontrasnya tinggi seperti tombol keyboard.
-    private static readonly Color KeyBackground = new(232, 232, 232);
-    private static readonly Color KeyText = new(12, 12, 12);
+    // Warna kotak tombol mengikuti tema: latar emas terang dan huruf hampir hitam supaya kontrasnya tinggi.
+    private static readonly Color KeyBackground = UiTheme.GoldLight;
+    private static readonly Color KeyText = UiTheme.TextOnGold;
 
     // Menghitung tinggi bar dalam pixel (tinggi baris font + jarak atas dan bawah) untuk menempatkannya di bawah layar.
     public static int Height(SpriteFont font) => font.LineSpacing + (KeyPaddingY * 2);
@@ -84,7 +84,7 @@ public static class ControlHintBar
             MathF.Round((viewport.Width - Measure(font, hints)) * 0.5f),
             viewport.Height - bottomMarginPx - Height(font)
         );
-        Draw(spriteBatch, pixelTexture, font, hints, position, TerminalTheme.HintText);
+        Draw(spriteBatch, pixelTexture, font, hints, position, UiTheme.HintText);
     }
 
     // Menggambar seluruh bar dari kiri ke kanan mulai dari position, memakai "kursor" X yang terus bergeser maju.
@@ -153,7 +153,7 @@ public static class ControlHintBar
     }
 
     /**
-     * Kotak tombol dibuat minimal berbentuk persegi agar tombol 1 huruf (W, A, ↑) tidak terlihat gepeng.
+     * Kotak tombol dibuat minimal berbentuk persegi agar tombol 1 huruf (W, A, S) tidak terlihat gepeng.
      * Lebarnya = nilai terbesar antara tinggi kotak atau lebar teks + padding (dibulatkan ke atas agar huruf tidak terpotong).
      */
     private static int KeyCapWidth(SpriteFont font, string key, int keyHeight) =>

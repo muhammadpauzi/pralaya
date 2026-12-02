@@ -16,8 +16,8 @@ Matek.Core  <──  Matek.Engine  <──  Platforms/DesktopVK
 Matek.Core.Tests
 ```
 
-- **`src/Matek.Core`** (Pure `.NET 10` class library): Simulation, `SpatialHashGrid`, 19-bone skeleton math (`Skeleton19`), locomotion speed sync (`LocomotionAnimator`), `TerrainChunkData`, `ModularGrid`, and pure UI state (`SplashScreenState`, `MainMenuState`, `PauseMenuState`, `TerminalLayout`). **Zero** MonoGame/GPU dependencies.
-- **`src/Matek.Engine`** (`mglib` / `MonoGame.Framework.Native`): Shared game loop (`SurvivalGame`), `IsometricCamera`, `InputRouter`, GPU meshes (`TerrainChunkMesh`), `ItemThumbnailRenderer`, and screen renderers (`SplashScreen`, `MainMenuScreen`, `PauseMenuScreen`, `AsciiHudRenderer`).
+- **`src/Matek.Core`** (Pure `.NET 10` class library): Simulation, `SpatialHashGrid`, 19-bone skeleton math (`Skeleton19`), locomotion speed sync (`LocomotionAnimator`), `TerrainChunkData`, `ModularGrid`, and pure UI state (`SplashScreenState`, `MainMenuState`, `PauseMenuState`, `RectI`). **Zero** MonoGame/GPU dependencies.
+- **`src/Matek.Engine`** (`mglib` / `MonoGame.Framework.Native`): Shared game loop (`SurvivalGame`), `IsometricCamera`, `InputRouter`, GPU meshes (`TerrainChunkMesh`), `ItemThumbnailRenderer`, and screen renderers (`SplashScreen`, `MainMenuScreen`, `PauseMenuScreen`, `HudRenderer`).
 - **`Platforms/DesktopVK`** (`mgdesktopvk`): Thin PC launcher (`Program.cs` only). Strict **Vulkan + DirectX (SM 6.0)** target — **OpenGL (`DesktopGL`) is intentionally excluded**.
 - **`Content/`**: MonoGame 3.8.6 C# Content Builder (`Content/Builder/Builder.cs`) compiling `.spritefont` (FreeType) and `.fx` shaders (DXC SM 6.0 -> SPIR-V) natively on Linux/Windows.
 - **`tools/blender/`**: Automated `bpy` / `bmesh` Python scripts generating `.glb` assets (`1 Blender Unit = 1 Meter`, origin `(0, 0, 0)`).
@@ -37,7 +37,7 @@ Matek.Core.Tests
 
 1. **Zero Allocations in Hot Loops (`Update` / `Draw`)**:
    - Never allocate `List<>`, `StringBuilder`, arrays, or concatenated strings inside `Update()` or `Draw()`.
-   - Pre-allocate instance buffers at construction/`LoadContent` and `.Clear()` on reuse (see `SpatialHashGrid`, `AsciiHudRenderer._hudBuffer`, `MainMenuScreen._lineBuffer`).
+   - Pre-allocate instance buffers at construction/`LoadContent` and `.Clear()` on reuse (see `SpatialHashGrid`, `HudRenderer._hudBuffer`).
 2. **Simulation Decoupled from Rendering**:
    - `SimulationWorld.Update(dt, moveInput, isPaused)` must never touch `GraphicsDevice`, `SpriteBatch`, or input polling directly, and must halt cleanly when `isPaused` (`PauseMenuScreen.IsVisible`) is `true`.
 3. **Shader Standard (HLSL SM 6.0 / DXC)**:
@@ -48,8 +48,9 @@ Matek.Core.Tests
    - **Shared 19-Bone Skeleton (`Skeleton19`)** drives Male (~1.75m), Female (~1.66m), and Zombie entities with 1 animation set.
    - **Livery + Bolt-On**: Outfits/injuries swap `256x256`/`512x512` textures (`CharacterAppearance`); rigid gear/weapons attach via matrix multiplication to bone transforms (`Head`, `Chest`, `Socket_Hand_L/R`).
    - **Blender Scripts**: Target Blender 4.x/5.x (`Principled BSDF`, `bmesh` custom data layers instead of cached `BMVert` references).
-5. **UI & Terminal Standard**:
-   - Crisp ASCII Tactical Terminal UI using `TerminalFont` (monospace with Box-Drawing `╔═╗║╚╝` and Block Elements `█░`), `SplashTitleFont` (Barlow Semi Condensed / Exo 2 native rasterized), `AsciiCrt.fx`, and the shared amber theme in `Matek.Engine/UI/TerminalTheme.cs` + `TerminalMenuList` + `ControlHintBar`.
+5. **UI Standard (Gold on Dark)**:
+   - Barlow Semi Condensed only: `UiFont` (SemiBold 22), `UiSmallFont` (SemiBold 14), `SplashTitleFont` (Bold 64). No ASCII art, glitch, or CRT effects. Barlow has no arrow/PlayStation glyphs, so key hints use words (`UP`, `DOWN`, `CROSS`).
+   - Shared palette in `Matek.Engine/UI/UiTheme.cs`; reuse `MenuButtonList` + `ControlHintBar` across screens.
    - Zero external PNGs for frames, buttons, or bars.
    - All interactive screens must support **Mouse**, **Keyboard (`WASD`/Arrows + `Enter`/`Esc`)**, and **GamePad**.
 

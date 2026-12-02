@@ -41,7 +41,7 @@ public sealed class SurvivalGame : Game
     private readonly SplashScreen _splashScreen = new();
     private readonly MainMenuScreen _mainMenuScreen = new();
     private readonly PauseMenuScreen _pauseMenuScreen = new();
-    private readonly AsciiHudRenderer _hudRenderer = new();
+    private readonly HudRenderer _hudRenderer = new();
 
     // Penanda layar mana yang sedang tampil sekarang (Splash -> MainMenu -> Gameplay).
     private GameScreenId _activeScreen;
@@ -66,8 +66,8 @@ public sealed class SurvivalGame : Game
     // Kanvas gambar sementara di memori GPU (tanda "?" berarti boleh kosong/null sebelum dibuat).
     private RenderTarget2D? _uiRenderTarget;
     // Font boleh bernilai null: jika file font gagal dimuat, game tetap berjalan tanpa crash.
-    private SpriteFont? _terminalFont;
-    private SpriteFont? _terminalSmallFont;
+    private SpriteFont? _uiFont;
+    private SpriteFont? _uiSmallFont;
     private SpriteFont? _splashTitleFont;
     // Penghitung frame untuk perbaikan sementara ukuran layar Vulkan di Linux (lihat ApplySwapchainSizeWorkaround).
     private int _swapchainWorkaroundFrame;
@@ -157,8 +157,8 @@ public sealed class SurvivalGame : Game
             LightingEnabled = false,
         };
 
-        // Kubus karakter berwarna amber (warna tema UI) agar kontras di atas tanah abu-abu
-        _playerCubeMesh = new CubeMesh(GraphicsDevice, new Color(255, 176, 64));
+        // Kubus karakter berwarna emas (warna tema UI) agar kontras di atas tanah abu-abu
+        _playerCubeMesh = new CubeMesh(GraphicsDevice, UiTheme.GoldLight);
 
         // Kirim data semua petak tanah dari CPU ke memori kartu grafis satu kali saja (5x5 = 25 mesh).
         foreach ( TerrainChunkData chunk in _simulationWorld.Chunks )
@@ -167,8 +167,8 @@ public sealed class SurvivalGame : Game
         }
 
         // Muat font dari folder Content (tanpa ekstensi .xnb). Jika gagal, nilainya jadi null agar game tidak langsung mati.
-        _terminalFont = TryLoadContent<SpriteFont>("Fonts/TerminalFont");
-        _terminalSmallFont = TryLoadContent<SpriteFont>("Fonts/TerminalSmallFont");
+        _uiFont = TryLoadContent<SpriteFont>("Fonts/UiFont");
+        _uiSmallFont = TryLoadContent<SpriteFont>("Fonts/UiSmallFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
     }
 
@@ -261,14 +261,11 @@ public sealed class SurvivalGame : Game
     {
         if ( _activeScreen == GameScreenId.Splash )
         {
-            // Tanda "??" berarti: pakai font judul jika ada, kalau tidak ada pakai font terminal biasa.
-            _splashScreen.Draw(GraphicsDevice, _spriteBatch, _splashTitleFont ?? _terminalFont, GraphicsDevice.Viewport);
+            // Tanda "??" berarti: pakai font judul jika ada, kalau tidak ada pakai font UI biasa.
+            _splashScreen.Draw(GraphicsDevice, _spriteBatch, _splashTitleFont ?? _uiFont, GraphicsDevice.Viewport);
             base.Draw(gameTime);
             return;
         }
-
-        // Total waktu sejak game dibuka (detik), dipakai untuk animasi UI.
-        float totalSeconds = ( float )gameTime.TotalGameTime.TotalSeconds;
 
         if ( _activeScreen == GameScreenId.MainMenu )
         {
@@ -277,10 +274,10 @@ public sealed class SurvivalGame : Game
                 GraphicsDevice,
                 _spriteBatch,
                 _pixelTexture,
-                _terminalFont,
-                _terminalSmallFont,
-                GraphicsDevice.Viewport,
-                totalSeconds
+                _splashTitleFont,
+                _uiFont,
+                _uiSmallFont,
+                GraphicsDevice.Viewport
             );
             base.Draw(gameTime);
             return;
@@ -299,12 +296,11 @@ public sealed class SurvivalGame : Game
             _hudRenderer.Draw(
                 _spriteBatch,
                 _pixelTexture,
-                _terminalFont,
-                _terminalSmallFont,
+                _uiFont,
+                _uiSmallFont,
                 _simulationWorld,
                 GraphicsDevice.Viewport,
-                _inputRouter.ActiveDevice,
-                totalSeconds
+                _inputRouter.ActiveDevice
             );
         }
 
@@ -312,10 +308,10 @@ public sealed class SurvivalGame : Game
         _pauseMenuScreen.Draw(
             _spriteBatch,
             _pixelTexture,
-            _terminalFont,
-            _terminalSmallFont,
-            GraphicsDevice.Viewport,
-            totalSeconds
+            _splashTitleFont,
+            _uiFont,
+            _uiSmallFont,
+            GraphicsDevice.Viewport
         );
 
         base.Draw(gameTime);

@@ -1,27 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Font UI kecil (petunjuk tombol di bawah layar, label HUD): Barlow Semi Condensed SemiBold 14 px.
+  Dirasterisasi langsung di ukuran kecil agar tajam; jangan memperkecil font besar pakai scale karena jadi buram.
+-->
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
-    <FontName>DejaVu Sans Mono</FontName>
+    <FontName>Barlow_Semi_Condensed/BarlowSemiCondensed-SemiBold.ttf</FontName>
     <Size>14</Size>
     <Spacing>0</Spacing>
     <UseKerning>true</UseKerning>
     <Style>Regular</Style>
     <DefaultCharacter>?</DefaultCharacter>
     <CharacterRegions>
-      <!-- Basic Printable ASCII -->
       <CharacterRegion>
         <Start>&#32;</Start>
         <End>&#126;</End>
-      </CharacterRegion>
-      <!-- Unicode Box Drawing (╔═╗║╚╝ etc.) -->
-      <CharacterRegion>
-        <Start>&#9472;</Start>
-        <End>&#9599;</End>
-      </CharacterRegion>
-      <!-- Unicode Block Elements (█░ etc.) -->
-      <CharacterRegion>
-        <Start>&#9600;</Start>
-        <End>&#9631;</End>
       </CharacterRegion>
     </CharacterRegions>
   </Asset>

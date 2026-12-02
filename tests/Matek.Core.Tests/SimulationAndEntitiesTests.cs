@@ -1,8 +1,6 @@
 using System.Numerics;
-using System.Text;
 using Matek.Core.Entities;
 using Matek.Core.Simulation;
-using Matek.Core.UI;
 using Matek.Core.World;
 
 namespace Matek.Core.Tests;
@@ -107,48 +105,5 @@ public sealed class SimulationAndEntitiesTests
         Assert.Equal(33 * 33, terrainChunk.Heights.Length);
         // Titik pusat kolam harus turun tepat ke kedalaman dasar air (WaterBedDepthY).
         Assert.Equal(TerrainConstants.WaterBedDepthY, terrainChunk.Heights[terrainChunk.GetVertexIndex(16, 16)]);
-    }
-
-    /**
-     * Memastikan fungsi bantu TerminalLayout membentuk batang progres ASCII dengan jumlah kotak terisi
-     * yang tepat, serta menghitung posisi kotak agar berada tepat di tengah layar.
-     */
-    [Fact]
-    public void TerminalLayout_FormatsProgressBar_AndCentersRect()
-    {
-        // Siapkan penampung teks StringBuilder (di dalam game, penampung ini dipakai ulang tiap frame).
-        var stringBuilder = new StringBuilder();
-
-        // Buat batang progres 50% sepanjang 8 sel, lalu hitung posisi kotak 360x220 di layar 1280x720.
-        TerminalLayout.AppendProgressBar(stringBuilder, 0.5f, totalCells: 8);
-        RectI centeredRectangle = TerminalLayout.CenterRect(1280, 720, 360, 220);
-
-        // 50% dari 8 sel berarti 4 blok penuh (█) dan 4 blok kosong (░) di dalam kurung siku.
-        Assert.Equal("[████░░░░]", stringBuilder.ToString());
-        // Posisi tengah: X = (1280 - 360) / 2 = 460, Y = (720 - 220) / 2 = 250.
-        Assert.Equal(new RectI(460, 250, 360, 220), centeredRectangle);
-    }
-
-    /**
-     * Memastikan ComputeCoverRectangle menskalakan gambar secara proporsional sampai menutupi
-     * seluruh layar (tanpa garis hitam kosong dan tanpa gambar gepeng), dengan bagian berlebih terpotong rata.
-     */
-    [Fact]
-    public void TerminalLayout_ComputeCoverRectangle_FillsDifferentAspectRatiosWithoutStretching()
-    {
-        /**
-         * Uji gambar 1280x718 pada dua ukuran layar ekstrem:
-         * layar 4:3 (800x600) yang lebih tinggi sehingga melebar di sumbu X,
-         * dan layar ultrawide 21:9 (2560x1080) yang lebih lebar sehingga berlebih di sumbu Y.
-         */
-        RectI coverTall = TerminalLayout.ComputeCoverRectangle(800, 600, 1280, 718);
-        RectI coverUltrawide = TerminalLayout.ComputeCoverRectangle(2560, 1080, 1280, 718);
-
-        // Ukuran hasil harus minimal sebesar layar agar tidak ada bagian layar yang kosong.
-        Assert.True(coverTall.Width >= 800 && coverTall.Height >= 600);
-        // Koordinat X dan Y bernilai 0 atau negatif artinya bagian gambar yang berlebih dibagi rata di kedua sisi.
-        Assert.True(coverTall.X <= 0 && coverTall.Y <= 0);
-        Assert.True(coverUltrawide.Width >= 2560 && coverUltrawide.Height >= 1080);
-        Assert.True(coverUltrawide.X <= 0 && coverUltrawide.Y <= 0);
     }
 }
