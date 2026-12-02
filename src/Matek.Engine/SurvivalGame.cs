@@ -23,7 +23,7 @@ public sealed class SurvivalGame : Game
     private readonly PauseMenuScreen _pauseMenuScreen = new();
     private readonly AsciiHudRenderer _hudRenderer = new();
 
-    private GameScreenId _activeScreen = GameScreenId.Splash;
+    private GameScreenId _activeScreen;
 
     private SpriteBatch _spriteBatch = null!;
     private Texture2D _pixelTexture = null!;
@@ -35,8 +35,9 @@ public sealed class SurvivalGame : Game
     private SpriteFont? _splashTitleFont;
     private Effect? _pauseButtonEffect;
 
-    public SurvivalGame()
+    public SurvivalGame(GameScreenId startScreen = GameScreenId.Splash)
     {
+        _activeScreen = startScreen;
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = 1280,
