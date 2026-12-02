@@ -56,7 +56,7 @@ public sealed class HudRenderer
             return;
         }
 
-        // LinearClamp menghaluskan tepi huruf Exo 2.
+        // LinearClamp menghaluskan tepi huruf Sofia Sans Condensed.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
         // Angka nyawa 0..100: rasio 0..1 dikali 100 lalu dibulatkan; Append(int) tidak membuat string baru.
