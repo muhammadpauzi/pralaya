@@ -9,26 +9,37 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Matek.Engine.UI.Screens;
 
+// Hasil Update layar Settings untuk SurvivalGame: tidak ada aksi, terapkan draft (APPLY), atau kembali.
+public enum SettingsScreenAction : byte
+{
+    None = 0,
+    Apply = 1,
+    Back = 2
+}
+
 /**
  * Layar Settings yang berfungsi penuh:
- * - Atas: label "SETTINGS" dan tab GRAPHICS | AUDIO | CONTROLS (UITabBar ukuran Small) dengan garis pemisah.
- * - Tengah: isi tab dalam UIScrollView (bisa di-scroll), tiap baris digambar oleh UISettingRow.
- * - Bawah: bar petunjuk tombol.
- * Nilai disimpan di GameSettings milik SurvivalGame; layar ini hanya mengubahnya lewat SettingsCatalog
- * dan melaporkan pengaturan yang berubah agar SurvivalGame bisa langsung menerapkannya.
+ * - Atas: label "SETTINGS" dan tab GRAPHICS | AUDIO | CONTROLS (UITabBar ukuran Small), dengan jarak atas yang lega.
+ * - Tengah: isi tab dalam UIScrollView (bisa di-scroll), tiap baris digambar oleh UISettingRow, lalu tombol APPLY.
+ * - Bawah: bar petunjuk tombol dengan jarak bawah dua kali lipat.
+ * Perubahan TIDAK langsung diterapkan: layar ini mengubah salinan (Draft), dan baru saat APPLY (tombol, F, atau Y)
+ * SurvivalGame menyalin Draft ke pengaturan aktif, menerapkannya, dan menyimpannya. Kembali tanpa APPLY membuang perubahan.
  * Kontrol: Q/E atau LB/RB pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, Enter membalik saklar,
  * mouse: arahkan untuk memilih, klik saklar/panah, seret slider, roda untuk scroll. Esc/B kembali.
  */
 public sealed class SettingsScreen
 {
-    // Jarak tepi (pixel): bar atas dari tepi atas, label dari tepi kiri, dan bar petunjuk dari tepi bawah.
-    private const int TopMarginPx = 18;
-    private const int SideMarginPx = 32;
-    private const int HintBottomMarginPx = 18;
-    // Jarak garis pemisah ke area isi, dan lebar maksimal kolom isi (pixel).
-    private const int ContentGapPx = 24;
-    private const int MaxContentWidthPx = 720;
+    // Jarak tepi (pixel): bar atas dari tepi atas, label dari tepi kiri, dan bar petunjuk dari tepi bawah (lega, seperti desain referensi).
+    private const int TopMarginPx = 56;
+    private const int SideMarginPx = 64;
+    private const int HintBottomMarginPx = 36;
+    // Jarak bar tab ke area isi, lebar maksimal kolom isi, dan jarak isi ke tombol APPLY (pixel).
+    private const int ContentGapPx = 40;
+    private const int MaxContentWidthPx = 640;
+    private const int ApplyGapPx = 20;
+    private const int ApplyWidthPx = 160;
     private const string TitleText = "SETTINGS";
+    private const string ApplyText = "APPLY";
 
     // Jumlah baris terbanyak di antara semua tab, untuk ukuran array animasi (dibuat sekali).
     private static readonly int MaxRowCount = Math.Max(
@@ -51,7 +62,12 @@ public sealed class SettingsScreen
     // Tinggi bar petunjuk perkiraan sebelum font dimuat.
     private int _hintHeight = 22;
     private float _tabTop;
-    private float _dividerY;
+    // Kotak tombol APPLY di layar, dan animasi warnanya (redup = tidak ada perubahan, putih = ada perubahan / di-hover).
+    private Rectangle _applyBounds;
+    private readonly UIHoverAnimator _applyHighlight = new(1);
+    private bool _isApplyHovered;
+    // True jika Draft sudah diubah sejak dibuka / sejak APPLY terakhir.
+    private bool _hasPendingChanges;
     // Status mouse: panah pemilih yang ditunjuk (-1/+1/0) dan apakah slider sedang diseret.
     private int _hoveredSide;
     private bool _isDraggingSlider;
@@ -61,9 +77,17 @@ public sealed class SettingsScreen
     // Menyimpan tab dan baris yang sedang aktif.
     public SettingsMenuState State { get; } = new();
 
-    // Dipanggil saat layar dibuka: kembali ke tab pertama, isi paling atas, tanpa sisa animasi.
-    public void Open()
+    // Salinan pengaturan yang sedang diedit; baru berlaku di game setelah APPLY.
+    public GameSettings Draft { get; private set; } = new();
+
+    /**
+     * Dipanggil saat layar dibuka: menyalin pengaturan aktif ke Draft, kembali ke tab pertama dan isi paling atas,
+     * tanpa sisa animasi. Clone hanya dibuat sekali di sini (bukan tiap frame).
+     */
+    public void Open(GameSettings current)
     {
+        Draft = current.Clone();
+        _hasPendingChanges = false;
         State.Reset();
         _scrollView.ResetToTop();
         _isDraggingSlider = false;
@@ -71,27 +95,40 @@ public sealed class SettingsScreen
     }
 
     /**
-     * Memproses input satu frame. Mengembalikan true jika pemain minta kembali (Esc/Start/B).
-     * changedSetting berisi pengaturan yang berubah frame ini (SettingId.None jika tidak ada),
-     * supaya SurvivalGame bisa menerapkan grafis/suara saat itu juga.
+     * Memproses input satu frame dan mengembalikan aksi untuk SurvivalGame:
+     * Back (Esc/Start/B), Apply (tombol APPLY, F, atau Y saat ada perubahan), atau None.
      */
-    public bool Update(InputRouter inputRouter, Viewport viewport, GameSettings settings, out SettingId changedSetting)
+    public SettingsScreenAction Update(InputRouter inputRouter, Viewport viewport)
     {
-        changedSetting = SettingId.None;
         _activeDevice = inputRouter.ActiveDevice;
         ComputeLayout(viewport);
 
         if ( inputRouter.IsMenuBackPressed() )
         {
             _isDraggingSlider = false;
-            return true;
+            return SettingsScreenAction.Back;
         }
 
+        var changedSetting = SettingId.None;
         UpdateTabs(inputRouter);
         UpdateRowNavigation(inputRouter);
-        UpdatePointer(inputRouter, settings, ref changedSetting);
-        UpdateKeyboardAdjust(inputRouter, settings, ref changedSetting);
-        return false;
+        UpdatePointer(inputRouter, Draft, ref changedSetting);
+        UpdateKeyboardAdjust(inputRouter, Draft, ref changedSetting);
+        if ( changedSetting != SettingId.None )
+        {
+            _hasPendingChanges = true;
+        }
+
+        // APPLY hanya berarti jika ada perubahan; setelah diterapkan tombol kembali redup.
+        _isApplyHovered = _applyBounds.Contains(inputRouter.MousePosition);
+        var isApplyRequested = inputRouter.IsApplyPressed() || ( _isApplyHovered && inputRouter.IsLeftClickJustPressed );
+        if ( isApplyRequested && _hasPendingChanges && !_isDraggingSlider )
+        {
+            _hasPendingChanges = false;
+            return SettingsScreenAction.Apply;
+        }
+
+        return SettingsScreenAction.None;
     }
 
     // Menggambar seluruh layar Settings untuk satu frame; layar dibersihkan hitam karena tidak menampilkan dunia 3D.
@@ -102,9 +139,9 @@ public sealed class SettingsScreen
         SpriteFont? uiFont,
         SpriteFont? smallFont,
         Viewport viewport,
-        float totalSeconds,
-        GameSettings settings)
+        float totalSeconds)
     {
+        var settings = Draft;
         graphicsDevice.Clear(Color.Black);
         _lastUiFont = uiFont;
         var hintFont = smallFont ?? uiFont;
@@ -116,7 +153,7 @@ public sealed class SettingsScreen
         ComputeLayout(viewport);
         UpdateAnimations(settings, totalSeconds);
 
-        // Lapisan 1: latar debu emas, bar atas (judul + tab), dan garis pemisah.
+        // Lapisan 1: latar debu emas dan bar atas (judul + tab).
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
         UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
         if ( uiFont is not null )
@@ -127,7 +164,6 @@ public sealed class SettingsScreen
             _tabBar.Draw(spriteBatch, pixelTexture, uiFont, SettingsMenuState.Labels, State.SelectedIndex, totalSeconds, hintFont, previousKey, nextKey);
         }
 
-        spriteBatch.Draw(pixelTexture, new Rectangle(0, ( int )_dividerY, viewport.Width, 1), UITheme.LineSubtle);
         spriteBatch.End();
 
         // Lapisan 2: isi tab di dalam area scroll yang terpotong (scissor).
@@ -138,9 +174,13 @@ public sealed class SettingsScreen
             UIScrollView.EndClip(spriteBatch);
         }
 
-        // Lapisan 3: scrollbar + bayangan tepi area scroll, lalu bar petunjuk tombol.
+        // Lapisan 3: scrollbar + bayangan tepi area scroll, tombol APPLY, lalu bar petunjuk tombol.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
         _scrollView.DrawOverlay(spriteBatch, pixelTexture, Color.Black);
+        if ( uiFont is not null )
+        {
+            UIButton.Draw(spriteBatch, uiFont, ApplyText, _applyBounds, _applyHighlight[0]);
+        }
         if ( hintFont is not null )
         {
             ControlHintBar.DrawCenteredAtBottom(spriteBatch, pixelTexture, hintFont, ControlHints.Settings(_activeDevice), viewport, HintBottomMarginPx);
@@ -324,6 +364,11 @@ public sealed class SettingsScreen
         }
 
         _scrollView.Animate(totalSeconds);
+
+        // APPLY: putih penuh saat di-hover dengan perubahan tertunda, hampir putih jika ada perubahan, redup jika tidak ada.
+        var applyTarget = _hasPendingChanges ? ( _isApplyHovered ? 1f : 0.85f ) : 0f;
+        _applyHighlight.SetTarget(0, applyTarget);
+        _applyHighlight.Update(totalSeconds);
     }
 
     // Menggambar baris yang terlihat di area scroll (baris di luar area dilewati agar hemat).
@@ -355,18 +400,21 @@ public sealed class SettingsScreen
     }
 
     /**
-     * Tata letak: bar tab di atas, garis pemisah di bawahnya, area isi di tengah (lebar maks 720 px, rata tengah)
-     * yang memanjang sampai di atas bar petunjuk. Dipanggil di Update dan Draw agar selalu sama dengan ukuran jendela.
+     * Tata letak: bar tab di atas, area isi di tengah (lebar maks 640 px, rata tengah), tombol APPLY di bawah isi,
+     * lalu bar petunjuk. Dipanggil di Update dan Draw agar selalu sama dengan ukuran jendela.
      */
     private void ComputeLayout(Viewport viewport)
     {
         _tabTop = TopMarginPx;
         _tabBar.Layout(viewport.Width * 0.5f, _tabTop, _lastUiFont, SettingsMenuState.Labels);
-        _dividerY = _tabTop + _tabBar.Height + 8;
 
         var contentWidth = Math.Min(MaxContentWidthPx, viewport.Width - ( SideMarginPx * 2 ));
-        var contentTop = ( int )_dividerY + ContentGapPx;
-        var contentBottom = viewport.Height - _hintHeight - ( HintBottomMarginPx * 2 );
+        var contentTop = ( int )_tabTop + _tabBar.Height + ContentGapPx;
+        // Tombol APPLY duduk di atas bar petunjuk; area isi berhenti di atas tombol APPLY.
+        var applyHeight = UIButton.DefaultHeight;
+        var applyTop = viewport.Height - _hintHeight - ( HintBottomMarginPx * 2 ) - applyHeight;
+        _applyBounds = new Rectangle(( viewport.Width - ApplyWidthPx ) / 2, applyTop, ApplyWidthPx, applyHeight);
+        var contentBottom = applyTop - ApplyGapPx;
         var bounds = new Rectangle(( viewport.Width - contentWidth ) / 2, contentTop, contentWidth, Math.Max(0, contentBottom - contentTop));
         _scrollView.Layout(bounds, ComputeRowLayout());
     }

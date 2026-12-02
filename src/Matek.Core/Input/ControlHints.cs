@@ -123,14 +123,14 @@ public static class ControlHints
 
     /**
      * ===== Settings =====
-     * Q/E (bahu gamepad) pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, Esc/B kembali.
+     * Q/E (bahu gamepad) pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, F/Y apply, Esc/B kembali.
      */
     private static readonly ControlHint[] KeyboardSettings =
     [
         new(["Q", "E"], "TAB"),
         new(["W", "S"], "NAVIGATE"),
         new(["A", "D"], "ADJUST"),
-        new(["SCROLL"], "SCROLL"),
+        new(["F"], "APPLY"),
         new(["ESC"], "BACK")
     ];
 
@@ -138,6 +138,7 @@ public static class ControlHints
     [
         new(["LB", "RB"], "TAB"),
         new(["D-PAD"], "NAVIGATE / ADJUST"),
+        new(["Y"], "APPLY"),
         new(["B"], "BACK")
     ];
 
@@ -145,6 +146,7 @@ public static class ControlHints
     [
         new(["L1", "R1"], "TAB"),
         new(["D-PAD"], "NAVIGATE / ADJUST"),
+        new(["TRIANGLE"], "APPLY"),
         new(["CIRCLE"], "BACK")
     ];
 

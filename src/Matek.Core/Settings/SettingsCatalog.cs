@@ -103,7 +103,8 @@ public static class SettingsCatalog
         new(SettingsRowKind.Binding, "MENU NAVIGATE", KeyboardKeys: ["W", "S", "UP", "DOWN"], GamePadKeys: ["D-PAD"]),
         new(SettingsRowKind.Binding, "MENU SELECT", KeyboardKeys: ["ENTER", "SPACE"], GamePadKeys: ["A"]),
         new(SettingsRowKind.Binding, "MENU BACK", KeyboardKeys: ["ESC"], GamePadKeys: ["B"]),
-        new(SettingsRowKind.Binding, "SWITCH TAB", KeyboardKeys: ["Q", "E"], GamePadKeys: ["LB", "RB"])
+        new(SettingsRowKind.Binding, "SWITCH TAB", KeyboardKeys: ["Q", "E"], GamePadKeys: ["LB", "RB"]),
+        new(SettingsRowKind.Binding, "APPLY SETTINGS", KeyboardKeys: ["F"], GamePadKeys: ["Y"])
     ];
 
     // Mengambil daftar baris untuk tab tertentu.
@@ -197,14 +198,6 @@ public static class SettingsCatalog
                 return SetSliderValue(settings, id, GetSliderValue(settings, id) + ( direction * step ));
         }
     }
-
-    // Apakah pengaturan ini memengaruhi tampilan grafis (perlu ApplyChanges di Engine).
-    public static bool IsGraphicsSetting(SettingId id) =>
-        id is SettingId.WindowMode or SettingId.Resolution or SettingId.VSync or SettingId.FrameRateLimit;
-
-    // Apakah pengaturan ini memengaruhi volume suara.
-    public static bool IsAudioSetting(SettingId id) =>
-        id is SettingId.MasterVolume or SettingId.MusicVolume or SettingId.EffectsVolume;
 
     // Batas bawah, batas atas, dan langkah tiap slider.
     private static (int Minimum, int Maximum, int Step) SliderRange(SettingId id) => id switch

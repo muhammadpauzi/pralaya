@@ -74,6 +74,19 @@ public sealed class GameSettings
     public ResolutionOption Resolution => Resolutions[ResolutionIndex];
 
     /**
+     * Salinan lepas: layar Settings mengubah salinan ini (draft) dan baru menyalinnya balik saat APPLY,
+     * sehingga perubahan yang belum di-apply tidak memengaruhi game. MemberwiseClone cukup karena semua isinya nilai sederhana.
+     */
+    public GameSettings Clone() => ( GameSettings )MemberwiseClone();
+
+    // True jika pengaturan grafis (yang butuh membuat ulang kanvas layar) sama persis dengan other.
+    public bool HasSameGraphics(GameSettings other) =>
+        WindowMode == other.WindowMode &&
+        ResolutionIndex == other.ResolutionIndex &&
+        VSync == other.VSync &&
+        FrameRateLimit == other.FrameRateLimit;
+
+    /**
      * Merapikan nilai yang mungkin rusak (misalnya file JSON yang diedit manual): angka dikunci ke batasnya
      * dan enum yang tidak dikenal dikembalikan ke nilai bawaan. Wajib dipanggil setelah memuat dari file,
      * karena isi file adalah input luar yang tidak bisa dipercaya begitu saja.

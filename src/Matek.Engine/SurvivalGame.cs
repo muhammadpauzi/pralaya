@@ -52,7 +52,7 @@ public sealed class SurvivalGame : Game
      * _settingsReturnScreen mencatat layar asal (Main Menu atau Gameplay dengan menu jeda) untuk tombol kembali.
      */
     private readonly string _settingsPath = GameSettingsStore.DefaultPath;
-    private readonly GameSettings _settings;
+    private GameSettings _settings;
     private GameScreenId _settingsReturnScreen = GameScreenId.MainMenu;
     private readonly HudRenderer _hudRenderer = new();
 
@@ -254,25 +254,17 @@ public sealed class SurvivalGame : Game
             return;
         }
 
-        // 3. Settings: perubahan langsung diterapkan; Esc/B menyimpan ke file lalu kembali ke layar asal.
+        // 3. Settings: perubahan baru berlaku saat APPLY (diterapkan + disimpan); Esc/B kembali tanpa menerapkan sisa perubahan.
         if ( _activeScreen == GameScreenId.Settings )
         {
-            if ( _settingsScreen.Update(_inputRouter, GraphicsDevice.Viewport, _settings, out var changedSetting) )
+            var settingsAction = _settingsScreen.Update(_inputRouter, GraphicsDevice.Viewport);
+            if ( settingsAction == SettingsScreenAction.Apply )
             {
-                if ( !GameSettingsStore.Save(_settingsPath, _settings) )
-                {
-                    Console.Error.WriteLine($"Matek: gagal menyimpan pengaturan ke {_settingsPath}");
-                }
-
+                ApplySettings(_settingsScreen.Draft.Clone());
+            }
+            else if ( settingsAction == SettingsScreenAction.Back )
+            {
                 _activeScreen = _settingsReturnScreen;
-            }
-            else if ( SettingsCatalog.IsGraphicsSetting(changedSetting) )
-            {
-                GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: true);
-            }
-            else if ( SettingsCatalog.IsAudioSetting(changedSetting) )
-            {
-                GameSettingsApplier.ApplyAudio(_settings);
             }
 
             base.Update(gameTime);
@@ -382,8 +374,7 @@ public sealed class SurvivalGame : Game
                 _uiFont,
                 _uiSmallFont,
                 GraphicsDevice.Viewport,
-                totalSeconds,
-                _settings
+                totalSeconds
             );
             return;
         }
@@ -447,11 +438,31 @@ public sealed class SurvivalGame : Game
         base.UnloadContent();
     }
 
+    /**
+     * Menjadikan applied sebagai pengaturan aktif: grafis hanya dibuat ulang jika memang berubah (ApplyChanges berat
+     * dan bisa membuat layar berkedip), volume selalu diterapkan, lalu semuanya disimpan ke file.
+     */
+    private void ApplySettings(GameSettings applied)
+    {
+        var isGraphicsChanged = !_settings.HasSameGraphics(applied);
+        _settings = applied;
+        if ( isGraphicsChanged )
+        {
+            GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: true);
+        }
+
+        GameSettingsApplier.ApplyAudio(_settings);
+        if ( !GameSettingsStore.Save(_settingsPath, _settings) )
+        {
+            Console.Error.WriteLine($"Matek: gagal menyimpan pengaturan ke {_settingsPath}");
+        }
+    }
+
     // Membuka layar Settings dan mencatat layar asal untuk tombol kembali.
     private void OpenSettings(GameScreenId returnScreen)
     {
         _settingsReturnScreen = returnScreen;
-        _settingsScreen.Open();
+        _settingsScreen.Open(_settings);
         _activeScreen = GameScreenId.Settings;
     }
 

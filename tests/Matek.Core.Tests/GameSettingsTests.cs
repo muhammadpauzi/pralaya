@@ -88,6 +88,21 @@ public sealed class GameSettingsTests
         }
     }
 
+    // Draft hasil Clone bisa diubah tanpa memengaruhi aslinya; HasSameGraphics hanya peduli pengaturan grafis.
+    [Fact]
+    public void Clone_IsIndependent_AndHasSameGraphicsIgnoresAudio()
+    {
+        var live = new GameSettings();
+        var draft = live.Clone();
+
+        draft.MasterVolume = 10;
+        Assert.Equal(new GameSettings().MasterVolume, live.MasterVolume);
+        Assert.True(live.HasSameGraphics(draft));
+
+        draft.VSync = !draft.VSync;
+        Assert.False(live.HasSameGraphics(draft));
+    }
+
     // Navigasi baris melewati Header dan berputar; ganti tab mengembalikan sorotan ke baris pertama yang bisa dipilih.
     [Fact]
     public void MenuState_MoveRow_SkipsHeadersAndWraps()

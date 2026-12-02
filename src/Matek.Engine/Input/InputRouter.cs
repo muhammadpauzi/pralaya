@@ -168,6 +168,11 @@ public sealed class InputRouter
         IsPauseTogglePressed() ||
         IsButtonJustPressed(Buttons.B);
 
+    // Menerapkan pengaturan di layar Settings: F (keyboard) atau Y / Segitiga (gamepad).
+    public bool IsApplyPressed() =>
+        IsKeyJustPressed(Keys.F) ||
+        IsButtonJustPressed(Buttons.Y);
+
     // Pindah ke tab sebelumnya: Q (keyboard) atau tombol bahu kiri LB/L1 (gamepad).
     public bool IsTabPreviousPressed() =>
         IsKeyJustPressed(Keys.Q) ||
