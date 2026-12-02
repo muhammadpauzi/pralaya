@@ -99,7 +99,8 @@ public sealed class MainMenuScreen
         SpriteFont? titleFont,
         SpriteFont? uiFont,
         SpriteFont? smallFont,
-        Viewport viewport)
+        Viewport viewport,
+        float totalSeconds)
     {
         // Bersihkan layar jadi hitam penuh tiap frame agar sisa gambar frame sebelumnya tidak tertinggal.
         graphicsDevice.Clear(Color.Black);
@@ -123,17 +124,22 @@ public sealed class MainMenuScreen
          */
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
+        // Efek latar: debu emas melayang di belakang semua elemen (digambar pertama = lapisan paling belakang).
+        UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
+
         // Judul besar emas; jika font judul gagal dimuat, judul dilewati saja.
         if (titleFont is not null)
         {
-            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, UITheme.GoldLight);
+            // Judul berdenyut halus: warna bergeser sedikit ke putih-emas lalu kembali, siklus sekitar 4 detik.
+            float titlePulse = 0.5f + (0.5f * MathF.Sin(totalSeconds * 1.6f));
+            UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, Color.Lerp(UITheme.GoldLight, Color.White, 0.35f * titlePulse));
         }
 
         if (uiFont is not null)
         {
             // Subjudul emas redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
             UITheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UITheme.GoldMuted);
-            _menuList.Draw(spriteBatch, uiFont, MainMenuState.Labels, State.SelectedIndex);
+            _menuList.Draw(spriteBatch, uiFont, MainMenuState.Labels, State.SelectedIndex, totalSeconds);
         }
 
         // Pakai font kecil untuk bar petunjuk jika ada; jika tidak ada, gunakan font UI biasa.

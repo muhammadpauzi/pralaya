@@ -5,6 +5,7 @@ using Matek.Core.World;
 using Matek.Engine.Camera;
 using Matek.Engine.Input;
 using Matek.Engine.Rendering;
+using Matek.Engine.UI.Components;
 using Matek.Engine.UI.Hud;
 using Matek.Engine.UI.Screens;
 using Matek.Engine.UI.Theme;
@@ -48,6 +49,9 @@ public sealed class SurvivalGame : Game
 
     // Penanda layar mana yang sedang tampil sekarang (Splash -> MainMenu -> Gameplay).
     private GameScreenId _activeScreen;
+    // Layar yang digambar pada frame sebelumnya; dipakai untuk mendeteksi pergantian layar dan memulai pemudaran.
+    private GameScreenId _lastDrawnScreen = (GameScreenId)255;
+    private readonly UIScreenFade _screenFade = new();
 
     /**
      * Objek-objek GPU di bawah ini baru dibuat di LoadContent (bukan di constructor) karena kartu grafis
@@ -278,11 +282,28 @@ public sealed class SurvivalGame : Game
      */
     protected override void Draw(GameTime gameTime)
     {
+        float totalSeconds = ( float )gameTime.TotalGameTime.TotalSeconds;
+
+        // Layar berganti sejak frame lalu: mulai pemudaran dari hitam agar transisinya halus.
+        if ( _activeScreen != _lastDrawnScreen )
+        {
+            _lastDrawnScreen = _activeScreen;
+            _screenFade.Restart(totalSeconds);
+        }
+
+        DrawActiveScreen(totalSeconds);
+        // Pemudaran digambar paling akhir agar menutupi layar yang baru saja digambar.
+        _screenFade.Draw(_spriteBatch, _pixelTexture, GraphicsDevice.Viewport, totalSeconds);
+        base.Draw(gameTime);
+    }
+
+    // Menggambar layar yang sedang aktif (tanpa transisi); dipisah agar tiap cabang cukup memakai return.
+    private void DrawActiveScreen(float totalSeconds)
+    {
         if ( _activeScreen == GameScreenId.Splash )
         {
             // Tanda "??" berarti: pakai font judul jika ada, kalau tidak ada pakai font UI biasa.
             _splashScreen.Draw(GraphicsDevice, _spriteBatch, _splashTitleFont ?? _uiFont, GraphicsDevice.Viewport);
-            base.Draw(gameTime);
             return;
         }
 
@@ -296,9 +317,9 @@ public sealed class SurvivalGame : Game
                 _splashTitleFont,
                 _uiFont,
                 _uiSmallFont,
-                GraphicsDevice.Viewport
+                GraphicsDevice.Viewport,
+                totalSeconds
             );
-            base.Draw(gameTime);
             return;
         }
 
@@ -311,9 +332,9 @@ public sealed class SurvivalGame : Game
                 _splashTitleFont,
                 _uiFont,
                 _uiSmallFont,
-                GraphicsDevice.Viewport
+                GraphicsDevice.Viewport,
+                totalSeconds
             );
-            base.Draw(gameTime);
             return;
         }
 
@@ -345,10 +366,10 @@ public sealed class SurvivalGame : Game
             _splashTitleFont,
             _uiFont,
             _uiSmallFont,
-            GraphicsDevice.Viewport
+            GraphicsDevice.Viewport,
+            totalSeconds
         );
 
-        base.Draw(gameTime);
     }
 
     /**

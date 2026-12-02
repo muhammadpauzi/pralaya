@@ -107,7 +107,8 @@ public sealed class PauseMenuScreen
         SpriteFont? titleFont,
         SpriteFont? uiFont,
         SpriteFont? smallFont,
-        Viewport viewport)
+        Viewport viewport,
+        float totalSeconds)
     {
         // Jika menu tertutup, tidak perlu menggambar apa pun.
         if ( !State.IsVisible )
@@ -133,6 +134,9 @@ public sealed class PauseMenuScreen
          */
         spriteBatch.Draw(pixelTexture, new Rectangle(0, 0, viewport.Width, viewport.Height), Color.Black * 0.8f);
 
+        // Debu emas tipis di atas dunia yang digelapkan.
+        UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
+
         // Judul emas terang di atas daftar tombol.
         if ( titleFont is not null )
         {
@@ -142,7 +146,7 @@ public sealed class PauseMenuScreen
         // Menggambar daftar tombol yang posisinya sudah diatur oleh ComputeLayout.
         if ( uiFont is not null )
         {
-            _menuList.Draw(spriteBatch, uiFont, PauseMenuState.Labels, State.SelectedIndex);
+            _menuList.Draw(spriteBatch, uiFont, PauseMenuState.Labels, State.SelectedIndex, totalSeconds);
         }
 
         // Pakai font kecil jika tersedia; jika tidak ada, gunakan font UI biasa.

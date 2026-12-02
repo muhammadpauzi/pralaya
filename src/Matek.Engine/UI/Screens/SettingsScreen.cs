@@ -77,7 +77,8 @@ public sealed class SettingsScreen
         SpriteFont? titleFont,
         SpriteFont? uiFont,
         SpriteFont? smallFont,
-        Viewport viewport)
+        Viewport viewport,
+        float totalSeconds)
     {
         graphicsDevice.Clear(Color.Black);
 
@@ -95,6 +96,9 @@ public sealed class SettingsScreen
 
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
+        // Efek latar: debu emas melayang di belakang semua elemen.
+        UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
+
         if (titleFont is not null)
         {
             UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, UITheme.GoldLight);
@@ -102,7 +106,7 @@ public sealed class SettingsScreen
 
         if (uiFont is not null)
         {
-            _tabBar.Draw(spriteBatch, uiFont, SettingsMenuState.Labels, State.SelectedIndex);
+            _tabBar.Draw(spriteBatch, uiFont, SettingsMenuState.Labels, State.SelectedIndex, totalSeconds);
             UITheme.DrawCenteredText(spriteBatch, uiFont, PlaceholderText, _centerX, _contentTop, UITheme.GoldMuted);
         }
 

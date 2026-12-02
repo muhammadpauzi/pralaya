@@ -22,10 +22,13 @@ public sealed class UITabBar
     private readonly UIButton _button = new();
     // Kotak tiap tab, dibuat sekali lalu diperbarui di Layout() dan dipakai bersama untuk gambar dan deteksi mouse.
     private readonly RectI[] _tabRects;
+    // Animasi sorotan halus tiap tab saat tab aktif berpindah.
+    private readonly UIHoverAnimator _hover;
 
     public UITabBar(int tabCount)
     {
         _tabRects = new RectI[tabCount];
+        _hover = new UIHoverAnimator(tabCount);
     }
 
     // Tinggi deretan tab (pixel), dipakai untuk menghitung tata letak vertikal layar.
@@ -39,8 +42,10 @@ public sealed class UITabBar
     public int FindPointerSelection(InputRouter inputRouter) => UILayout.FindPointerIndex(_tabRects, inputRouter);
 
     // Menggambar semua tab. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
-    public void Draw(SpriteBatch spriteBatch, SpriteFont font, string[] labels, int selectedIndex)
+    public void Draw(SpriteBatch spriteBatch, SpriteFont font, string[] labels, int selectedIndex, float totalSeconds)
     {
+        _hover.Update(totalSeconds, selectedIndex);
+
         for (int tabIndex = 0; tabIndex < labels.Length; tabIndex++)
         {
             RectI tabRect = _tabRects[tabIndex];
@@ -49,7 +54,8 @@ public sealed class UITabBar
                 font,
                 labels[tabIndex],
                 new Rectangle(tabRect.X, tabRect.Y, tabRect.Width, tabRect.Height),
-                tabIndex == selectedIndex
+                _hover[tabIndex],
+                totalSeconds
             );
         }
     }

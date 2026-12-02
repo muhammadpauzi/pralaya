@@ -1,0 +1,62 @@
+using Matek.Engine.UI.Theme;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Matek.Engine.UI.Components;
+
+/**
+ * Efek latar: butiran debu emas yang melayang pelan ke atas dan berkelip. Posisi tiap butir dihitung
+ * langsung dari nomor urut dan waktu (rumus hash), jadi tidak ada daftar partikel yang harus disimpan
+ * atau diperbarui, tidak ada memori baru per frame, dan hasilnya selalu sama untuk waktu yang sama.
+ */
+public static class UIParticleField
+{
+    // Jumlah butiran; 48 cukup terasa hidup tanpa mengganggu teks menu.
+    private const int ParticleCount = 48;
+
+    /**
+     * Hash bilangan bulat sederhana (varian Wang): mengubah nomor urut menjadi angka acak-tapi-tetap.
+     * Dipakai agar tiap butir punya posisi awal, kecepatan, dan fase kedip sendiri tanpa memakai Random.
+     */
+    private static uint Hash(uint value)
+    {
+        value = (value ^ 61u) ^ (value >> 16);
+        value *= 9u;
+        value ^= value >> 4;
+        value *= 0x27d4eb2du;
+        value ^= value >> 15;
+        return value;
+    }
+
+    // Hash dijadikan angka pecahan 0..1.
+    private static float Hash01(uint value) => (Hash(value) & 0xFFFFFF) / (float)0x1000000;
+
+    // Menggambar semua butiran. Harus dipanggil di antara spriteBatch.Begin dan End.
+    public static void Draw(SpriteBatch spriteBatch, Texture2D pixelTexture, Viewport viewport, float totalSeconds, float opacity = 1f)
+    {
+        for (uint particleIndex = 0; particleIndex < ParticleCount; particleIndex++)
+        {
+            // Tiap butir: posisi X awal, kecepatan naik (px/detik), ukuran, dan fase kedip yang berbeda-beda.
+            float startX = Hash01(particleIndex * 4u);
+            float speed = 8f + (Hash01((particleIndex * 4u) + 1u) * 22f);
+            float size = 1f + MathF.Floor(Hash01((particleIndex * 4u) + 2u) * 2.99f);
+            float phase = Hash01((particleIndex * 4u) + 3u) * MathF.Tau;
+
+            // Y naik terus lalu berputar kembali dari bawah; Math.Abs + % menjaga hasil tetap 0..tinggi layar.
+            float travelled = (startX * viewport.Height) + (totalSeconds * speed);
+            float positionY = viewport.Height - (travelled % (viewport.Height + 20f));
+            // Goyangan X halus memakai sin supaya gerakannya melayang, bukan lurus kaku.
+            float positionX = (startX * viewport.Width) + (MathF.Sin((totalSeconds * 0.4f) + phase) * 14f);
+
+            // Kedip: sin -1..1 diubah menjadi 0..1, dikecilkan agar butiran tetap halus (maks 35% kepekatan).
+            float twinkle = 0.5f + (0.5f * MathF.Sin((totalSeconds * 1.5f) + phase));
+            Color color = UITheme.GoldLight * (0.35f * twinkle * opacity);
+
+            spriteBatch.Draw(
+                pixelTexture,
+                new Rectangle((int)positionX, (int)positionY, (int)size, (int)size),
+                color
+            );
+        }
+    }
+}

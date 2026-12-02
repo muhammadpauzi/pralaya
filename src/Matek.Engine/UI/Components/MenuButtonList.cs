@@ -24,11 +24,14 @@ public sealed class MenuButtonList
      * Kotak yang sama dipakai untuk menggambar tombol dan untuk mendeteksi mouse, jadi keduanya selalu sejajar.
      */
     private readonly RectI[] _buttonRects;
+    // Animasi sorotan halus tiap tombol (0..1) saat pilihan berpindah.
+    private readonly UIHoverAnimator _hover;
 
     // Membuat daftar tombol dengan jumlah tetap sesuai banyaknya tombol pada menu.
     public MenuButtonList(int itemCount)
     {
         _buttonRects = new RectI[itemCount];
+        _hover = new UIHoverAnimator(itemCount);
     }
 
     // Tinggi total seluruh daftar tombol (pixel) untuk memusatkan menu secara vertikal.
@@ -45,8 +48,11 @@ public sealed class MenuButtonList
     public int FindPointerSelection(InputRouter inputRouter) => UILayout.FindPointerIndex(_buttonRects, inputRouter);
 
     // Menggambar semua tombol menu. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
-    public void Draw(SpriteBatch spriteBatch, SpriteFont font, string[] labels, int selectedIndex)
+    public void Draw(SpriteBatch spriteBatch, SpriteFont font, string[] labels, int selectedIndex, float totalSeconds)
     {
+        // Majukan animasi sorotan satu langkah sebelum menggambar.
+        _hover.Update(totalSeconds, selectedIndex);
+
         for (int itemIndex = 0; itemIndex < labels.Length; itemIndex++)
         {
             // RectI (milik Core) diubah ke Rectangle (milik MonoGame) tepat sebelum digambar.
@@ -56,7 +62,8 @@ public sealed class MenuButtonList
                 font,
                 labels[itemIndex],
                 new Rectangle(buttonRect.X, buttonRect.Y, buttonRect.Width, buttonRect.Height),
-                itemIndex == selectedIndex
+                _hover[itemIndex],
+                totalSeconds
             );
         }
     }
