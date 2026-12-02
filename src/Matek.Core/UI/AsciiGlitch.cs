@@ -71,6 +71,24 @@ public static class AsciiGlitch
         }
     }
 
+    /// <summary>
+    /// Satu baris "hujan" karakter ASCII acak untuk latar terminal. Tiap sel berganti karakter
+    /// pada fase waktunya sendiri, jadi latar terasa hidup tanpa berkedip serempak.
+    /// </summary>
+    public static void AppendNoiseRow(StringBuilder output, int columns, int row, float totalSeconds, float density)
+    {
+        const float cellPeriodSeconds = 1.6f;
+        for (int column = 0; column < columns; column++)
+        {
+            uint cellSeed = Hash((uint)column, (uint)row);
+            float cellPhase = (cellSeed & 0xFFFF) / 65536f * cellPeriodSeconds;
+            uint cellBucket = (uint)((totalSeconds + cellPhase) / cellPeriodSeconds);
+
+            bool isFilled = Hash01(cellSeed, cellBucket) < density;
+            output.Append(isFilled ? PickGlyph(NoiseGlyphs, cellBucket, (int)cellSeed) : ' ');
+        }
+    }
+
     private static char PickGlyph(string glyphs, uint seed, int charIndex) =>
         glyphs[(int)(Hash((uint)charIndex + 7919, seed) % (uint)glyphs.Length)];
 }

@@ -51,6 +51,23 @@ public sealed class AsciiGlitchTests
     }
 
     [Fact]
+    public void AppendNoiseRow_HasRequestedWidthAndRespectsDensityBounds()
+    {
+        // Arrange
+        var emptyRow = new StringBuilder();
+        var fullRow = new StringBuilder();
+
+        // Act
+        AsciiGlitch.AppendNoiseRow(emptyRow, 80, 3, 12.5f, 0f);
+        AsciiGlitch.AppendNoiseRow(fullRow, 80, 3, 12.5f, 1f);
+
+        // Assert
+        Assert.Equal(new string(' ', 80), emptyRow.ToString());
+        Assert.Equal(80, fullRow.Length);
+        Assert.All(fullRow.ToString(), glyph => Assert.Contains(glyph, AsciiGlitch.NoiseGlyphs));
+    }
+
+    [Fact]
     public void BurstIntensity_IsZeroOutsideBurstWindowAndBoundedInside()
     {
         for (float seconds = 0f; seconds < 60f; seconds += 0.01f)
