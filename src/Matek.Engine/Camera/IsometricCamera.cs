@@ -86,16 +86,16 @@ public sealed class IsometricCamera
          * berapa pun FPS-nya (baik 60 FPS maupun 120 FPS). Jika memakai faktor tetap biasa, kamera akan
          * bergerak lebih cepat pada layar ber-FPS tinggi.
          */
-        float blendFactor = 1f - MathF.Exp(-followLerpSpeed * elapsedSeconds);
+        var blendFactor = 1f - MathF.Exp(-followLerpSpeed * elapsedSeconds);
         Target = Vector3.Lerp(Target, desiredTarget, blendFactor);
 
         // Rumus peluruhan eksponensial yang sama dipakai untuk zoom, jadi kehalusannya tidak bergantung FPS.
-        float zoomBlendFactor = 1f - MathF.Exp(-ZoomLerpSpeed * elapsedSeconds);
+        var zoomBlendFactor = 1f - MathF.Exp(-ZoomLerpSpeed * elapsedSeconds);
         Distance = MathHelper.Lerp(Distance, TargetDistance, zoomBlendFactor);
 
         // Pecah jarak orbit menjadi jarak mendatar (cos) dan ketinggian (sin) seperti menghitung segitiga siku-siku.
-        float horizontalDistance = Distance * MathF.Cos(PitchRadians);
-        float verticalOffset = Distance * MathF.Sin(PitchRadians);
+        var horizontalDistance = Distance * MathF.Cos(PitchRadians);
+        var verticalOffset = Distance * MathF.Sin(PitchRadians);
 
         // Bagi jarak mendatar ke sumbu X dan Z sesuai sudut Yaw (pada 45 derajat, X dan Z sama besar).
         Position = new Vector3(

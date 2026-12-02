@@ -53,10 +53,10 @@ public sealed class MenuButtonList
         // Majukan animasi sorotan satu langkah sebelum menggambar.
         _hover.Update(totalSeconds, selectedIndex);
 
-        for (int itemIndex = 0; itemIndex < labels.Length; itemIndex++)
+        for ( var itemIndex = 0; itemIndex < labels.Length; itemIndex++ )
         {
             // RectI (milik Core) diubah ke Rectangle (milik MonoGame) tepat sebelum digambar.
-            RectI buttonRect = _buttonRects[itemIndex];
+            var buttonRect = _buttonRects[itemIndex];
             _button.Draw(
                 spriteBatch,
                 font,

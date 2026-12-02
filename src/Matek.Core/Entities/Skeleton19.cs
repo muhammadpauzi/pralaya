@@ -150,21 +150,21 @@ public static class Skeleton19
         Span<Matrix4x4> outputWorldMatrices)
     {
         // Hitung skala tinggi sekali saja di luar loop agar lebih hemat.
-        float heightScale = GetHeightScale(bodyType);
+        var heightScale = GetHeightScale(bodyType);
 
         // Loop maju aman karena tulang induk selalu bernomor lebih kecil dan sudah dihitung duluan.
-        for ( int boneIndex = 0; boneIndex < BoneCount; boneIndex++ )
+        for ( var boneIndex = 0; boneIndex < BoneCount; boneIndex++ )
         {
             // Panjang tulang disesuaikan dengan tinggi badan; sudut putaran tidak perlu diubah.
-            Vector3 scaledOffset = DefaultLocalOffsets[boneIndex] * heightScale;
+            var scaledOffset = DefaultLocalOffsets[boneIndex] * heightScale;
             /**
              * Matriks lokal memutar tulang di pangkalnya dulu, lalu menggesernya ke posisi relatif induk.
              * Di System.Numerics, A * B berarti terapkan A lebih dulu, baru B.
              */
-            Matrix4x4 localMatrix = Matrix4x4.CreateFromQuaternion(localRotations[boneIndex])
+            var localMatrix = Matrix4x4.CreateFromQuaternion(localRotations[boneIndex])
                                   * Matrix4x4.CreateTranslation(scaledOffset);
 
-            int parentIndex = ParentIndices[boneIndex];
+            var parentIndex = ParentIndices[boneIndex];
             /**
              * Transformasi anak mengikuti transformasi induknya, sehingga memutar paha otomatis
              * ikut menggerakkan betis dan kaki. Tulang pangkal (parentIndex -1) mengikuti posisi karakter.

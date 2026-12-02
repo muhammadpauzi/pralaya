@@ -93,7 +93,7 @@ public sealed class InputRouter
          * Kita memakai LengthSquared() > 0.25f (karena 0.5 kuadrat = 0.25) agar tidak perlu menghitung akar kuadrat.
          * Batas 0.5 ini juga mencegah stik yang sedikit goyang saat dilepas mengaktifkan mode gamepad.
          */
-        bool isGamePadTouched = _currentGamePadState.IsConnected && (
+        var isGamePadTouched = _currentGamePadState.IsConnected && (
             _currentGamePadState.Buttons != _previousGamePadState.Buttons ||
             _currentGamePadState.DPad != _previousGamePadState.DPad ||
             _currentGamePadState.ThumbSticks.Left.LengthSquared() > 0.25f
@@ -168,8 +168,8 @@ public sealed class InputRouter
     public NumericVector2 GetIsometricMoveVector()
     {
         // Koordinat input layar: X ke kanan positif, Y ke bawah positif (seperti posisi piksel layar).
-        float inputX = 0f;
-        float inputY = 0f;
+        var inputX = 0f;
+        var inputY = 0f;
 
         // Tekan atas (W / Panah Atas) mengarah ke Y negatif di koordinat layar.
         if ( _currentKeyboardState.IsKeyDown(Keys.W) || _currentKeyboardState.IsKeyDown(Keys.Up) )
@@ -198,7 +198,7 @@ public sealed class InputRouter
         if ( _currentGamePadState.IsConnected )
         {
             // Nilai stik kiri berkisar antara -1 sampai 1 pada tiap sumbu.
-            Vector2 leftStick = _currentGamePadState.ThumbSticks.Left;
+            var leftStick = _currentGamePadState.ThumbSticks.Left;
             /**
              * Area mati (dead zone): stik hanya dianggap digerakkan jika dorongannya > 0.2
              * (LengthSquared() > 0.04f, karena 0.2 kuadrat = 0.04) agar stik yang sedikit longgar tidak membuat pemain jalan sendiri.
@@ -229,8 +229,8 @@ public sealed class InputRouter
          * Campur sumbu X dan Y dengan bobot sama besar supaya menekan "atas" menggerakkan pemain
          * secara diagonal di peta dunia—yang terlihat lurus ke atas dari sudut pandang kamera.
          */
-        float worldX = ( inputX + inputY ) * inverseSqrt2;
-        float worldZ = ( inputY - inputX ) * inverseSqrt2;
+        var worldX = ( inputX + inputY ) * inverseSqrt2;
+        var worldZ = ( inputY - inputX ) * inverseSqrt2;
         // Catatan: menahan dua tombol arah sekaligus (misal W+D) menghasilkan panjang vektor akar(2) dan belum dinormalkan di sini.
         return new NumericVector2(worldX, worldZ);
     }

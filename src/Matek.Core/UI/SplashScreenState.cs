@@ -82,7 +82,7 @@ public sealed class SplashScreenState
         // Fase 3 (fade-out): hitung waktu sejak fase ini mulai, lalu Alpha turun dari 1 ke 0.
         else if ( ElapsedSeconds < TotalDurationSeconds )
         {
-            float fadeOutElapsed = ElapsedSeconds - ( FadeInSeconds + HoldSeconds );
+            var fadeOutElapsed = ElapsedSeconds - ( FadeInSeconds + HoldSeconds );
             // Math.Clamp menjaga Alpha tetap di rentang 0..1 meski ada sedikit selisih hitung float.
             Alpha = FadeOutSeconds > 0f ? Math.Clamp(1f - ( fadeOutElapsed / FadeOutSeconds ), 0f, 1f) : 0f;
         }

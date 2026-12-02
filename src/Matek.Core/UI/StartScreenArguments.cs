@@ -23,12 +23,12 @@ public static class StartScreenArguments
     public static GameScreenId Parse(string[] arguments, GameScreenId fallbackScreen)
     {
         // Cari posisi kata "--screen" di dalam daftar argumen (-1 jika tidak ditemukan).
-        int flagIndex = Array.IndexOf(arguments, ScreenFlag);
+        var flagIndex = Array.IndexOf(arguments, ScreenFlag);
         /**
          * Keluar lebih cepat jika "--screen" tidak ditemukan, atau jika "--screen" berada di posisi
          * paling akhir sehingga tidak ada nama layar setelahnya.
          */
-        if (flagIndex < 0 || flagIndex + 1 >= arguments.Length)
+        if ( flagIndex < 0 || flagIndex + 1 >= arguments.Length )
         {
             return fallbackScreen;
         }
@@ -37,8 +37,8 @@ public static class StartScreenArguments
          * Coba ubah teks setelah "--screen" menjadi GameScreenId tanpa membedakan huruf besar/kecil.
          * Enum.IsDefined memastikan angka sembarang (seperti "7") ditolak jika tidak ada di daftar GameScreenId.
          */
-        if (Enum.TryParse(arguments[flagIndex + 1], ignoreCase: true, out GameScreenId parsedScreen) &&
-            Enum.IsDefined(parsedScreen))
+        if ( Enum.TryParse(arguments[flagIndex + 1], ignoreCase: true, out GameScreenId parsedScreen) &&
+            Enum.IsDefined(parsedScreen) )
         {
             // Teks valid dan memang ada di daftar layar: pakai layar ini.
             return parsedScreen;

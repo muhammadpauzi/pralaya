@@ -29,7 +29,7 @@ public static class ControlHintBar
     private static readonly Color KeyText = UITheme.TextOnGold;
 
     // Menghitung tinggi bar dalam pixel (tinggi baris font + jarak atas dan bawah) untuk menempatkannya di bawah layar.
-    public static int Height(SpriteFont font) => font.LineSpacing + (KeyPaddingY * 2);
+    public static int Height(SpriteFont font) => font.LineSpacing + ( KeyPaddingY * 2 );
 
     /**
      * Menghitung lebar total seluruh bar petunjuk dalam pixel agar bisa diposisikan tepat di tengah layar.
@@ -37,15 +37,15 @@ public static class ControlHintBar
      */
     public static float Measure(SpriteFont font, ControlHint[] hints)
     {
-        int keyHeight = Height(font);
-        float totalWidth = 0f;
+        var keyHeight = Height(font);
+        var totalWidth = 0f;
 
         // Loop luar: tiap kelompok hint (mis. "NAVIGATE").
-        for (int hintIndex = 0; hintIndex < hints.Length; hintIndex++)
+        for ( var hintIndex = 0; hintIndex < hints.Length; hintIndex++ )
         {
-            ControlHint hint = hints[hintIndex];
+            var hint = hints[hintIndex];
             // Loop dalam: tiap key-cap di kelompok itu, ditambah jarak sesudahnya.
-            for (int keyIndex = 0; keyIndex < hint.Keys.Length; keyIndex++)
+            for ( var keyIndex = 0; keyIndex < hint.Keys.Length; keyIndex++ )
             {
                 totalWidth += KeyCapWidth(font, hint.Keys[keyIndex], keyHeight) + KeyGapPx;
             }
@@ -59,7 +59,7 @@ public static class ControlHintBar
              * HintGapPx hanya ditambahkan di antara kelompok petunjuk, bukan setelah kelompok terakhir,
              * supaya posisi bar tidak bergeser sedikit ke kiri saat dipusatkan.
              */
-            if (hintIndex < hints.Length - 1)
+            if ( hintIndex < hints.Length - 1 )
             {
                 totalWidth += HintGapPx;
             }
@@ -82,7 +82,7 @@ public static class ControlHintBar
          * Y = tinggi layar - jarak bawah - tinggi bar, supaya sisi bawah bar pas di atas margin.
          */
         var position = new Vector2(
-            MathF.Round((viewport.Width - Measure(font, hints)) * 0.5f),
+            MathF.Round(( viewport.Width - Measure(font, hints) ) * 0.5f),
             viewport.Height - bottomMarginPx - Height(font)
         );
         Draw(spriteBatch, pixelTexture, font, hints, position, UITheme.HintText);
@@ -98,14 +98,14 @@ public static class ControlHintBar
         Color actionColor)
     {
         // cursorX mencatat posisi X kosong berikutnya, mirip seperti kursor mesin ketik.
-        float cursorX = position.X;
-        int keyHeight = Height(font);
+        var cursorX = position.X;
+        var keyHeight = Height(font);
 
-        for (int hintIndex = 0; hintIndex < hints.Length; hintIndex++)
+        for ( var hintIndex = 0; hintIndex < hints.Length; hintIndex++ )
         {
-            ControlHint hint = hints[hintIndex];
+            var hint = hints[hintIndex];
             // DrawKeyCap mengembalikan lebar kotak tombol, jadi kursor bisa langsung maju sebesar itu + jaraknya.
-            for (int keyIndex = 0; keyIndex < hint.Keys.Length; keyIndex++)
+            for ( var keyIndex = 0; keyIndex < hint.Keys.Length; keyIndex++ )
             {
                 cursorX += DrawKeyCap(spriteBatch, pixelTexture, font, hint.Keys[keyIndex], new Vector2(cursorX, position.Y), keyHeight);
                 cursorX += KeyGapPx;
@@ -132,12 +132,12 @@ public static class ControlHintBar
         Vector2 position,
         int keyHeight)
     {
-        Vector2 textSize = font.MeasureString(key);
-        int keyWidth = KeyCapWidth(font, key, keyHeight);
+        var textSize = font.MeasureString(key);
+        var keyWidth = KeyCapWidth(font, key, keyHeight);
 
         // Koordinat pojok kotak dibulatkan ke bilangan bulat karena Rectangle hanya menerima int.
-        int keyX = (int)MathF.Round(position.X);
-        int keyY = (int)MathF.Round(position.Y);
+        var keyX = ( int )MathF.Round(position.X);
+        var keyY = ( int )MathF.Round(position.Y);
         // Tekstur putih 1x1 diregangkan ke ukuran kotak lalu diberi warna KeyBackground.
         spriteBatch.Draw(pixelTexture, new Rectangle(keyX, keyY, keyWidth, keyHeight), KeyBackground);
 
@@ -146,7 +146,7 @@ public static class ControlHintBar
          * Untuk posisi vertikal cukup ditambah KeyPaddingY karena tinggi kotak = tinggi baris + 2 * padding.
          */
         var textPosition = new Vector2(
-            MathF.Round(keyX + ((keyWidth - textSize.X) * 0.5f)),
+            MathF.Round(keyX + ( ( keyWidth - textSize.X ) * 0.5f )),
             keyY + KeyPaddingY
         );
         spriteBatch.DrawString(font, key, textPosition, KeyText);
@@ -158,5 +158,5 @@ public static class ControlHintBar
      * Lebarnya = nilai terbesar antara tinggi kotak atau lebar teks + padding (dibulatkan ke atas agar huruf tidak terpotong).
      */
     private static int KeyCapWidth(SpriteFont font, string key, int keyHeight) =>
-        Math.Max(keyHeight, (int)MathF.Ceiling(font.MeasureString(key).X) + (KeyPaddingX * 2));
+        Math.Max(keyHeight, ( int )MathF.Ceiling(font.MeasureString(key).X) + ( KeyPaddingX * 2 ));
 }

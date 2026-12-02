@@ -78,7 +78,7 @@ public sealed class PauseMenuScreen
         }
 
         // Mouse: mengarahkan kursor memindahkan pilihan; klik kiri langsung mengonfirmasi tombol tersebut.
-        int pointerIndex = _menuList.FindPointerSelection(inputRouter);
+        var pointerIndex = _menuList.FindPointerSelection(inputRouter);
         if ( pointerIndex >= 0 )
         {
             State.SetSelection(pointerIndex);
@@ -123,7 +123,7 @@ public sealed class PauseMenuScreen
 
         ComputeLayout(viewport);
         // Garis tengah horizontal layar untuk memusatkan semua teks.
-        float centerX = viewport.Width * 0.5f;
+        var centerX = viewport.Width * 0.5f;
 
         // Satu batch untuk seluruh menu; LinearClamp menghaluskan tepi huruf Roboto Condensed.
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
@@ -150,7 +150,7 @@ public sealed class PauseMenuScreen
         }
 
         // Pakai font kecil jika tersedia; jika tidak ada, gunakan font UI biasa.
-        SpriteFont? hintFont = smallFont ?? uiFont;
+        var hintFont = smallFont ?? uiFont;
         if ( hintFont is not null )
         {
             ControlHintBar.DrawCenteredAtBottom(
@@ -169,7 +169,7 @@ public sealed class PauseMenuScreen
     // Menjalankan efek langsung dari tombol yang dipilih (seperti menutup menu saat Resume), lalu mengembalikan opsinya ke SurvivalGame.
     private PauseMenuOption HandleConfirm()
     {
-        PauseMenuOption chosenOption = State.CurrentOption;
+        var chosenOption = State.CurrentOption;
         // Untuk Resume cukup tutup menu jeda di sini; simulasi dunia game otomatis berjalan lagi saat IsVisible menjadi false.
         if ( chosenOption == PauseMenuOption.Resume )
         {
@@ -183,7 +183,7 @@ public sealed class PauseMenuScreen
     private void ComputeLayout(Viewport viewport)
     {
         // Tinggi blok = judul + jeda + daftar tombol.
-        float blockHeight = _titleLineHeight + TitleGapPx + _menuList.Height;
+        var blockHeight = _titleLineHeight + TitleGapPx + _menuList.Height;
 
         // Dipusatkan vertikal dengan jarak minimal dari tepi atas agar tidak terpotong jika jendela pendek.
         _titleTop = UILayout.CenteredTop(viewport.Height, blockHeight);

@@ -61,9 +61,9 @@ public sealed class SimulationWorld
         StartingChunk.CarveWaterBasin(centerX: 22, centerZ: 20, radiusMeters: 4.0f);
 
         // Susun grid chunk world baris demi baris; chunk (0, 0) memakai StartingChunk yang sudah ada kolamnya.
-        for ( int chunkZ = -WorldRadiusChunks; chunkZ <= WorldRadiusChunks; chunkZ++ )
+        for ( var chunkZ = -WorldRadiusChunks; chunkZ <= WorldRadiusChunks; chunkZ++ )
         {
-            for ( int chunkX = -WorldRadiusChunks; chunkX <= WorldRadiusChunks; chunkX++ )
+            for ( var chunkX = -WorldRadiusChunks; chunkX <= WorldRadiusChunks; chunkX++ )
             {
                 _chunks.Add(chunkX == 0 && chunkZ == 0 ? StartingChunk : new TerrainChunkData(chunkX, chunkZ));
             }
@@ -144,9 +144,9 @@ public sealed class SimulationWorld
          * Dibangun ulang tiap langkah karena caranya sederhana dan sangat cepat.
          */
         SpatialGrid.Clear();
-        for ( int entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
+        for ( var entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
         {
-            SimEntity entity = _entities[entityIndex];
+            var entity = _entities[entityIndex];
             // Karakter yang sudah mati tidak dimasukkan agar tidak ikut terdeteksi saat mencari tetangga.
             if ( entity.IsAlive )
             {
@@ -158,7 +158,7 @@ public sealed class SimulationWorld
         // 3. Perbarui gerakan pintu modular dan hitung ulang pose tulang semua karakter.
         Architecture.UpdateDoors(elapsedSeconds);
         // Pose animasi tetap dihitung untuk semua karakter agar posisinya selalu rapi.
-        for ( int entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
+        for ( var entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
         {
             _entities[entityIndex].UpdateAnimationAndSkeleton(elapsedSeconds);
         }

@@ -71,7 +71,7 @@ public sealed class SimulationAndEntitiesTests
         // Buat dunia simulasi baru dan salin posisi awal pemain sebagai pembanding.
         var simulationWorld = new SimulationWorld();
         // Vector3 bertipe nilai, jadi nilainya disalin langsung dan tidak ikut berubah saat pemain bergerak.
-        Vector3 initialPosition = simulationWorld.Player.Position;
+        var initialPosition = simulationWorld.Player.Position;
 
         // Coba beri input gerak ke kanan (+X) selama 0.5 detik dalam keadaan jeda (pause).
         simulationWorld.Update(0.5f, new Vector2(1f, 0f), isPaused: true);

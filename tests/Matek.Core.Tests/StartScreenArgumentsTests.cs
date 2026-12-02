@@ -30,7 +30,7 @@ public sealed class StartScreenArgumentsTests
     public void Parse_ReturnsRequestedScreenOrFallback(string[] arguments, GameScreenId expectedScreen)
     {
         // Panggil fungsi Parse dengan daftar argumen dari data uji dan layar bawaan MainMenu.
-        GameScreenId startScreen = StartScreenArguments.Parse(arguments, GameScreenId.MainMenu);
+        var startScreen = StartScreenArguments.Parse(arguments, GameScreenId.MainMenu);
 
         // Pastikan layar hasil bacaan sama dengan layar yang diharapkan.
         Assert.Equal(expectedScreen, startScreen);

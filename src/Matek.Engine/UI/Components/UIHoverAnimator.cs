@@ -30,14 +30,14 @@ public sealed class UIHoverAnimator
      */
     public void Update(float totalSeconds, int selectedIndex)
     {
-        float stepSeconds = _lastSeconds < 0f ? 0f : Math.Clamp(totalSeconds - _lastSeconds, 0f, MaxStepSeconds);
+        var stepSeconds = _lastSeconds < 0f ? 0f : Math.Clamp(totalSeconds - _lastSeconds, 0f, MaxStepSeconds);
         _lastSeconds = totalSeconds;
-        float blend = 1f - MathF.Exp(-SpeedPerSecond * stepSeconds);
+        var blend = 1f - MathF.Exp(-SpeedPerSecond * stepSeconds);
 
-        for (int itemIndex = 0; itemIndex < _amounts.Length; itemIndex++)
+        for ( var itemIndex = 0; itemIndex < _amounts.Length; itemIndex++ )
         {
-            float target = itemIndex == selectedIndex ? 1f : 0f;
-            _amounts[itemIndex] += (target - _amounts[itemIndex]) * blend;
+            var target = itemIndex == selectedIndex ? 1f : 0f;
+            _amounts[itemIndex] += ( target - _amounts[itemIndex] ) * blend;
         }
     }
 }

@@ -43,8 +43,8 @@ public sealed class UIButton
         EnsureSurfaceTexture(spriteBatch.GraphicsDevice, bounds.Width, bounds.Height);
 
         // Tombol terpilih melebar 6 px ke tiap sisi dan 2 px ke atas/bawah; Rectangle.Inflate mengubah salinan, bukan aslinya.
-        Rectangle drawBounds = bounds;
-        drawBounds.Inflate((int)MathF.Round(6f * hoverAmount), (int)MathF.Round(2f * hoverAmount));
+        var drawBounds = bounds;
+        drawBounds.Inflate(( int )MathF.Round(6f * hoverAmount), ( int )MathF.Round(2f * hoverAmount));
 
         /**
          * Urutan gambar dari belakang ke depan (lapisan yang digambar belakangan menutupi yang sebelumnya):
@@ -52,17 +52,17 @@ public sealed class UIButton
          * 2) garis tepi: selalu ada sebagai kerangka;
          * 3) isi emas: kepekatannya mengikuti hoverAmount sehingga masuk dan keluar dengan mulus.
          */
-        if (hoverAmount > 0.01f)
+        if ( hoverAmount > 0.01f )
         {
-            Rectangle glowBounds = drawBounds;
-            glowBounds.Inflate((int)MathF.Round(8f * hoverAmount), (int)MathF.Round(6f * hoverAmount));
-            spriteBatch.Draw(_surfaceTexture, glowBounds, UITheme.GoldLight * (0.12f * hoverAmount));
+            var glowBounds = drawBounds;
+            glowBounds.Inflate(( int )MathF.Round(8f * hoverAmount), ( int )MathF.Round(6f * hoverAmount));
+            spriteBatch.Draw(_surfaceTexture, glowBounds, UITheme.GoldLight * ( 0.12f * hoverAmount ));
         }
 
         spriteBatch.Draw(_borderTexture, drawBounds, Color.White);
         spriteBatch.Draw(_surfaceTexture, drawBounds, Color.White * hoverAmount);
 
-        if (hoverAmount > 0.5f)
+        if ( hoverAmount > 0.5f )
         {
             DrawShine(spriteBatch, drawBounds, totalSeconds, hoverAmount);
         }
@@ -75,8 +75,8 @@ public sealed class UIButton
             spriteBatch,
             font,
             label,
-            bounds.X + (bounds.Width * 0.5f),
-            bounds.Y + ((bounds.Height - font.LineSpacing) * 0.5f),
+            bounds.X + ( bounds.Width * 0.5f ),
+            bounds.Y + ( ( bounds.Height - font.LineSpacing ) * 0.5f ),
             Color.Lerp(UITheme.GoldMuted, UITheme.TextOnGold, hoverAmount)
         );
     }
@@ -87,28 +87,28 @@ public sealed class UIButton
      */
     private void DrawShine(SpriteBatch spriteBatch, Rectangle bounds, float totalSeconds, float hoverAmount)
     {
-        float progress = (totalSeconds % 2.4f) / 0.7f;
-        if (progress >= 1f)
+        var progress = ( totalSeconds % 2.4f ) / 0.7f;
+        if ( progress >= 1f )
         {
             return;
         }
 
         // Posisi strip kiri: mulai sedikit di luar kiri tombol dan berakhir di luar kanan (lebar pita = 3 * 8 px).
         const int StripWidth = 8;
-        float shineLeft = bounds.X - (3 * StripWidth) + (progress * (bounds.Width + (3 * StripWidth)));
+        var shineLeft = bounds.X - ( 3 * StripWidth ) + ( progress * ( bounds.Width + ( 3 * StripWidth ) ) );
         ReadOnlySpan<float> stripOpacity = [0.10f, 0.22f, 0.10f];
 
-        for (int stripIndex = 0; stripIndex < 3; stripIndex++)
+        for ( var stripIndex = 0; stripIndex < 3; stripIndex++ )
         {
             // Potong strip agar tidak keluar dari kotak tombol (kiri dan kanan).
-            int stripLeft = Math.Max(bounds.X, (int)shineLeft + (stripIndex * StripWidth));
-            int stripRight = Math.Min(bounds.Right, (int)shineLeft + ((stripIndex + 1) * StripWidth));
-            if (stripRight > stripLeft)
+            var stripLeft = Math.Max(bounds.X, ( int )shineLeft + ( stripIndex * StripWidth ));
+            var stripRight = Math.Min(bounds.Right, ( int )shineLeft + ( ( stripIndex + 1 ) * StripWidth ));
+            if ( stripRight > stripLeft )
             {
                 spriteBatch.Draw(
                     _pixelTexture,
                     new Rectangle(stripLeft, bounds.Y + 1, stripRight - stripLeft, bounds.Height - 2),
-                    Color.White * (stripOpacity[stripIndex] * hoverAmount)
+                    Color.White * ( stripOpacity[stripIndex] * hoverAmount )
                 );
             }
         }
@@ -117,13 +117,13 @@ public sealed class UIButton
     // Membuat (atau membuat ulang jika ukuran berubah) tekstur gradasi emas dan bingkai bersudut bulat seukuran tombol.
     private void EnsureSurfaceTexture(GraphicsDevice graphicsDevice, int width, int height)
     {
-        if (_surfaceTexture is not null && _borderTexture is not null && _surfaceTexture.Width == width && _surfaceTexture.Height == height)
+        if ( _surfaceTexture is not null && _borderTexture is not null && _surfaceTexture.Width == width && _surfaceTexture.Height == height )
         {
             return;
         }
 
         // Lepas tekstur lama dari memori GPU sebelum diganti; pembersih memori .NET tidak mengurus memori GPU.
-        if (_pixelTexture is null)
+        if ( _pixelTexture is null )
         {
             _pixelTexture = new Texture2D(graphicsDevice, 1, 1);
             _pixelTexture.SetData([Color.White]);

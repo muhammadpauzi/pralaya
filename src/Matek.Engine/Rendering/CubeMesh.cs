@@ -42,19 +42,19 @@ public sealed class CubeMesh : IDisposable
         var vertices = new VertexPositionColor[FaceCount * VerticesPerFace];
         var indices = new short[FaceCount * IndicesPerFace];
 
-        for ( int faceIndex = 0; faceIndex < FaceCount; faceIndex++ )
+        for ( var faceIndex = 0; faceIndex < FaceCount; faceIndex++ )
         {
-            (Vector3 normal, Vector3 up, float brightness) = faces[faceIndex];
+            (var normal, var up, var brightness) = faces[faceIndex];
 
             /**
              * Cari arah "kanan" dari sisi ini memakai perkalian silang (Cross).
              * Arah kanan dan atas ini dipakai untuk menempatkan 4 titik sudut sisi kubus.
              */
             Vector3 right = Vector3.Cross(up, normal);
-            Vector3 faceCenter = normal * 0.5f;
+            var faceCenter = normal * 0.5f;
             Color faceColor = new Color(baseColor.ToVector3() * brightness);
 
-            int firstVertex = faceIndex * VerticesPerFace;
+            var firstVertex = faceIndex * VerticesPerFace;
             vertices[firstVertex + 0] = new VertexPositionColor(faceCenter + ( ( -right - up ) * 0.5f ), faceColor);
             vertices[firstVertex + 1] = new VertexPositionColor(faceCenter + ( ( right - up ) * 0.5f ), faceColor);
             vertices[firstVertex + 2] = new VertexPositionColor(faceCenter + ( ( right + up ) * 0.5f ), faceColor);
@@ -65,7 +65,7 @@ public sealed class CubeMesh : IDisposable
              * dibuat searah jarum jam saat dilihat dari luar, supaya kartu grafis tahu sisi ini
              * menghadap ke luar dan tidak menyembunyikannya sebagai sisi belakang.
              */
-            int firstIndex = faceIndex * IndicesPerFace;
+            var firstIndex = faceIndex * IndicesPerFace;
             indices[firstIndex + 0] = ( short )( firstVertex + 0 );
             indices[firstIndex + 1] = ( short )( firstVertex + 2 );
             indices[firstIndex + 2] = ( short )( firstVertex + 1 );
@@ -89,7 +89,7 @@ public sealed class CubeMesh : IDisposable
         graphicsDevice.SetVertexBuffer(_vertexBuffer);
         graphicsDevice.Indices = _indexBuffer;
 
-        foreach ( EffectPass pass in effect.CurrentTechnique.Passes )
+        foreach ( var pass in effect.CurrentTechnique.Passes )
         {
             pass.Apply();
             // 6 sisi x 2 segitiga = 12 segitiga

@@ -20,14 +20,14 @@ public sealed class UIScreenFade
     // Menggambar kotak hitam yang makin bening; setelah selesai tidak menggambar apa pun. Dipanggil paling akhir.
     public void Draw(SpriteBatch spriteBatch, Texture2D pixelTexture, Viewport viewport, float totalSeconds)
     {
-        float progress = (totalSeconds - _startedAtSeconds) / DurationSeconds;
-        if (progress >= 1f)
+        var progress = ( totalSeconds - _startedAtSeconds ) / DurationSeconds;
+        if ( progress >= 1f )
         {
             return;
         }
 
         // Kuadrat membuat awal pemudaran lebih lambat dan akhirnya cepat (easing keluar yang terasa alami).
-        float opacity = 1f - (progress * progress);
+        var opacity = 1f - ( progress * progress );
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend);
         spriteBatch.Draw(pixelTexture, new Rectangle(0, 0, viewport.Width, viewport.Height), Color.Black * opacity);
         spriteBatch.End();

@@ -42,17 +42,17 @@ public sealed class TerrainChunkMesh : IDisposable
         float baseWorldZ = chunkData.ChunkZ * TerrainConstants.ChunkSizeMeters;
 
         // Telusuri baris (Z) terlebih dahulu lalu kolom (X), sesuai urutan penyimpanan data di array.
-        for ( int localZ = 0; localZ < verticesPerSide; localZ++ )
+        for ( var localZ = 0; localZ < verticesPerSide; localZ++ )
         {
-            for ( int localX = 0; localX < verticesPerSide; localX++ )
+            for ( var localX = 0; localX < verticesPerSide; localX++ )
             {
                 // Ubah koordinat 2D menjadi indeks 1D memakai rumus yang sama dengan penyimpanan di Core.
-                int vertexIndex = chunkData.GetVertexIndex(localX, localZ);
-                float worldX = baseWorldX + ( localX * TerrainConstants.VertexSpacingMeters );
-                float worldZ = baseWorldZ + ( localZ * TerrainConstants.VertexSpacingMeters );
+                var vertexIndex = chunkData.GetVertexIndex(localX, localZ);
+                var worldX = baseWorldX + ( localX * TerrainConstants.VertexSpacingMeters );
+                var worldZ = baseWorldZ + ( localZ * TerrainConstants.VertexSpacingMeters );
                 // Di MonoGame, sumbu Y adalah arah ke atas (ketinggian tanah).
-                float heightY = chunkData.Heights[vertexIndex];
-                SplatWeights splatWeights = chunkData.Weights[vertexIndex];
+                var heightY = chunkData.Heights[vertexIndex];
+                var splatWeights = chunkData.Weights[vertexIndex];
 
                 /**
                  * Warna titik dipakai untuk menitipkan bobot campuran 4 jenis tanah:
@@ -71,16 +71,16 @@ public sealed class TerrainChunkMesh : IDisposable
         // Setiap kotak (quad) terdiri dari 2 segitiga, dan tiap segitiga butuh 3 indeks (total 6 indeks per kotak).
         var indices = new int[quadsPerSide * quadsPerSide * 6];
         // Penunjuk posisi penulisan berikutnya di dalam array indices.
-        int indexOffset = 0;
-        for ( int quadZ = 0; quadZ < quadsPerSide; quadZ++ )
+        var indexOffset = 0;
+        for ( var quadZ = 0; quadZ < quadsPerSide; quadZ++ )
         {
-            for ( int quadX = 0; quadX < quadsPerSide; quadX++ )
+            for ( var quadX = 0; quadX < quadsPerSide; quadX++ )
             {
                 // Hitung nomor indeks keempat sudut kotak; turun satu baris berarti melompat sebanyak verticesPerSide.
-                int topLeft = ( quadZ * verticesPerSide ) + quadX;
-                int topRight = topLeft + 1;
-                int bottomLeft = topLeft + verticesPerSide;
-                int bottomRight = bottomLeft + 1;
+                var topLeft = ( quadZ * verticesPerSide ) + quadX;
+                var topRight = topLeft + 1;
+                var bottomLeft = topLeft + verticesPerSide;
+                var bottomRight = bottomLeft + 1;
 
                 /**
                  * Rangkai dua segitiga untuk satu kotak dengan arah putaran sudut yang seragam.
@@ -132,7 +132,7 @@ public sealed class TerrainChunkMesh : IDisposable
         graphicsDevice.Indices = _indexBuffer;
 
         // Satu shader bisa punya beberapa tahap gambar (pass), meski umumnya hanya satu.
-        foreach ( EffectPass pass in effect.CurrentTechnique.Passes )
+        foreach ( var pass in effect.CurrentTechnique.Passes )
         {
             // Kirim program shader beserta semua pengaturannya ke GPU sebelum menggambar.
             pass.Apply();

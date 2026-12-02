@@ -87,7 +87,7 @@ public sealed class LocomotionAnimator
     public void EvaluatePose(Span<Quaternion> outputLocalRotations)
     {
         // Reset semua tulang ke posisi netral (tanpa putaran) dulu sebelum mengisi tulang yang bergerak.
-        for ( int boneIndex = 0; boneIndex < Skeleton19.BoneCount; boneIndex++ )
+        for ( var boneIndex = 0; boneIndex < Skeleton19.BoneCount; boneIndex++ )
         {
             outputLocalRotations[boneIndex] = Quaternion.Identity;
         }
@@ -95,21 +95,21 @@ public sealed class LocomotionAnimator
         if ( CurrentClip == LocomotionClip.Idle )
         {
             // Gerakan napas: dada mengangguk pelan maju-mundur sebesar ±0.02 radian (sekitar 1.1 derajat).
-            float breathingAngle = MathF.Sin(Phase) * 0.02f;
+            var breathingAngle = MathF.Sin(Phase) * 0.02f;
             outputLocalRotations[Skeleton19.Chest] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, breathingAngle);
         }
         else
         {
             // Lebar ayunan paha: saat berlari sekitar 37 derajat (0.65 rad), saat berjalan sekitar 23 derajat (0.40 rad).
-            float strideAmplitude = CurrentClip == LocomotionClip.Run ? 0.65f : 0.40f;
+            var strideAmplitude = CurrentClip == LocomotionClip.Run ? 0.65f : 0.40f;
             // Gelombang sinus menghasilkan ayunan maju-mundur yang mulus dan berulang.
-            float swingAngle = MathF.Sin(Phase) * strideAmplitude;
+            var swingAngle = MathF.Sin(Phase) * strideAmplitude;
             /**
              * Lutut hanya bisa menekuk ke satu arah, jadi bagian negatif dipotong dengan Max(0, ...).
              * Kaki kiri dan kanan menekuk secara bergantian hingga sekitar 31 derajat (0.55 rad).
              */
-            float leftKneeBend = MathF.Max(0f, -MathF.Sin(Phase)) * 0.55f;
-            float rightKneeBend = MathF.Max(0f, MathF.Sin(Phase)) * 0.55f;
+            var leftKneeBend = MathF.Max(0f, -MathF.Sin(Phase)) * 0.55f;
+            var rightKneeBend = MathF.Max(0f, MathF.Sin(Phase)) * 0.55f;
 
             // Paha kiri dan kanan berayun berlawanan arah (tanda + dan -) maju-mundur.
             outputLocalRotations[Skeleton19.Thigh_L] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, swingAngle);

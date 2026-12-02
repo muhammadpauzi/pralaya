@@ -1,6 +1,5 @@
 using Matek.Core.UI;
 using Matek.Engine.Input;
-using Microsoft.Xna.Framework;
 
 namespace Matek.Engine.UI.Layout;
 
@@ -16,14 +15,14 @@ public static class UILayout
      * minTop menjaga jarak minimal dari tepi atas agar blok tidak terpotong saat jendela terlalu pendek.
      */
     public static float CenteredTop(float containerHeight, float contentHeight, float minTop = 20f) =>
-        MathF.Round(Math.Max(minTop, (containerHeight - contentHeight) * 0.5f));
+        MathF.Round(Math.Max(minTop, ( containerHeight - contentHeight ) * 0.5f));
 
     /**
      * Tinggi total sebuah kolom berisi itemCount item yang sama tinggi dengan jarak gap di antaranya.
      * Jarak hanya ada di sela-sela item, jadi jumlahnya (itemCount - 1).
      */
     public static float ColumnHeight(int itemCount, float itemHeight, float gap) =>
-        itemCount <= 0 ? 0f : (itemCount * itemHeight) + ((itemCount - 1) * gap);
+        itemCount <= 0 ? 0f : ( itemCount * itemHeight ) + ( ( itemCount - 1 ) * gap );
 
     /**
      * Mengisi kotak-kotak untuk kolom item berukuran sama: rata tengah terhadap centerX, dimulai dari top ke bawah.
@@ -31,11 +30,11 @@ public static class UILayout
      */
     public static void ArrangeColumn(RectI[] output, float centerX, float top, int itemWidth, int itemHeight, int gap)
     {
-        int left = (int)MathF.Round(centerX - (itemWidth * 0.5f));
-        int firstTop = (int)MathF.Round(top);
-        for (int itemIndex = 0; itemIndex < output.Length; itemIndex++)
+        var left = ( int )MathF.Round(centerX - ( itemWidth * 0.5f ));
+        var firstTop = ( int )MathF.Round(top);
+        for ( var itemIndex = 0; itemIndex < output.Length; itemIndex++ )
         {
-            output[itemIndex] = new RectI(left, firstTop + (itemIndex * (itemHeight + gap)), itemWidth, itemHeight);
+            output[itemIndex] = new RectI(left, firstTop + ( itemIndex * ( itemHeight + gap ) ), itemWidth, itemHeight);
         }
     }
 
@@ -45,12 +44,12 @@ public static class UILayout
      */
     public static void ArrangeRow(RectI[] output, float centerX, float top, int itemWidth, int itemHeight, int gap)
     {
-        float totalWidth = ColumnHeight(output.Length, itemWidth, gap);
-        int firstLeft = (int)MathF.Round(centerX - (totalWidth * 0.5f));
-        int rowTop = (int)MathF.Round(top);
-        for (int itemIndex = 0; itemIndex < output.Length; itemIndex++)
+        var totalWidth = ColumnHeight(output.Length, itemWidth, gap);
+        var firstLeft = ( int )MathF.Round(centerX - ( totalWidth * 0.5f ));
+        var rowTop = ( int )MathF.Round(top);
+        for ( var itemIndex = 0; itemIndex < output.Length; itemIndex++ )
         {
-            output[itemIndex] = new RectI(firstLeft + (itemIndex * (itemWidth + gap)), rowTop, itemWidth, itemHeight);
+            output[itemIndex] = new RectI(firstLeft + ( itemIndex * ( itemWidth + gap ) ), rowTop, itemWidth, itemHeight);
         }
     }
 
@@ -64,16 +63,16 @@ public static class UILayout
          * Jika mouse diam dan tidak diklik, abaikan saja. Tanpa pengecekan ini, kursor yang kebetulan diam
          * di atas satu item akan terus memaksa pilihan kembali ke item itu saat pemain menekan tombol panah.
          */
-        if (!inputRouter.HasMouseMoved && !inputRouter.IsLeftClickJustPressed)
+        if ( !inputRouter.HasMouseMoved && !inputRouter.IsLeftClickJustPressed )
         {
             return -1;
         }
 
         // Mengecek satu per satu apakah titik mouse berada di dalam kotak.
-        Point mousePoint = inputRouter.MousePosition;
-        for (int itemIndex = 0; itemIndex < rects.Length; itemIndex++)
+        var mousePoint = inputRouter.MousePosition;
+        for ( var itemIndex = 0; itemIndex < rects.Length; itemIndex++ )
         {
-            if (rects[itemIndex].Contains(mousePoint.X, mousePoint.Y))
+            if ( rects[itemIndex].Contains(mousePoint.X, mousePoint.Y) )
             {
                 return itemIndex;
             }

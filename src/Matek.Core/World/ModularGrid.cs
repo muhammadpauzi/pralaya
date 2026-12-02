@@ -100,7 +100,7 @@ public sealed class ModularGrid
         }
 
         // Ambil salinan data potongan dari daftar.
-        ModularCellPiece piece = _pieces[pieceIndex];
+        var piece = _pieces[pieceIndex];
         // Hanya kusen pintu yang memiliki daun pintu yang bisa digerakkan.
         if ( piece.Kind != ModularPieceKind.WallDoorFrame )
         {
@@ -120,9 +120,9 @@ public sealed class ModularGrid
     public void UpdateDoors(float elapsedSeconds, float angularSpeed = 5.0f)
     {
         // Memakai loop for dengan indeks agar bisa menulis balik perubahan struct ke dalam daftar.
-        for ( int pieceIndex = 0; pieceIndex < _pieces.Count; pieceIndex++ )
+        for ( var pieceIndex = 0; pieceIndex < _pieces.Count; pieceIndex++ )
         {
-            ModularCellPiece piece = _pieces[pieceIndex];
+            var piece = _pieces[pieceIndex];
             // Lewati potongan bangunan yang bukan pintu.
             if ( piece.Kind != ModularPieceKind.WallDoorFrame )
             {
@@ -130,11 +130,11 @@ public sealed class ModularGrid
             }
 
             // Sudut target: terbuka penuh = 90 derajat (π/2 radian), tertutup = 0.
-            float targetAngle = piece.IsDoorOpen ? MathF.PI * 0.5f : 0f;
+            var targetAngle = piece.IsDoorOpen ? MathF.PI * 0.5f : 0f;
             // Selisih sudut yang masih harus ditempuh (bisa negatif saat pintu menutup).
-            float angleDelta = targetAngle - piece.DoorOpenAngleRadians;
+            var angleDelta = targetAngle - piece.DoorOpenAngleRadians;
             // Jarak putar maksimal pada langkah ini, agar kecepatan pintu sama di semua frame rate.
-            float maxStep = angularSpeed * elapsedSeconds;
+            var maxStep = angularSpeed * elapsedSeconds;
 
             if ( MathF.Abs(angleDelta) <= maxStep )
             {

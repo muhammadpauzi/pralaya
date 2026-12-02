@@ -48,7 +48,7 @@ public sealed class TerrainChunkData
         ChunkX = chunkX;
         ChunkZ = chunkZ;
         // Total 33 x 33 = 1089 titik sudut dalam satu petak tanah.
-        int vertexCount = TerrainConstants.VerticesPerSide * TerrainConstants.VerticesPerSide;
+        var vertexCount = TerrainConstants.VerticesPerSide * TerrainConstants.VerticesPerSide;
         Heights = new float[vertexCount];
         Weights = new SplatWeights[vertexCount];
 
@@ -69,7 +69,7 @@ public sealed class TerrainChunkData
      */
     public void SetVertex(int localX, int localZ, float heightY, SplatWeights weights)
     {
-        int vertexIndex = GetVertexIndex(localX, localZ);
+        var vertexIndex = GetVertexIndex(localX, localZ);
         Heights[vertexIndex] = heightY;
         Weights[vertexIndex] = weights;
     }
@@ -81,22 +81,22 @@ public sealed class TerrainChunkData
     public void CarveWaterBasin(int centerX, int centerZ, float radiusMeters)
     {
         // Memakai jarak kuadrat agar tidak perlu menghitung akar kuadrat di setiap titik (lebih cepat).
-        float radiusSquared = radiusMeters * radiusMeters;
+        var radiusSquared = radiusMeters * radiusMeters;
         // Cincin tepian kolam selebar 2 meter di luar lingkaran utama.
-        float bankRadiusSquared = ( radiusMeters + 2.0f ) * ( radiusMeters + 2.0f );
+        var bankRadiusSquared = ( radiusMeters + 2.0f ) * ( radiusMeters + 2.0f );
 
         /**
          * Periksa semua titik baris demi baris (Z di luar, X di dalam) agar pembacaan array
          * berurutan dan ramah terhadap memori CPU.
          */
-        for ( int localZ = 0; localZ < TerrainConstants.VerticesPerSide; localZ++ )
+        for ( var localZ = 0; localZ < TerrainConstants.VerticesPerSide; localZ++ )
         {
-            for ( int localX = 0; localX < TerrainConstants.VerticesPerSide; localX++ )
+            for ( var localX = 0; localX < TerrainConstants.VerticesPerSide; localX++ )
             {
                 // Hitung jarak kuadrat dari titik ini ke pusat kolam (jarak antar titik 1 meter).
                 float deltaX = localX - centerX;
                 float deltaZ = localZ - centerZ;
-                float distanceSquared = ( deltaX * deltaX ) + ( deltaZ * deltaZ );
+                var distanceSquared = ( deltaX * deltaX ) + ( deltaZ * deltaZ );
 
                 if ( distanceSquared <= radiusSquared )
                 {

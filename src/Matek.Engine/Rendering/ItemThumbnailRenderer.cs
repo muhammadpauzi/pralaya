@@ -54,7 +54,7 @@ public sealed class ItemThumbnailRenderer
          * Simpan tujuan gambar sebelumnya (biasanya layar utama) supaya bisa dikembalikan lagi
          * setelah kita selesai menggambar ikon.
          */
-        RenderTargetBinding[] previousTargets = _graphicsDevice.GetRenderTargets();
+        var previousTargets = _graphicsDevice.GetRenderTargets();
         // Arahkan semua perintah gambar berikutnya ke kanvas tekstur ikon, bukan ke layar.
         _graphicsDevice.SetRenderTarget(renderTarget);
         // Bersihkan kanvas dengan warna transparan agar ikon bisa ditempel di atas panel UI mana saja.
@@ -72,7 +72,7 @@ public sealed class ItemThumbnailRenderer
         Matrix projectionMatrix = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(38f), 1.0f, 0.05f, 20f);
 
         // Satu file model .glb bisa terdiri dari beberapa bagian mesh yang masing-masing punya shader sendiri.
-        foreach ( ModelMesh mesh in model.Meshes )
+        foreach ( var mesh in model.Meshes )
         {
             // Setiap bagian memakai BasicEffect bawaan MonoGame untuk mengatur posisi dan pencahayaan.
             foreach ( BasicEffect basicEffect in mesh.Effects )

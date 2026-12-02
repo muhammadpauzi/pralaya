@@ -70,7 +70,7 @@ public sealed class SimEntity
          * Array yang baru dibuat berisi angka nol semua. Rotasi dan matriks nol tidak valid
          * (bisa membuat model 3D gepeng), jadi kita isi Identity yang berarti "posisi netral".
          */
-        for ( int boneIndex = 0; boneIndex < Skeleton19.BoneCount; boneIndex++ )
+        for ( var boneIndex = 0; boneIndex < Skeleton19.BoneCount; boneIndex++ )
         {
             LocalBoneRotations[boneIndex] = Quaternion.Identity;
             WorldBoneMatrices[boneIndex] = Matrix4x4.Identity;
@@ -87,7 +87,7 @@ public sealed class SimEntity
          * Kita hanya menghitung kecepatan mendatar (X dan Z) karena gerakan naik-turun
          * tidak memengaruhi langkah kaki. Vector2 adalah tipe nilai kecil, jadi tidak membebani memori.
          */
-        float planarSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
+        var planarSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
         // Pilih animasi dan majukan siklus langkah sesuai kecepatan agar kaki tidak meluncur.
         Animator.Update(elapsedSeconds, planarSpeed);
         // Tulis rotasi lokal tiap tulang ke dalam array yang sudah disiapkan.
@@ -97,12 +97,12 @@ public sealed class SimEntity
          * Hitung sudut hadap (putaran di sumbu Y) dari arah Forward.
          * Atan2(X, Z) menghasilkan 0 saat menghadap ke arah +Z.
          */
-        float yawRadians = MathF.Atan2(Forward.X, Forward.Z);
+        var yawRadians = MathF.Atan2(Forward.X, Forward.Z);
         /**
          * Matriks akar menggabungkan putaran badan lalu perpindahan posisi di dunia.
          * Di System.Numerics, A * B berarti terapkan A lebih dulu, baru B.
          */
-        Matrix4x4 rootWorldMatrix = Matrix4x4.CreateRotationY(yawRadians) * Matrix4x4.CreateTranslation(Position);
+        var rootWorldMatrix = Matrix4x4.CreateRotationY(yawRadians) * Matrix4x4.CreateTranslation(Position);
         // Hitung posisi akhir seluruh tulang dari pangkal hingga ujung jari ke dalam WorldBoneMatrices.
         Skeleton19.ComputeWorldMatrices(
             rootWorldMatrix,

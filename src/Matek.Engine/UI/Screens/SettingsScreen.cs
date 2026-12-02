@@ -49,18 +49,18 @@ public sealed class SettingsScreen
         ComputeLayout(viewport);
 
         // Pindah tab lewat A/D, panah kiri/kanan, D-Pad, atau stik kiri; berputar dari ujung ke ujung.
-        if (inputRouter.IsMenuLeftPressed())
+        if ( inputRouter.IsMenuLeftPressed() )
         {
             State.MoveTab(-1);
         }
-        else if (inputRouter.IsMenuRightPressed())
+        else if ( inputRouter.IsMenuRightPressed() )
         {
             State.MoveTab(1);
         }
 
         // Mouse: klik tab untuk berpindah (hover saja tidak berpindah, supaya tidak berpindah tak sengaja).
-        int pointerIndex = _tabBar.FindPointerSelection(inputRouter);
-        if (pointerIndex >= 0 && inputRouter.IsLeftClickJustPressed)
+        var pointerIndex = _tabBar.FindPointerSelection(inputRouter);
+        if ( pointerIndex >= 0 && inputRouter.IsLeftClickJustPressed )
         {
             State.SetTab(pointerIndex);
         }
@@ -82,12 +82,12 @@ public sealed class SettingsScreen
     {
         graphicsDevice.Clear(Color.Black);
 
-        if (titleFont is not null)
+        if ( titleFont is not null )
         {
             _titleLineHeight = titleFont.LineSpacing;
         }
 
-        if (uiFont is not null)
+        if ( uiFont is not null )
         {
             _contentLineHeight = uiFont.LineSpacing;
         }
@@ -99,19 +99,19 @@ public sealed class SettingsScreen
         // Efek latar: debu emas melayang di belakang semua elemen.
         UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
 
-        if (titleFont is not null)
+        if ( titleFont is not null )
         {
             UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, UITheme.GoldLight);
         }
 
-        if (uiFont is not null)
+        if ( uiFont is not null )
         {
             _tabBar.Draw(spriteBatch, uiFont, SettingsMenuState.Labels, State.SelectedIndex, totalSeconds);
             UITheme.DrawCenteredText(spriteBatch, uiFont, PlaceholderText, _centerX, _contentTop, UITheme.GoldMuted);
         }
 
-        SpriteFont? hintFont = smallFont ?? uiFont;
-        if (hintFont is not null)
+        var hintFont = smallFont ?? uiFont;
+        if ( hintFont is not null )
         {
             ControlHintBar.DrawCenteredAtBottom(
                 spriteBatch,
@@ -129,7 +129,7 @@ public sealed class SettingsScreen
     // Menghitung posisi judul, tab, dan isi agar seluruh blok berada tepat di tengah layar secara vertikal.
     private void ComputeLayout(Viewport viewport)
     {
-        float blockHeight = _titleLineHeight + TitleGapPx + UITabBar.Height + ContentGapPx + _contentLineHeight;
+        var blockHeight = _titleLineHeight + TitleGapPx + UITabBar.Height + ContentGapPx + _contentLineHeight;
 
         _centerX = viewport.Width * 0.5f;
         _titleTop = UILayout.CenteredTop(viewport.Height, blockHeight);

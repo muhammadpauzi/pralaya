@@ -1,7 +1,5 @@
-using Matek.Core.Entities;
 using Matek.Core.Simulation;
 using Matek.Core.UI;
-using Matek.Core.World;
 using Matek.Engine.Camera;
 using Matek.Engine.Input;
 using Matek.Engine.Rendering;
@@ -50,7 +48,7 @@ public sealed class SurvivalGame : Game
     // Penanda layar mana yang sedang tampil sekarang (Splash -> MainMenu -> Gameplay).
     private GameScreenId _activeScreen;
     // Layar yang digambar pada frame sebelumnya; dipakai untuk mendeteksi pergantian layar dan memulai pemudaran.
-    private GameScreenId _lastDrawnScreen = (GameScreenId)255;
+    private GameScreenId _lastDrawnScreen = ( GameScreenId )255;
     private readonly UIScreenFade _screenFade = new();
 
     /**
@@ -119,7 +117,7 @@ public sealed class SurvivalGame : Game
          */
         Window.ClientSizeChanged += (_, _) =>
         {
-            Rectangle clientBounds = Window.ClientBounds;
+            var clientBounds = Window.ClientBounds;
             // Saat jendela diperkecil ke taskbar (minimize), ukurannya bisa 0; abaikan karena kanvas 0x0 tidak sah.
             if ( clientBounds.Width <= 0 || clientBounds.Height <= 0 )
             {
@@ -168,7 +166,7 @@ public sealed class SurvivalGame : Game
         _playerCubeMesh = new CubeMesh(GraphicsDevice, UITheme.GoldLight);
 
         // Kirim data semua petak tanah dari CPU ke memori kartu grafis satu kali saja (5x5 = 25 mesh).
-        foreach ( TerrainChunkData chunk in _simulationWorld.Chunks )
+        foreach ( var chunk in _simulationWorld.Chunks )
         {
             _chunkMeshes.Add(new TerrainChunkMesh(GraphicsDevice, chunk));
         }
@@ -190,7 +188,7 @@ public sealed class SurvivalGame : Game
         ApplySwapchainSizeWorkaround();
         ApplyPendingResize(( float )gameTime.ElapsedGameTime.TotalSeconds);
         // Durasi frame ini dalam detik; mengalikan kecepatan gerak dengan angka ini membuat laju pemain sama di semua FPS.
-        float elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
+        var elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
         // Baca input SEKALI saja per frame agar deteksi tombol "baru ditekan" seragam di seluruh bagian game.
         _inputRouter.Update();
 
@@ -216,7 +214,7 @@ public sealed class SurvivalGame : Game
              * Nilainya bisa null jika belum ada tombol menu yang dipilih pada frame ini.
              * Ukuran layar (Viewport) dikirim agar menu tahu posisi kotak tombol untuk klik mouse.
              */
-            MainMenuOption? chosenOption = _mainMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
+            var chosenOption = _mainMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
             if ( chosenOption == MainMenuOption.StartNewGame )
             {
                 _activeScreen = GameScreenId.Gameplay;
@@ -250,7 +248,7 @@ public sealed class SurvivalGame : Game
 
         // 4. Saat Bermain & Menu Jeda (Pause)
         // Menu jeda selalu diperbarui agar bisa mendeteksi tombol Esc/Start kapan saja.
-        PauseMenuOption? pauseAction = _pauseMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
+        var pauseAction = _pauseMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
         if ( pauseAction == PauseMenuOption.QuitToDesktop )
         {
             Exit();
@@ -282,7 +280,7 @@ public sealed class SurvivalGame : Game
      */
     protected override void Draw(GameTime gameTime)
     {
-        float totalSeconds = ( float )gameTime.TotalGameTime.TotalSeconds;
+        var totalSeconds = ( float )gameTime.TotalGameTime.TotalSeconds;
 
         // Layar berganti sejak frame lalu: mulai pemudaran dari hitam agar transisinya halus.
         if ( _activeScreen != _lastDrawnScreen )
@@ -383,7 +381,7 @@ public sealed class SurvivalGame : Game
          * Urutannya dibuat terbalik dari urutan pembuatan (yang dibuat belakangan dilepas lebih dulu).
          */
         _uiRenderTarget?.Dispose();
-        foreach ( TerrainChunkMesh chunkMesh in _chunkMeshes )
+        foreach ( var chunkMesh in _chunkMeshes )
         {
             chunkMesh.Dispose();
         }
@@ -457,7 +455,7 @@ public sealed class SurvivalGame : Game
 
         // Ambil ukuran jendela TERBARU saat ini agar ukuran akhir benar-benar akurat.
         _hasPendingResize = false;
-        Rectangle clientBounds = Window.ClientBounds;
+        var clientBounds = Window.ClientBounds;
         // Abaikan jika jendela sedang diminimize (lebar atau tinggi 0).
         if ( clientBounds.Width <= 0 || clientBounds.Height <= 0 )
         {
@@ -495,7 +493,7 @@ public sealed class SurvivalGame : Game
         _fallbackTerrainEffect.View = _camera.View;
         _fallbackTerrainEffect.Projection = _camera.Projection;
         // Satu draw call per chunk (25 total). Loop for, bukan foreach, agar jelas tanpa alokasi di Draw.
-        for ( int chunkIndex = 0; chunkIndex < _chunkMeshes.Count; chunkIndex++ )
+        for ( var chunkIndex = 0; chunkIndex < _chunkMeshes.Count; chunkIndex++ )
         {
             _chunkMeshes[chunkIndex].Draw(GraphicsDevice, _fallbackTerrainEffect);
         }
@@ -505,8 +503,8 @@ public sealed class SurvivalGame : Game
          * Posisi pemain ada di kaki, jadi kubus diangkat 0.5m agar alasnya pas di tanah.
          * Atan2(X, Z) mengubah arah hadap menjadi sudut putar (yaw) sehingga kubus ikut berbalik saat berjalan.
          */
-        SimEntity player = _simulationWorld.Player;
-        float yawRadians = MathF.Atan2(player.Forward.X, player.Forward.Z);
+        var player = _simulationWorld.Player;
+        var yawRadians = MathF.Atan2(player.Forward.X, player.Forward.Z);
         _characterEffect.World =
             Matrix.CreateRotationY(yawRadians) *
             Matrix.CreateTranslation(player.Position.X, player.Position.Y + 0.5f, player.Position.Z);
@@ -522,8 +520,8 @@ public sealed class SurvivalGame : Game
     private void EnsureUiRenderTarget()
     {
         // Math.Max(1, ...) memastikan ukuran minimal 1x1 agar pembuatan RenderTarget2D tidak error saat ukuran 0.
-        int viewportWidth = Math.Max(1, GraphicsDevice.Viewport.Width);
-        int viewportHeight = Math.Max(1, GraphicsDevice.Viewport.Height);
+        var viewportWidth = Math.Max(1, GraphicsDevice.Viewport.Width);
+        var viewportHeight = Math.Max(1, GraphicsDevice.Viewport.Height);
 
         // Jika belum dibuat atau ukurannya berbeda setelah resize, buang yang lama lalu buat yang baru.
         if ( _uiRenderTarget is null || _uiRenderTarget.Width != viewportWidth || _uiRenderTarget.Height != viewportHeight )

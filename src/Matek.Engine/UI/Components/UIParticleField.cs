@@ -20,7 +20,7 @@ public static class UIParticleField
      */
     private static uint Hash(uint value)
     {
-        value = (value ^ 61u) ^ (value >> 16);
+        value = ( value ^ 61u ) ^ ( value >> 16 );
         value *= 9u;
         value ^= value >> 4;
         value *= 0x27d4eb2du;
@@ -29,32 +29,32 @@ public static class UIParticleField
     }
 
     // Hash dijadikan angka pecahan 0..1.
-    private static float Hash01(uint value) => (Hash(value) & 0xFFFFFF) / (float)0x1000000;
+    private static float Hash01(uint value) => ( Hash(value) & 0xFFFFFF ) / ( float )0x1000000;
 
     // Menggambar semua butiran. Harus dipanggil di antara spriteBatch.Begin dan End.
     public static void Draw(SpriteBatch spriteBatch, Texture2D pixelTexture, Viewport viewport, float totalSeconds, float opacity = 1f)
     {
-        for (uint particleIndex = 0; particleIndex < ParticleCount; particleIndex++)
+        for ( uint particleIndex = 0; particleIndex < ParticleCount; particleIndex++ )
         {
             // Tiap butir: posisi X awal, kecepatan naik (px/detik), ukuran, dan fase kedip yang berbeda-beda.
-            float startX = Hash01(particleIndex * 4u);
-            float speed = 8f + (Hash01((particleIndex * 4u) + 1u) * 22f);
-            float size = 1f + MathF.Floor(Hash01((particleIndex * 4u) + 2u) * 2.99f);
-            float phase = Hash01((particleIndex * 4u) + 3u) * MathF.Tau;
+            var startX = Hash01(particleIndex * 4u);
+            var speed = 8f + ( Hash01(( particleIndex * 4u ) + 1u) * 22f );
+            var size = 1f + MathF.Floor(Hash01(( particleIndex * 4u ) + 2u) * 2.99f);
+            var phase = Hash01(( particleIndex * 4u ) + 3u) * MathF.Tau;
 
             // Y naik terus lalu berputar kembali dari bawah; Math.Abs + % menjaga hasil tetap 0..tinggi layar.
-            float travelled = (startX * viewport.Height) + (totalSeconds * speed);
-            float positionY = viewport.Height - (travelled % (viewport.Height + 20f));
+            var travelled = ( startX * viewport.Height ) + ( totalSeconds * speed );
+            var positionY = viewport.Height - ( travelled % ( viewport.Height + 20f ) );
             // Goyangan X halus memakai sin supaya gerakannya melayang, bukan lurus kaku.
-            float positionX = (startX * viewport.Width) + (MathF.Sin((totalSeconds * 0.4f) + phase) * 14f);
+            var positionX = ( startX * viewport.Width ) + ( MathF.Sin(( totalSeconds * 0.4f ) + phase) * 14f );
 
             // Kedip: sin -1..1 diubah menjadi 0..1, dikecilkan agar butiran tetap halus (maks 35% kepekatan).
-            float twinkle = 0.5f + (0.5f * MathF.Sin((totalSeconds * 1.5f) + phase));
-            Color color = UITheme.GoldLight * (0.35f * twinkle * opacity);
+            var twinkle = 0.5f + ( 0.5f * MathF.Sin(( totalSeconds * 1.5f ) + phase) );
+            var color = UITheme.GoldLight * ( 0.35f * twinkle * opacity );
 
             spriteBatch.Draw(
                 pixelTexture,
-                new Rectangle((int)positionX, (int)positionY, (int)size, (int)size),
+                new Rectangle(( int )positionX, ( int )positionY, ( int )size, ( int )size),
                 color
             );
         }

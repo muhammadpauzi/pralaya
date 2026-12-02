@@ -66,7 +66,7 @@ public sealed class SplashScreen
         }
 
         // Mengukur lebar dan tinggi teks logo pada skala 1, lalu dikalikan LogoScale agar sesuai ukuran tampilnya.
-        Vector2 logoSize = logoFont.MeasureString(LogoText) * LogoScale;
+        var logoSize = logoFont.MeasureString(LogoText) * LogoScale;
         // Rumus rata tengah: (ukuran layar - ukuran teks) * 0.5f membagi sisa ruang secara merata di kedua sisi.
         Vector2 logoPosition = new(
             ( viewport.Width - logoSize.X ) * 0.5f,

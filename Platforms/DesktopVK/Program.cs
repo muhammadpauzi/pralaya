@@ -18,7 +18,7 @@ using Matek.Engine;
  * Kalau ingin menyalakan layar Splash lagi, jalankan dengan argumen: -- --screen Splash.
  * Fungsi Parse akan membaca "--screen <Nama>" dari args, atau memakai MainMenu jika tidak ada.
  */
-GameScreenId startScreen = StartScreenArguments.Parse(args, GameScreenId.MainMenu);
+var startScreen = StartScreenArguments.Parse(args, GameScreenId.MainMenu);
 
 /**
  * Kata kunci "using var" memastikan objek game dibersihkan otomatis saat program selesai,

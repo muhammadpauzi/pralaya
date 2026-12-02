@@ -50,7 +50,7 @@ public sealed class HudRenderer
         InputDeviceKind activeDevice)
     {
         // Pakai font kecil jika ada; jika tidak, font UI biasa. Tanpa font sama sekali, HUD tidak digambar.
-        SpriteFont? hudFont = smallFont ?? uiFont;
+        var hudFont = smallFont ?? uiFont;
         if ( hudFont is null )
         {
             return;
@@ -60,7 +60,7 @@ public sealed class HudRenderer
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
 
         // Angka nyawa 0..100: rasio 0..1 dikali 100 lalu dibulatkan; Append(int) tidak membuat string baru.
-        float healthRatio = simulationWorld.Player.HealthRatio;
+        var healthRatio = simulationWorld.Player.HealthRatio;
         _hudBuffer.Clear();
         _hudBuffer.Append(( int )MathF.Round(healthRatio * 100f));
 
@@ -68,9 +68,9 @@ public sealed class HudRenderer
          * Ukuran panel = label + bar + angka (lebar angka "100" sebagai patokan agar panel tidak melebar-menyempit)
          * + jarak antar elemen + ruang tepi. Tingginya satu baris font + ruang tepi atas dan bawah.
          */
-        float labelWidth = hudFont.MeasureString(HealthLabel).X;
-        float valueWidth = hudFont.MeasureString("100").X;
-        int lineHeight = hudFont.LineSpacing;
+        var labelWidth = hudFont.MeasureString(HealthLabel).X;
+        var valueWidth = hudFont.MeasureString("100").X;
+        var lineHeight = hudFont.LineSpacing;
         var panelRectangle = new Rectangle(
             MarginPx,
             MarginPx,
@@ -88,8 +88,8 @@ public sealed class HudRenderer
         cursorX += labelWidth + RowGapPx;
 
         // Bar nyawa: lintasan gelap penuh, lalu isian emas selebar rasio nyawa. Dipusatkan vertikal terhadap baris teks.
-        int barX = ( int )MathF.Round(cursorX);
-        int barY = ( int )MathF.Round(textTop + ( ( lineHeight - HealthBarHeightPx ) * 0.5f ));
+        var barX = ( int )MathF.Round(cursorX);
+        var barY = ( int )MathF.Round(textTop + ( ( lineHeight - HealthBarHeightPx ) * 0.5f ));
         spriteBatch.Draw(pixelTexture, new Rectangle(barX, barY, HealthBarWidthPx, HealthBarHeightPx), Color.Black * 0.6f);
         spriteBatch.Draw(
             pixelTexture,
@@ -104,7 +104,7 @@ public sealed class HudRenderer
          * Pita gelap transparan selebar layar di belakang bar petunjuk tombol: tanpa ini, teks abu-abu
          * akan tenggelam di atas warna tanah yang terang. Tingginya = tinggi tombol + jarak bawah di kedua sisi.
          */
-        int hintStripHeight = ControlHintBar.Height(hudFont) + ( HintBottomMarginPx * 2 );
+        var hintStripHeight = ControlHintBar.Height(hudFont) + ( HintBottomMarginPx * 2 );
         spriteBatch.Draw(
             pixelTexture,
             new Rectangle(0, viewport.Height - hintStripHeight, viewport.Width, hintStripHeight),

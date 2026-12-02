@@ -51,7 +51,7 @@ public sealed class SpatialHashGrid
          * Siapkan wadah kosong sejak awal agar fungsi Insert() tidak perlu memesan memori baru.
          * Kapasitas awal 8 karakter per wadah sudah cukup untuk kepadatan normal satu petak.
          */
-        for ( int bucketIndex = 0; bucketIndex < initialBucketCapacity; bucketIndex++ )
+        for ( var bucketIndex = 0; bucketIndex < initialBucketCapacity; bucketIndex++ )
         {
             _bucketPool.Push(new List<int>(8));
         }
@@ -66,7 +66,7 @@ public sealed class SpatialHashGrid
          * Kembalikan semua wadah yang terpakai ke pool. Memanggil Clear() pada List hanya mereset
          * jumlah isinya ke nol tanpa melepas memori internalnya, jadi bisa langsung dipakai lagi.
          */
-        for ( int bucketIndex = 0; bucketIndex < _usedBuckets.Count; bucketIndex++ )
+        for ( var bucketIndex = 0; bucketIndex < _usedBuckets.Count; bucketIndex++ )
         {
             var bucket = _usedBuckets[bucketIndex];
             bucket.Clear();
@@ -84,9 +84,9 @@ public sealed class SpatialHashGrid
     public void Insert(int entityIndex, float worldX, float worldZ)
     {
         // Ubah meter menjadi nomor petak, dibulatkan ke bawah agar posisi negatif (misal -0.5) masuk petak -1.
-        int cellX = FastFloor(worldX * _inverseCellSize);
-        int cellZ = FastFloor(worldZ * _inverseCellSize);
-        long cellKey = PackKey(cellX, cellZ);
+        var cellX = FastFloor(worldX * _inverseCellSize);
+        var cellZ = FastFloor(worldZ * _inverseCellSize);
+        var cellKey = PackKey(cellX, cellZ);
 
         // Cek apakah petak ini sudah punya wadah; jika belum, ambil dari pool.
         if ( !_cells.TryGetValue(cellKey, out var bucket) )
@@ -113,21 +113,21 @@ public sealed class SpatialHashGrid
         queryResults.Clear();
 
         // Hitung batas petak paling kiri/kanan dan atas/bawah yang tersentuh kotak pencarian.
-        int minCellX = FastFloor(( centerX - radius ) * _inverseCellSize);
-        int maxCellX = FastFloor(( centerX + radius ) * _inverseCellSize);
-        int minCellZ = FastFloor(( centerZ - radius ) * _inverseCellSize);
-        int maxCellZ = FastFloor(( centerZ + radius ) * _inverseCellSize);
+        var minCellX = FastFloor(( centerX - radius ) * _inverseCellSize);
+        var maxCellX = FastFloor(( centerX + radius ) * _inverseCellSize);
+        var minCellZ = FastFloor(( centerZ - radius ) * _inverseCellSize);
+        var maxCellZ = FastFloor(( centerZ + radius ) * _inverseCellSize);
 
         // Periksa semua petak di dalam rentang batas tersebut (batas akhir ikut diperiksa dengan <=).
-        for ( int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++ )
+        for ( var cellZ = minCellZ; cellZ <= maxCellZ; cellZ++ )
         {
-            for ( int cellX = minCellX; cellX <= maxCellX; cellX++ )
+            for ( var cellX = minCellX; cellX <= maxCellX; cellX++ )
             {
                 // Jika petak tidak ada di kamus berarti petaknya kosong, jadi langsung dilewati.
                 if ( _cells.TryGetValue(PackKey(cellX, cellZ), out var bucket) )
                 {
                     // Salin semua nomor urut karakter di wadah ini ke daftar hasil.
-                    for ( int itemIndex = 0; itemIndex < bucket.Count; itemIndex++ )
+                    for ( var itemIndex = 0; itemIndex < bucket.Count; itemIndex++ )
                     {
                         queryResults.Add(bucket[itemIndex]);
                     }

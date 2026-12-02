@@ -48,19 +48,19 @@ public static class InputDeviceClassifier
          * Tanda tanya pada "string?" artinya nilainya boleh kosong (null).
          * Jika nama perangkat kosong atau tidak diketahui, pakai Xbox sebagai pilihan paling aman.
          */
-        if (string.IsNullOrEmpty(displayName))
+        if ( string.IsNullOrEmpty(displayName) )
         {
             return InputDeviceKind.Xbox;
         }
 
         // Periksa setiap kata kunci PlayStation di atas satu per satu.
-        foreach (string marker in PlayStationNameMarkers)
+        foreach ( var marker in PlayStationNameMarkers )
         {
             /**
              * Cocokkan teks tanpa membedakan huruf besar/kecil dan tanpa aturan bahasa tertentu,
              * sehingga lebih cepat dan konsisten untuk nama perangkat teknis.
              */
-            if (displayName.Contains(marker, StringComparison.OrdinalIgnoreCase))
+            if ( displayName.Contains(marker, StringComparison.OrdinalIgnoreCase) )
             {
                 return InputDeviceKind.PlayStation;
             }

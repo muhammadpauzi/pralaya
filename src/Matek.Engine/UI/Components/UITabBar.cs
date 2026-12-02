@@ -46,9 +46,9 @@ public sealed class UITabBar
     {
         _hover.Update(totalSeconds, selectedIndex);
 
-        for (int tabIndex = 0; tabIndex < labels.Length; tabIndex++)
+        for ( var tabIndex = 0; tabIndex < labels.Length; tabIndex++ )
         {
-            RectI tabRect = _tabRects[tabIndex];
+            var tabRect = _tabRects[tabIndex];
             _button.Draw(
                 spriteBatch,
                 font,

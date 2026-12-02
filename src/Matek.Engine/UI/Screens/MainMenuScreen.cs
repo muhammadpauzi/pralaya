@@ -57,29 +57,29 @@ public sealed class MainMenuScreen
         ComputeLayout(viewport);
 
         // Gerakkan pilihan naik/turun lewat Keyboard (W/S/Panah) atau GamePad (D-Pad/Stick).
-        if (inputRouter.IsMenuUpPressed())
+        if ( inputRouter.IsMenuUpPressed() )
         {
             State.MoveSelection(-1);
         }
-        else if (inputRouter.IsMenuDownPressed())
+        else if ( inputRouter.IsMenuDownPressed() )
         {
             State.MoveSelection(1);
         }
 
         // Mouse: mengarahkan kursor akan memindahkan pilihan; klik kiri langsung memilih tombol tersebut.
-        int pointerIndex = _menuList.FindPointerSelection(inputRouter);
-        if (pointerIndex >= 0)
+        var pointerIndex = _menuList.FindPointerSelection(inputRouter);
+        if ( pointerIndex >= 0 )
         {
             State.SetSelection(pointerIndex);
             // Klik kiri di atas tombol langsung menjalankan aksi tombol itu.
-            if (inputRouter.IsLeftClickJustPressed)
+            if ( inputRouter.IsLeftClickJustPressed )
             {
                 return State.CurrentOption;
             }
         }
 
         // Konfirmasi pilihan memakai tombol Enter, Space, atau tombol A di GamePad.
-        if (inputRouter.IsMenuConfirmPressed())
+        if ( inputRouter.IsMenuConfirmPressed() )
         {
             return State.CurrentOption;
         }
@@ -106,12 +106,12 @@ public sealed class MainMenuScreen
         graphicsDevice.Clear(Color.Black);
 
         // Perbarui tinggi baris dari font asli jika font sudah siap, lalu hitung ulang tata letaknya.
-        if (titleFont is not null)
+        if ( titleFont is not null )
         {
             _titleLineHeight = titleFont.LineSpacing;
         }
 
-        if (uiFont is not null)
+        if ( uiFont is not null )
         {
             _subtitleLineHeight = uiFont.LineSpacing;
         }
@@ -128,14 +128,14 @@ public sealed class MainMenuScreen
         UIParticleField.Draw(spriteBatch, pixelTexture, viewport, totalSeconds);
 
         // Judul besar emas; jika font judul gagal dimuat, judul dilewati saja.
-        if (titleFont is not null)
+        if ( titleFont is not null )
         {
             // Judul berdenyut halus: warna bergeser sedikit ke putih-emas lalu kembali, siklus sekitar 4 detik.
-            float titlePulse = 0.5f + (0.5f * MathF.Sin(totalSeconds * 1.6f));
+            var titlePulse = 0.5f + ( 0.5f * MathF.Sin(totalSeconds * 1.6f) );
             UITheme.DrawCenteredText(spriteBatch, titleFont, TitleText, _centerX, _titleTop, Color.Lerp(UITheme.GoldLight, Color.White, 0.35f * titlePulse));
         }
 
-        if (uiFont is not null)
+        if ( uiFont is not null )
         {
             // Subjudul emas redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
             UITheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UITheme.GoldMuted);
@@ -143,8 +143,8 @@ public sealed class MainMenuScreen
         }
 
         // Pakai font kecil untuk bar petunjuk jika ada; jika tidak ada, gunakan font UI biasa.
-        SpriteFont? hintFont = smallFont ?? uiFont;
-        if (hintFont is not null)
+        var hintFont = smallFont ?? uiFont;
+        if ( hintFont is not null )
         {
             ControlHintBar.DrawCenteredAtBottom(
                 spriteBatch,
@@ -163,7 +163,7 @@ public sealed class MainMenuScreen
     private void ComputeLayout(Viewport viewport)
     {
         // Tinggi blok = judul + jeda + subjudul + jeda + daftar tombol.
-        float blockHeight = _titleLineHeight + TitleGapPx + _subtitleLineHeight + SubtitleGapPx + _menuList.Height;
+        var blockHeight = _titleLineHeight + TitleGapPx + _subtitleLineHeight + SubtitleGapPx + _menuList.Height;
 
         // Garis tengah horizontal adalah setengah lebar layar.
         _centerX = viewport.Width * 0.5f;
