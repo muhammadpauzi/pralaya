@@ -14,21 +14,44 @@ public sealed class UIHoverAnimator
     private const float MaxStepSeconds = 0.1f;
 
     private readonly float[] _amounts;
+    // Nilai tujuan tiap item; diisi otomatis oleh Update(totalSeconds, selectedIndex) atau manual lewat SetTarget.
+    private readonly float[] _targets;
     private float _lastSeconds = -1f;
 
     public UIHoverAnimator(int itemCount)
     {
         _amounts = new float[itemCount];
+        _targets = new float[itemCount];
     }
 
     // Nilai sorotan item ke-i (0 = diam, 1 = sepenuhnya terpilih).
     public float this[int itemIndex] => _amounts[itemIndex];
 
+    // Mengatur nilai tujuan item tertentu (mis. posisi saklar ON = 1, OFF = 0); nilainya meluncur ke sana saat Update.
+    public void SetTarget(int itemIndex, float target) => _targets[itemIndex] = target;
+
+    // Langsung menyamakan nilai dengan tujuannya tanpa animasi (mis. saat berganti tab agar tidak ada sisa animasi lama).
+    public void Snap()
+    {
+        Array.Copy(_targets, _amounts, _amounts.Length);
+    }
+
+    // Mode "satu terpilih": item selectedIndex menuju 1, sisanya menuju 0.
+    public void Update(float totalSeconds, int selectedIndex)
+    {
+        for ( var itemIndex = 0; itemIndex < _targets.Length; itemIndex++ )
+        {
+            _targets[itemIndex] = itemIndex == selectedIndex ? 1f : 0f;
+        }
+
+        Update(totalSeconds);
+    }
+
     /**
      * Menggerakkan semua nilai selangkah menuju targetnya. Dipanggil sekali per frame.
      * Rumus 1 - exp(-kecepatan * dt) adalah easing eksponensial: lajunya sama di semua FPS dan tidak pernah melewati target.
      */
-    public void Update(float totalSeconds, int selectedIndex)
+    public void Update(float totalSeconds)
     {
         var stepSeconds = _lastSeconds < 0f ? 0f : Math.Clamp(totalSeconds - _lastSeconds, 0f, MaxStepSeconds);
         _lastSeconds = totalSeconds;
@@ -36,8 +59,7 @@ public sealed class UIHoverAnimator
 
         for ( var itemIndex = 0; itemIndex < _amounts.Length; itemIndex++ )
         {
-            var target = itemIndex == selectedIndex ? 1f : 0f;
-            _amounts[itemIndex] += ( target - _amounts[itemIndex] ) * blend;
+            _amounts[itemIndex] += ( _targets[itemIndex] - _amounts[itemIndex] ) * blend;
         }
     }
 }

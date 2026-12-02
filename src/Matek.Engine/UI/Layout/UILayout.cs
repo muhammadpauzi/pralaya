@@ -1,5 +1,6 @@
 using Matek.Core.UI;
 using Matek.Engine.Input;
+using Microsoft.Xna.Framework;
 
 namespace Matek.Engine.UI.Layout;
 
@@ -68,11 +69,15 @@ public static class UILayout
             return -1;
         }
 
-        // Mengecek satu per satu apakah titik mouse berada di dalam kotak.
-        var mousePoint = inputRouter.MousePosition;
+        return FindContainingIndex(rects, inputRouter.MousePosition);
+    }
+
+    // Mencari kotak yang berisi titik point (mis. posisi mouse), tanpa syarat mouse bergerak; -1 jika tidak ada.
+    public static int FindContainingIndex(RectI[] rects, Point point)
+    {
         for ( var itemIndex = 0; itemIndex < rects.Length; itemIndex++ )
         {
-            if ( rects[itemIndex].Contains(mousePoint.X, mousePoint.Y) )
+            if ( rects[itemIndex].Contains(point.X, point.Y) )
             {
                 return itemIndex;
             }

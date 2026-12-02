@@ -54,6 +54,15 @@ public sealed class InputRouter
         _currentMouseState.LeftButton == ButtonState.Pressed &&
         _previousMouseState.LeftButton == ButtonState.Released;
 
+    // Bernilai true selama tombol kiri mouse ditahan (dipakai untuk menggeser slider).
+    public bool IsLeftButtonDown => _currentMouseState.LeftButton == ButtonState.Pressed;
+
+    /**
+     * Area mati stik kiri (0..1) untuk gerak pemain; di bawah nilai ini dorongan stik dianggap nol.
+     * Diisi dari pengaturan pemain (GameSettings.StickDeadzone) oleh SurvivalGame.
+     */
+    public float StickDeadzone { get; set; } = 0.2f;
+
     /**
      * Dipanggil tepat satu kali di awal SurvivalGame.Update.
      * Menggeser status sekarang menjadi status sebelumnya, lalu membaca status input terbaru dari sistem.
@@ -154,6 +163,21 @@ public sealed class InputRouter
         IsButtonJustPressed(Buttons.DPadRight) ||
         ( _currentGamePadState.ThumbSticks.Left.X > 0.5f && _previousGamePadState.ThumbSticks.Left.X <= 0.5f );
 
+    // Kembali dari layar menu (Settings): Esc/Start seperti menutup menu jeda, ditambah tombol B gamepad.
+    public bool IsMenuBackPressed() =>
+        IsPauseTogglePressed() ||
+        IsButtonJustPressed(Buttons.B);
+
+    // Pindah ke tab sebelumnya: Q (keyboard) atau tombol bahu kiri LB/L1 (gamepad).
+    public bool IsTabPreviousPressed() =>
+        IsKeyJustPressed(Keys.Q) ||
+        IsButtonJustPressed(Buttons.LeftShoulder);
+
+    // Pindah ke tab berikutnya: E (keyboard) atau tombol bahu kanan RB/R1 (gamepad).
+    public bool IsTabNextPressed() =>
+        IsKeyJustPressed(Keys.E) ||
+        IsButtonJustPressed(Buttons.RightShoulder);
+
     // Bernilai true pada frame ketika tombol Enter, Space, atau tombol A gamepad baru ditekan untuk memilih menu.
     public bool IsMenuConfirmPressed() =>
         IsKeyJustPressed(Keys.Enter) ||
@@ -200,10 +224,10 @@ public sealed class InputRouter
             // Nilai stik kiri berkisar antara -1 sampai 1 pada tiap sumbu.
             var leftStick = _currentGamePadState.ThumbSticks.Left;
             /**
-             * Area mati (dead zone): stik hanya dianggap digerakkan jika dorongannya > 0.2
-             * (LengthSquared() > 0.04f, karena 0.2 kuadrat = 0.04) agar stik yang sedikit longgar tidak membuat pemain jalan sendiri.
+             * Area mati (dead zone): stik hanya dianggap digerakkan jika dorongannya > StickDeadzone.
+             * Dibandingkan dalam bentuk kuadrat (LengthSquared vs deadzone^2) agar tidak perlu menghitung akar kuadrat.
              */
-            if ( leftStick.LengthSquared() > 0.04f )
+            if ( leftStick.LengthSquared() > StickDeadzone * StickDeadzone )
             {
                 /**
                  * Gerakan stik menimpa input keyboard agar kecepatan analog (jalan pelan/cepat) tetap terjaga.
