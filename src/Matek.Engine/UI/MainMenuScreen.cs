@@ -8,27 +8,20 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI;
 
 /// <summary>
-/// Main Menu bergaya terminal fosfor amber di atas latar hitam murni berisi grid noise ASCII abu-abu:
-/// judul ASCII-art blok, log boot, kotak menu Box-Drawing,
-/// item aktif inverse-video dengan efek "decode", ledakan glitch ASCII berkala (karakter acak,
-/// geser baris, RGB split), dan scanline CRT.
-/// Semua tata letak memakai grid sel karakter monospace TerminalFont.
+/// Main Menu bergaya terminal fosfor amber di atas latar hitam murni berisi grid noise ASCII abu-abu.
+/// Semua elemen rata tengah horizontal & vertikal: judul ASCII-art blok, subjudul, dan tombol
+/// inverse-video seukuran teksnya dengan efek "decode". Ledakan glitch ASCII berkala (karakter acak,
+/// geser baris, RGB split), scanline CRT, dan bar key-cap kontrol di dasar layar.
 /// Mendukung Mouse (hover/klik), Keyboard (WASD/Panah + Enter), dan GamePad.
 /// </summary>
 public sealed class MainMenuScreen
 {
-    // Tata letak dalam satuan baris/kolom sel karakter
-    private const int BoxInnerColumns = 34;
-    private const int TitleRow = 0;
-    private const int SubtitleRow = 7;
-    private const int BootFirstRow = 9;
-    private const int BoxTopRow = 13;
-    private const int FirstItemRow = 15;
-    private const int ItemRowStride = 2;
-    private const int BoxBottomRow = 21;
-    private const int HintRow = 23;
-    private const int TotalRows = 24;
-    private const int LabelColumn = 2;
+    private const int TitleShadowRows = 1;
+    private const int ItemPaddingX = 14;
+    private const int ItemPaddingY = 8;
+    private const int ItemGapPx = 6;
+    private const int ItemHitWidthPx = 320;
+    private const int HintBottomMarginPx = 18;
 
     private const float LabelTrackingPx = 2f;
     private const float DecodeDurationSeconds = 0.25f;
@@ -36,6 +29,7 @@ public sealed class MainMenuScreen
     private static readonly Color Amber = new(255, 176, 64);
     private static readonly Color AmberMuted = new(205, 145, 70);
     private static readonly Color AmberDim = new(140, 92, 38);
+    private static readonly Color HintText = new(170, 170, 170);
     private static readonly Color InverseText = new(18, 12, 6);
     private static readonly Color SplitRed = new Color(255, 40, 70) * 0.6f;
     private static readonly Color SplitCyan = new Color(40, 220, 255) * 0.6f;
@@ -50,20 +44,9 @@ public sealed class MainMenuScreen
     ];
 
     // Bayangan judul memakai blok tipis ░, digeser 1 sel ke kanan-bawah
-    private static readonly string[] TitleShadowRows = Array.ConvertAll(TitleRows, row => row.Replace('█', '░'));
-
-    private static readonly string[] BootLines =
-    [
-        "> KERNEL ................. OK",
-        "> SAT-LINK ............... OK",
-        "> BIO-SCAN ............... 98%"
-    ];
+    private static readonly string[] TitleShadowText = Array.ConvertAll(TitleRows, row => row.Replace('█', '░'));
 
     private const string SubtitleText = "ISOMETRIC SURVIVAL // ONLINE";
-    private const string BoxLabel = "═[ SELECT OPERATION ]";
-    private static readonly string BoxTopLine = "╔" + BoxLabel + new string('═', BoxInnerColumns - BoxLabel.Length) + "╗";
-    private static readonly string BoxEmptyLine = "║" + new string(' ', BoxInnerColumns) + "║";
-    private static readonly string BoxBottomLine = "╚" + new string('═', BoxInnerColumns) + "╝";
 
     // Pre-alokasi buffer sekali saat konstruksi agar tidak memicu Garbage Collector di dalam Draw()
     private readonly StringBuilder _lineBuffer = new(256);
@@ -73,20 +56,24 @@ public sealed class MainMenuScreen
     // Ukuran sel diambil dari font saat Draw; nilai awal = perkiraan DejaVu Sans Mono 14pt
     private float _cellWidth = 8.4f;
     private float _cellHeight = 17f;
-    private float _originX;
-    private float _originY;
+    private float _centerX;
+    private float _titleTop;
+    private float _subtitleTop;
+    private float _firstItemTop;
 
     private int _lastSelectedIndex = -1;
     private float _selectionChangedAtSeconds;
 
     public MainMenuState State { get; } = new();
 
+    private float ItemHeight => _cellHeight + (ItemPaddingY * 2);
+
     public MainMenuOption? Update(InputRouter inputRouter, Viewport viewport)
     {
         _activeDevice = inputRouter.ActiveDevice;
 
-        // Hitung ulang koordinat tombol tiap frame agar tetap pada posisinya jika window di-resize
-        ComputeButtonLayout(viewport);
+        // Hitung ulang koordinat tombol tiap frame agar tetap di tengah jika window di-resize
+        ComputeLayout(viewport);
 
         // Navigasi naik/turun memakai Keyboard (W/S/Panah) atau GamePad (D-Pad/Stick)
         if (inputRouter.IsMenuUpPressed())
@@ -126,6 +113,7 @@ public sealed class MainMenuScreen
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
         SpriteFont? terminalFont,
+        SpriteFont? smallFont,
         Viewport viewport,
         float totalSeconds)
     {
@@ -137,7 +125,7 @@ public sealed class MainMenuScreen
             _cellHeight = terminalFont.LineSpacing;
         }
 
-        ComputeButtonLayout(viewport);
+        ComputeLayout(viewport);
 
         if (State.SelectedIndex != _lastSelectedIndex)
         {
@@ -157,12 +145,21 @@ public sealed class MainMenuScreen
         {
             DrawNoiseField(spriteBatch, terminalFont, viewport, totalSeconds, glitchIntensity);
             DrawTitle(spriteBatch, terminalFont, glitchIntensity, glitchSeed);
-            DrawStatusLines(spriteBatch, terminalFont, glitchIntensity, glitchSeed);
-            DrawMenuBox(spriteBatch, pixelTexture, terminalFont, glitchIntensity, glitchSeed, totalSeconds);
+            DrawSubtitle(spriteBatch, terminalFont, glitchIntensity, glitchSeed);
+            DrawItems(spriteBatch, pixelTexture, terminalFont, glitchIntensity, glitchSeed, totalSeconds);
+        }
 
-            _lineBuffer.Clear();
-            _lineBuffer.Append(ControlHints.MainMenu(_activeDevice));
-            DrawTrackedText(spriteBatch, terminalFont, _lineBuffer, CellPosition(0, HintRow), AmberDim, LabelTrackingPx);
+        SpriteFont? hintFont = smallFont ?? terminalFont;
+        if (hintFont is not null)
+        {
+            // Bar key-cap kontrol rata tengah di dasar layar
+            ControlHint[] hints = ControlHints.MainMenu(_activeDevice);
+            float hintWidth = ControlHintBar.Measure(hintFont, hints);
+            var hintPosition = new Vector2(
+                MathF.Round(_centerX - (hintWidth * 0.5f)),
+                viewport.Height - HintBottomMarginPx - ControlHintBar.Height(hintFont)
+            );
+            ControlHintBar.Draw(spriteBatch, pixelTexture, hintFont, hints, hintPosition, HintText);
         }
 
         // Kedipan layar singkat saat glitch, lalu scanline CRT tiap 3px di atas semuanya
@@ -193,6 +190,8 @@ public sealed class MainMenuScreen
 
     private void DrawTitle(SpriteBatch spriteBatch, SpriteFont font, float glitchIntensity, uint glitchSeed)
     {
+        float titleLeft = MathF.Round(_centerX - (TitleRows[0].Length * _cellWidth * 0.5f));
+
         for (int rowIndex = 0; rowIndex < TitleRows.Length; rowIndex++)
         {
             // Saat glitch, sebagian baris "sobek" bergeser -2..+2 kolom seperti sinyal rusak
@@ -202,10 +201,15 @@ public sealed class MainMenuScreen
                 shiftColumns = (int)(AsciiGlitch.Hash(glitchSeed, (uint)rowIndex + 200) % 5) - 2;
             }
 
+            var rowPosition = new Vector2(
+                MathF.Round(titleLeft + (shiftColumns * _cellWidth)),
+                MathF.Round(_titleTop + (rowIndex * _cellHeight))
+            );
+
             spriteBatch.DrawString(
                 font,
-                TitleShadowRows[rowIndex],
-                CellPosition(shiftColumns + 1, TitleRow + rowIndex + 1),
+                TitleShadowText[rowIndex],
+                rowPosition + new Vector2(MathF.Round(_cellWidth), MathF.Round(_cellHeight)),
                 AmberDim * 0.7f
             );
 
@@ -218,7 +222,6 @@ public sealed class MainMenuScreen
                 AsciiGlitch.BlockGlyphs
             );
 
-            Vector2 rowPosition = CellPosition(shiftColumns, TitleRow + rowIndex);
             if (glitchIntensity > 0f)
             {
                 // RGB split: salinan merah & cyan bergeser berlawanan arah di belakang teks utama
@@ -231,27 +234,14 @@ public sealed class MainMenuScreen
         }
     }
 
-    private void DrawStatusLines(SpriteBatch spriteBatch, SpriteFont font, float glitchIntensity, uint glitchSeed)
+    private void DrawSubtitle(SpriteBatch spriteBatch, SpriteFont font, float glitchIntensity, uint glitchSeed)
     {
         _lineBuffer.Clear();
         AsciiGlitch.AppendGlitched(_lineBuffer, SubtitleText, 0.2f * glitchIntensity, glitchSeed + 31, AsciiGlitch.NoiseGlyphs);
-        DrawTrackedText(spriteBatch, font, _lineBuffer, CellPosition(0, SubtitleRow), AmberMuted, LabelTrackingPx);
-
-        for (int lineIndex = 0; lineIndex < BootLines.Length; lineIndex++)
-        {
-            _lineBuffer.Clear();
-            AsciiGlitch.AppendGlitched(
-                _lineBuffer,
-                BootLines[lineIndex],
-                0.15f * glitchIntensity,
-                glitchSeed + 47 + (uint)lineIndex,
-                AsciiGlitch.NoiseGlyphs
-            );
-            spriteBatch.DrawString(font, _lineBuffer, CellPosition(0, BootFirstRow + lineIndex), AmberDim);
-        }
+        DrawCenteredTrackedText(spriteBatch, font, _lineBuffer, _subtitleTop, AmberMuted);
     }
 
-    private void DrawMenuBox(
+    private void DrawItems(
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
         SpriteFont font,
@@ -259,56 +249,35 @@ public sealed class MainMenuScreen
         uint glitchSeed,
         float totalSeconds)
     {
-        // Isi kotak ditutup hitam pekat agar noise latar tidak mengganggu keterbacaan menu
-        Vector2 boxPosition = CellPosition(0, BoxTopRow);
-        spriteBatch.Draw(
-            pixelTexture,
-            new Rectangle(
-                (int)boxPosition.X,
-                (int)boxPosition.Y,
-                (int)((BoxInnerColumns + 2) * _cellWidth),
-                (int)((BoxBottomRow - BoxTopRow + 1) * _cellHeight)
-            ),
-            Color.Black
-        );
-
-        // Bingkai Box-Drawing digambar tanpa tracking agar garis ═ dan ║ tetap menyambung
-        spriteBatch.DrawString(font, BoxTopLine, CellPosition(0, BoxTopRow), AmberDim);
-        for (int rowIndex = BoxTopRow + 1; rowIndex < BoxBottomRow; rowIndex++)
-        {
-            spriteBatch.DrawString(font, BoxEmptyLine, CellPosition(0, rowIndex), AmberDim);
-        }
-
-        spriteBatch.DrawString(font, BoxBottomLine, CellPosition(0, BoxBottomRow), AmberDim);
-
         bool isCursorVisible = ((int)(totalSeconds * 2f) & 1) == 0;
         float decodeProgress = (totalSeconds - _selectionChangedAtSeconds) / DecodeDurationSeconds;
 
         for (int itemIndex = 0; itemIndex < MainMenuState.Labels.Length; itemIndex++)
         {
             bool isSelected = itemIndex == State.SelectedIndex;
-            int itemRow = FirstItemRow + (itemIndex * ItemRowStride);
+            float itemTop = ItemTop(itemIndex);
             string label = MainMenuState.Labels[itemIndex];
 
+            // Prefix & suffix sama panjang (2 karakter) agar teks tetap simetris di tengah
             _lineBuffer.Clear();
             if (isSelected)
             {
-                // Inverse video: blok amber penuh selebar isi kotak, teks gelap di atasnya
-                Vector2 highlightPosition = CellPosition(1, itemRow);
-                spriteBatch.Draw(
-                    pixelTexture,
-                    new Rectangle(
-                        (int)highlightPosition.X,
-                        (int)highlightPosition.Y,
-                        (int)(BoxInnerColumns * _cellWidth),
-                        (int)_cellHeight
-                    ),
-                    Amber
-                );
-
                 _lineBuffer.Append("> ");
                 AsciiGlitch.AppendDecoding(_lineBuffer, label, decodeProgress, glitchSeed, AsciiGlitch.NoiseGlyphs);
                 _lineBuffer.Append(isCursorVisible ? " _" : "  ");
+
+                // Inverse video: blok amber seukuran teks + padding, bukan selebar layar
+                float highlightWidth = MeasureTracked(font, _lineBuffer) + (ItemPaddingX * 2);
+                spriteBatch.Draw(
+                    pixelTexture,
+                    new Rectangle(
+                        (int)MathF.Round(_centerX - (highlightWidth * 0.5f)),
+                        (int)itemTop,
+                        (int)highlightWidth,
+                        (int)ItemHeight
+                    ),
+                    Amber
+                );
             }
             else
             {
@@ -320,54 +289,58 @@ public sealed class MainMenuScreen
                     glitchSeed + 61 + (uint)itemIndex,
                     AsciiGlitch.NoiseGlyphs
                 );
+                _lineBuffer.Append("  ");
             }
 
-            DrawTrackedText(
+            DrawCenteredTrackedText(
                 spriteBatch,
                 font,
                 _lineBuffer,
-                CellPosition(LabelColumn, itemRow),
-                isSelected ? InverseText : AmberMuted,
-                LabelTrackingPx
+                itemTop + ItemPaddingY,
+                isSelected ? InverseText : AmberMuted
             );
         }
     }
 
-    private void ComputeButtonLayout(Viewport viewport)
+    private void ComputeLayout(Viewport viewport)
     {
-        // Blok terminal menempel di sisi kiri dan dipusatkan vertikal
-        _originX = Math.Max(40, (int)(viewport.Width * 0.07f));
-        _originY = Math.Max(20, (int)((viewport.Height - (TotalRows * _cellHeight)) * 0.5f));
+        // Tinggi blok = judul (+bayangan) + jeda + subjudul + jeda + tombol; lalu dipusatkan vertikal
+        float titleHeight = (TitleRows.Length + TitleShadowRows) * _cellHeight;
+        float itemsHeight = (MainMenuState.Labels.Length * ItemHeight) + ((MainMenuState.Labels.Length - 1) * ItemGapPx);
+        float blockHeight = titleHeight + _cellHeight + _cellHeight + (_cellHeight * 1.5f) + itemsHeight;
 
-        // Area klik setinggi 2 baris dan berpusat di baris item, jadi celah antar item ikut terhitung
+        _centerX = viewport.Width * 0.5f;
+        _titleTop = MathF.Round(Math.Max(20f, (viewport.Height - blockHeight) * 0.5f));
+        _subtitleTop = _titleTop + titleHeight + _cellHeight;
+        _firstItemTop = MathF.Round(_subtitleTop + _cellHeight + (_cellHeight * 1.5f));
+
+        // Area klik selebar tetap & berpusat, jadi mouse tidak harus tepat di atas teks
         for (int buttonIndex = 0; buttonIndex < _buttonRects.Length; buttonIndex++)
         {
-            int itemRow = FirstItemRow + (buttonIndex * ItemRowStride);
             _buttonRects[buttonIndex] = new RectI(
-                (int)(_originX + _cellWidth),
-                (int)(_originY + ((itemRow - 0.5f) * _cellHeight)),
-                (int)(BoxInnerColumns * _cellWidth),
-                (int)(ItemRowStride * _cellHeight)
+                (int)(_centerX - (ItemHitWidthPx * 0.5f)),
+                (int)ItemTop(buttonIndex),
+                ItemHitWidthPx,
+                (int)ItemHeight
             );
         }
     }
 
-    private Vector2 CellPosition(int column, int row) =>
-        new(MathF.Round(_originX + (column * _cellWidth)), MathF.Round(_originY + (row * _cellHeight)));
+    private float ItemTop(int itemIndex) => _firstItemTop + (itemIndex * (ItemHeight + ItemGapPx));
 
-    private static void DrawTrackedText(
-        SpriteBatch spriteBatch,
-        SpriteFont font,
-        StringBuilder text,
-        Vector2 position,
-        Color color,
-        float trackingPx)
+    private void DrawCenteredTrackedText(SpriteBatch spriteBatch, SpriteFont font, StringBuilder text, float top, Color color)
     {
+        float textWidth = MeasureTracked(font, text);
+        var position = new Vector2(MathF.Round(_centerX - (textWidth * 0.5f)), MathF.Round(top));
+
         // Tracking (jarak antar huruf) ditambah sementara lewat SpriteFont.Spacing; font dipakai bersama HUD
         // sehingga nilai aslinya dikembalikan. DrawString menghitung posisi glyph saat dipanggil, jadi aman.
         float originalSpacing = font.Spacing;
-        font.Spacing = originalSpacing + trackingPx;
+        font.Spacing = originalSpacing + LabelTrackingPx;
         spriteBatch.DrawString(font, text, position, color);
         font.Spacing = originalSpacing;
     }
+
+    private static float MeasureTracked(SpriteFont font, StringBuilder text) =>
+        font.MeasureString(text).X + (Math.Max(0, text.Length - 1) * LabelTrackingPx);
 }

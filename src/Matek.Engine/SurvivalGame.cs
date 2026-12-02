@@ -31,6 +31,7 @@ public sealed class SurvivalGame : Game
     private TerrainChunkMesh _startingChunkMesh = null!;
     private RenderTarget2D? _uiRenderTarget;
     private SpriteFont? _terminalFont;
+    private SpriteFont? _terminalSmallFont;
     private SpriteFont? _splashTitleFont;
     private Effect? _pauseButtonEffect;
 
@@ -48,6 +49,25 @@ public sealed class SurvivalGame : Game
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
         Window.Title = "Matek // Isometric Survival";
+
+        // Tanpa handler ini back buffer tetap 1280x720 walau window di-resize, sehingga gambar
+        // hanya mengisi sebagian window. Samakan ukuran back buffer dengan area client window.
+        Window.ClientSizeChanged += (_, _) =>
+        {
+            Rectangle clientBounds = Window.ClientBounds;
+            if ( clientBounds.Width <= 0 || clientBounds.Height <= 0 )
+            {
+                return;
+            }
+
+            if ( _graphics.PreferredBackBufferWidth != clientBounds.Width ||
+                 _graphics.PreferredBackBufferHeight != clientBounds.Height )
+            {
+                _graphics.PreferredBackBufferWidth = clientBounds.Width;
+                _graphics.PreferredBackBufferHeight = clientBounds.Height;
+                _graphics.ApplyChanges();
+            }
+        };
     }
 
     protected override void LoadContent()
@@ -67,6 +87,7 @@ public sealed class SurvivalGame : Game
         _startingChunkMesh = new TerrainChunkMesh(GraphicsDevice, _simulationWorld.StartingChunk);
 
         _terminalFont = TryLoadContent<SpriteFont>("Fonts/TerminalFont");
+        _terminalSmallFont = TryLoadContent<SpriteFont>("Fonts/TerminalSmallFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
         _pauseButtonEffect = TryLoadContent<Effect>("Shaders/PauseButton");
     }
@@ -143,6 +164,7 @@ public sealed class SurvivalGame : Game
                 _spriteBatch,
                 _pixelTexture,
                 _terminalFont,
+                _terminalSmallFont,
                 GraphicsDevice.Viewport,
                 totalSeconds
             );
