@@ -1,16 +1,37 @@
 namespace Matek.Core.Input;
 
+/// <summary>Satu petunjuk kontrol: deretan key-cap (mis. W, S, ↑, ↓) diikuti nama aksinya.</summary>
+public readonly record struct ControlHint(string[] Keys, string Action);
+
 /// <summary>
-/// Teks petunjuk kontrol per perangkat. String konstan agar Draw() tidak mengalokasi.
-/// TerminalFont belum punya glyph panah/simbol PS (✕ ○), jadi dipakai nama tombol.
+/// Petunjuk kontrol per perangkat sebagai data statis, jadi Draw() tidak mengalokasi.
+/// Simbol ↑↓ dan □△○✕ tersedia di TerminalSmallFont.
 /// Tambahkan hint layar lain (Pause, Inventory, dst.) di sini dengan pola switch yang sama.
 /// </summary>
 public static class ControlHints
 {
-    public static string MainMenu(InputDeviceKind deviceKind) => deviceKind switch
+    private static readonly ControlHint[] KeyboardMainMenu =
+    [
+        new(["W", "S", "↑", "↓"], "NAVIGATE"),
+        new(["ENTER"], "SELECT")
+    ];
+
+    private static readonly ControlHint[] XboxMainMenu =
+    [
+        new(["LS", "↑", "↓"], "NAVIGATE"),
+        new(["A"], "SELECT")
+    ];
+
+    private static readonly ControlHint[] PlayStationMainMenu =
+    [
+        new(["LS", "↑", "↓"], "NAVIGATE"),
+        new(["✕"], "SELECT")
+    ];
+
+    public static ControlHint[] MainMenu(InputDeviceKind deviceKind) => deviceKind switch
     {
-        InputDeviceKind.Xbox => "[D-PAD / L-STICK] NAVIGATE     [A] SELECT",
-        InputDeviceKind.PlayStation => "[D-PAD / L-STICK] NAVIGATE     [CROSS] SELECT",
-        _ => "[W/S / ARROW UP/DOWN] NAVIGATE     [ENTER] SELECT"
+        InputDeviceKind.Xbox => XboxMainMenu,
+        InputDeviceKind.PlayStation => PlayStationMainMenu,
+        _ => KeyboardMainMenu
     };
 }
