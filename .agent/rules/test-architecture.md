@@ -24,7 +24,7 @@ Group unit tests in `tests/Matek.Core.Tests/` by Core domain module and target c
 
 ## 3. Zero-Dummy Domain Values
 
-Use realistic survival-game entities, coordinates, and configurations (`CharacterAppearance.DefaultSurvivor()`, `CharacterAppearance.DefaultCompanion()`, `CharacterAppearance.DefaultZombie()`, `TerrainConstants.WaterBedDepthY`) instead of arbitrary placeholder strings (`"foo"`, `"bar"`, `"test123"`).
+Use realistic survival-game entities, coordinates, and configurations (`CharacterAppearance.DefaultSurvivor()`, `CharacterAppearance.DefaultZombie()`, `TerrainConstants.WaterBedDepthY`) instead of arbitrary placeholder strings (`"foo"`, `"bar"`, `"test123"`).
 
 ---
 

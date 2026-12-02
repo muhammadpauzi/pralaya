@@ -30,11 +30,6 @@ public sealed class AsciiHudRenderer
         _hudBuffer.Append("             ║");
         _hudBuffer.AppendLine();
 
-        _hudBuffer.Append("║ BOT ");
-        _hudBuffer.Append(simulationWorld.CompanionAi.CurrentState.ToString().PadRight(14));
-        _hudBuffer.Append("             ║");
-        _hudBuffer.AppendLine();
-
         TerminalLayout.AppendBottomBorder(_hudBuffer, 32);
 
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend);

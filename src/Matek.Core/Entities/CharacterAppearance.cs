@@ -23,16 +23,6 @@ public struct CharacterAppearance
         LeftHandAttachmentId = null
     };
 
-    public static CharacterAppearance DefaultCompanion() => new()
-    {
-        BodyType = BaseBodyType.Female,
-        LiveryTextureId = "livery_companion_tactical_01",
-        HeadAttachmentId = "gear_helmet",
-        ChestAttachmentId = "gear_backpack",
-        RightHandAttachmentId = "weapon_carbine",
-        LeftHandAttachmentId = null
-    };
-
     public static CharacterAppearance DefaultZombie(BaseBodyType bodyType = BaseBodyType.Male) => new()
     {
         BodyType = bodyType,

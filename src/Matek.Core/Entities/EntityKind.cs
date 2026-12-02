@@ -3,7 +3,6 @@ namespace Matek.Core.Entities;
 public enum EntityKind : byte
 {
     Player = 0,
-    Companion = 1,
     Zombie = 2
 }
 

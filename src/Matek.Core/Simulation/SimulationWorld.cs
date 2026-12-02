@@ -1,5 +1,4 @@
 using System.Numerics;
-using Matek.Core.AI;
 using Matek.Core.Entities;
 using Matek.Core.Spatial;
 using Matek.Core.World;
@@ -18,11 +17,9 @@ public sealed class SimulationWorld
     public SpatialHashGrid SpatialGrid { get; } = new(cellSize: 4.0f, initialBucketCapacity: 128);
     public TerrainChunkData StartingChunk { get; } = new(0, 0);
     public ModularGrid Architecture { get; } = new();
-    public CompanionFsm CompanionAi { get; } = new();
 
     public IReadOnlyList<SimEntity> Entities => _entities;
     public SimEntity Player { get; }
-    public SimEntity Companion { get; }
 
     public float ElapsedSimulationSeconds { get; private set; }
     public float PlayerMoveSpeed { get; set; } = 3.4f;
@@ -38,7 +35,6 @@ public sealed class SimulationWorld
         Architecture.AddPiece(10, 8, ModularPieceKind.WallSolid, CardinalDirection.North);
 
         Player = SpawnEntity(EntityKind.Player, new Vector3(12f, 0f, 12f), CharacterAppearance.DefaultSurvivor());
-        Companion = SpawnEntity(EntityKind.Companion, new Vector3(10.8f, 0f, 10f), CharacterAppearance.DefaultCompanion());
     }
 
     public SimEntity SpawnEntity(EntityKind kind, Vector3 position, CharacterAppearance appearance)
@@ -85,10 +81,7 @@ public sealed class SimulationWorld
             }
         }
 
-        // 3. Perbarui AI Companion
-        CompanionAi.Update(elapsedSeconds, Companion, Player, _entities, SpatialGrid);
-
-        // 4. Perbarui pintu modular & pose 19-bone seluruh entitas
+        // 3. Perbarui pintu modular & pose 19-bone seluruh entitas
         Architecture.UpdateDoors(elapsedSeconds);
         for ( int entityIndex = 0; entityIndex < _entities.Count; entityIndex++ )
         {

@@ -8,7 +8,7 @@ Isometric 3D tactical survival game built with **MonoGame 3.8.6 (.NET 10)**, tar
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Core Simulation** | .NET 10 (`Matek.Core`), zero GPU dependencies, `SpatialHashGrid`, deterministic Companion Priority FSM, 19-bone skeleton math |
+| **Core Simulation** | .NET 10 (`Matek.Core`), zero GPU dependencies, `SpatialHashGrid`, 19-bone skeleton math |
 | **Game Engine** | MonoGame 3.8.6 (`Matek.Engine`, `MonoGame.Framework.Native`), `SpriteBatch`, `RenderTarget2D`, unified Keyboard/Mouse/GamePad input |
 | **Graphics & Shaders** | Vulkan (`Platforms/DesktopVK`), HLSL Shader Model 6.0 compiled natively via `MonoGame.Tool.Dxc` (`TerrainSplat.fx`, `AsciiCrt.fx`, `PauseButton.fx`) |
 | **Content Pipeline** | MonoGame 3.8.6 C# Content Builder (`Content/Builder/Builder.cs`) with FreeType font baking (`Exo 2`, `Barlow Semi Condensed`, `DejaVu Sans Mono`) |

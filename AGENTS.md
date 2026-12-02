@@ -16,7 +16,7 @@ Matek.Core  <──  Matek.Engine  <──  Platforms/DesktopVK
 Matek.Core.Tests
 ```
 
-- **`src/Matek.Core`** (Pure `.NET 10` class library): Simulation, deterministic AI (`CompanionFsm`), `SpatialHashGrid`, 19-bone skeleton math (`Skeleton19`), locomotion speed sync (`LocomotionAnimator`), `TerrainChunkData`, `ModularGrid`, and pure UI state (`SplashScreenState`, `MainMenuState`, `PauseMenuState`, `TerminalLayout`). **Zero** MonoGame/GPU dependencies.
+- **`src/Matek.Core`** (Pure `.NET 10` class library): Simulation, `SpatialHashGrid`, 19-bone skeleton math (`Skeleton19`), locomotion speed sync (`LocomotionAnimator`), `TerrainChunkData`, `ModularGrid`, and pure UI state (`SplashScreenState`, `MainMenuState`, `PauseMenuState`, `TerminalLayout`). **Zero** MonoGame/GPU dependencies.
 - **`src/Matek.Engine`** (`mglib` / `MonoGame.Framework.Native`): Shared game loop (`SurvivalGame`), `IsometricCamera`, `InputRouter`, GPU meshes (`TerrainChunkMesh`), `ItemThumbnailRenderer`, and screen renderers (`SplashScreen`, `MainMenuScreen`, `PauseMenuScreen`, `AsciiHudRenderer`).
 - **`Platforms/DesktopVK`** (`mgdesktopvk`): Thin PC launcher (`Program.cs` only). Strict **Vulkan + DirectX (SM 6.0)** target — **OpenGL (`DesktopGL`) is intentionally excluded**.
 - **`Content/`**: MonoGame 3.8.6 C# Content Builder (`Content/Builder/Builder.cs`) compiling `.spritefont` (FreeType) and `.fx` shaders (DXC SM 6.0 -> SPIR-V) natively on Linux/Windows.
@@ -37,7 +37,7 @@ Matek.Core.Tests
 
 1. **Zero Allocations in Hot Loops (`Update` / `Draw`)**:
    - Never allocate `List<>`, `StringBuilder`, arrays, or concatenated strings inside `Update()` or `Draw()`.
-   - Pre-allocate instance buffers at construction/`LoadContent` and `.Clear()` on reuse (see `SpatialHashGrid`, `CompanionFsm._queryBuffer`, `AsciiHudRenderer._hudBuffer`, `MainMenuScreen._lineBuffer`).
+   - Pre-allocate instance buffers at construction/`LoadContent` and `.Clear()` on reuse (see `SpatialHashGrid`, `AsciiHudRenderer._hudBuffer`, `MainMenuScreen._lineBuffer`).
 2. **Simulation Decoupled from Rendering**:
    - `SimulationWorld.Update(dt, moveInput, isPaused)` must never touch `GraphicsDevice`, `SpriteBatch`, or input polling directly, and must halt cleanly when `isPaused` (`PauseMenuScreen.IsVisible`) is `true`.
 3. **Shader Standard (HLSL SM 6.0 / DXC)**:
