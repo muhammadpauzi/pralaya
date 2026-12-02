@@ -6,14 +6,13 @@ namespace Matek.Engine.UI.Components;
 
 /**
  * Penggeser nilai (slider) horizontal: jalur tipis, isian putih dari kiri sampai posisi nilai, dan bulatan pegangan.
- * Saat baris disorot (emphasis), pegangan mendapat pendar. Fungsi static AmountAt dipakai input mouse
+ * Semua warnanya padat (tidak transparan) agar jalur tidak tembus terlihat di balik pegangan. Fungsi static AmountAt dipakai input mouse
  * dengan rumus yang sama seperti saat menggambar, jadi posisi klik selalu cocok dengan gambarnya.
  */
 public sealed class UISlider
 {
     private const int TrackHeightPx = 4;
     private const int KnobSize = 14;
-    private const int GlowSize = 26;
 
     private Texture2D? _knobTexture;
 
@@ -38,30 +37,22 @@ public sealed class UISlider
         var trackY = bounds.Center.Y - ( TrackHeightPx / 2 );
         var knobCenterX = left + ( int )MathF.Round(usableWidth * amount);
 
-        // Jalur penuh redup, lalu isian putih dari kiri sampai pegangan.
-        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, usableWidth, TrackHeightPx), UITheme.LineSubtle);
-        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, knobCenterX - left, TrackHeightPx), Color.Lerp(UITheme.TextMuted, UITheme.TextActive, emphasis));
+        // Jalur penuh abu-abu gelap, lalu isian dari kiri sampai pegangan (abu-abu -> putih saat disorot). Semua padat.
+        var activeColor = Color.Lerp(UITheme.SolidMuted, UITheme.TextActive, emphasis);
+        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, usableWidth, TrackHeightPx), UITheme.SolidTrack);
+        spriteBatch.Draw(pixelTexture, new Rectangle(left, trackY, knobCenterX - left, TrackHeightPx), activeColor);
 
-        // Pendar di belakang pegangan saat baris disorot.
-        if ( emphasis > 0.01f )
-        {
-            spriteBatch.Draw(
-                _knobTexture,
-                new Rectangle(knobCenterX - ( GlowSize / 2 ), bounds.Center.Y - ( GlowSize / 2 ), GlowSize, GlowSize),
-                Color.White * ( 0.12f * emphasis )
-            );
-        }
-
+        // Pegangan padat menutup jalur di belakangnya.
         spriteBatch.Draw(
             _knobTexture,
             new Rectangle(knobCenterX - ( KnobSize / 2 ), bounds.Center.Y - ( KnobSize / 2 ), KnobSize, KnobSize),
-            Color.Lerp(UITheme.TextMuted, UITheme.TextActive, emphasis)
+            activeColor
         );
     }
 
     private void EnsureTextures(GraphicsDevice graphicsDevice)
     {
-        // Bulatan putih yang diwarnai lewat parameter warna; ukurannya diregangkan untuk pendar (sedikit buram, justru cocok).
+        // Bulatan putih yang diwarnai lewat parameter warna SpriteBatch.Draw.
         _knobTexture ??= UITextures.CreateRoundedGradient(graphicsDevice, KnobSize, KnobSize, KnobSize * 0.5f, Color.White, Color.White);
     }
 }

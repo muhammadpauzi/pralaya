@@ -40,7 +40,7 @@ public sealed class UIToggle
         spriteBatch.Draw(
             _knobTexture,
             new Rectangle(knobX, knobY, KnobSize, KnobSize),
-            Color.Lerp(UITheme.TextMuted, Color.Black, onAmount)
+            Color.Lerp(UITheme.SolidMuted, Color.Black, onAmount)
         );
     }
 

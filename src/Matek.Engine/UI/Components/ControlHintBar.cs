@@ -7,7 +7,7 @@ namespace Matek.Engine.UI.Components;
 
 /**
  * Bar petunjuk tombol di bagian bawah layar, contohnya: [W][S][UP][DOWN] NAVIGATE   [ENTER] SELECT.
- * Setiap tombol digambar oleh komponen UIKeyCap (kotak bergaris tipis, huruf putih), lalu diikuti nama aksinya.
+ * Setiap tombol digambar oleh komponen UIKeyCap (kotak abu-abu gelap, huruf putih), lalu diikuti nama aksinya.
  * Komponen ini bisa dipakai ulang oleh layar mana pun menggunakan data dari ControlHints.
  * Semua kotaknya digambar dengan meregangkan satu tekstur putih 1x1 pixel, tanpa file gambar PNG.
  */

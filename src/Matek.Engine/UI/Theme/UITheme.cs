@@ -25,8 +25,17 @@ public static class UITheme
      */
     public static readonly Color TextActive = Color.White;
     public static readonly Color TextMuted = Color.White * 0.4f;
-    // LineSubtle: jalur tipis (slider, scrollbar, bar HP) yang hampir tak terlihat.
+    // LineSubtle: jalur tipis (scrollbar, bar HP) yang hampir tak terlihat.
     public static readonly Color LineSubtle = Color.White * 0.12f;
+
+    /**
+     * Abu-abu PADAT (tidak transparan) untuk bagian yang saling tumpuk, seperti pegangan slider di atas jalurnya:
+     * warna transparan akan memperlihatkan jalur di belakang pegangan, warna padat menutupnya rapat.
+     * SolidMuted kira-kira setara TextMuted di atas latar hitam; SolidTrack untuk jalur; SolidKeyCap untuk isi key-cap.
+     */
+    public static readonly Color SolidMuted = new(110, 110, 110);
+    public static readonly Color SolidTrack = new(48, 48, 48);
+    public static readonly Color SolidKeyCap = new(40, 40, 40);
 
     /**
      * Menggambar teks rata tengah horizontal terhadap garis centerX, dengan sisi atas di posisi top.
