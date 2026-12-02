@@ -49,7 +49,7 @@ Matek.Core.Tests
    - **Livery + Bolt-On**: Outfits/injuries swap `256x256`/`512x512` textures (`CharacterAppearance`); rigid gear/weapons attach via matrix multiplication to bone transforms (`Head`, `Chest`, `Socket_Hand_L/R`).
    - **Blender Scripts**: Target Blender 4.x/5.x (`Principled BSDF`, `bmesh` custom data layers instead of cached `BMVert` references).
 5. **UI & Terminal Standard**:
-   - Crisp ASCII Tactical Terminal UI using `TerminalFont` (monospace with Box-Drawing `╔═╗║╚╝` and Block Elements `█░`), `SplashTitleFont` (Barlow Semi Condensed / Exo 2 native rasterized), `AsciiCrt.fx`, and `PauseButton.fx`.
+   - Crisp ASCII Tactical Terminal UI using `TerminalFont` (monospace with Box-Drawing `╔═╗║╚╝` and Block Elements `█░`), `SplashTitleFont` (Barlow Semi Condensed / Exo 2 native rasterized), `AsciiCrt.fx`, and the shared amber theme in `Matek.Engine/UI/TerminalTheme.cs` + `TerminalMenuList` + `ControlHintBar`.
    - Zero external PNGs for frames, buttons, or bars.
    - All interactive screens must support **Mouse**, **Keyboard (`WASD`/Arrows + `Enter`/`Esc`)**, and **GamePad**.
 

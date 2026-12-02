@@ -33,7 +33,6 @@ public sealed class SurvivalGame : Game
     private SpriteFont? _terminalFont;
     private SpriteFont? _terminalSmallFont;
     private SpriteFont? _splashTitleFont;
-    private Effect? _pauseButtonEffect;
     private int _swapchainWorkaroundFrame;
 
     // True jika window sudah di-resize tapi back buffer belum disesuaikan
@@ -91,7 +90,6 @@ public sealed class SurvivalGame : Game
         _terminalFont = TryLoadContent<SpriteFont>("Fonts/TerminalFont");
         _terminalSmallFont = TryLoadContent<SpriteFont>("Fonts/TerminalSmallFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
-        _pauseButtonEffect = TryLoadContent<Effect>("Shaders/PauseButton");
     }
 
     protected override void Update(GameTime gameTime)
@@ -179,14 +177,27 @@ public sealed class SurvivalGame : Game
         // Pass 3D Dunia Gameplay
         DrawWorld();
 
-        // Pass 2D HUD & Menu Jeda
-        _hudRenderer.Draw(_spriteBatch, _terminalFont, _simulationWorld);
+        // Pass 2D HUD & Menu Jeda. HUD disembunyikan saat jeda agar bar hint tidak dobel di bawah menu.
+        if ( !_pauseMenuScreen.IsVisible )
+        {
+            _hudRenderer.Draw(
+                _spriteBatch,
+                _pixelTexture,
+                _terminalFont,
+                _terminalSmallFont,
+                _simulationWorld,
+                GraphicsDevice.Viewport,
+                _inputRouter.ActiveDevice,
+                totalSeconds
+            );
+        }
+
         _pauseMenuScreen.Draw(
             _spriteBatch,
             _pixelTexture,
             _terminalFont,
+            _terminalSmallFont,
             GraphicsDevice.Viewport,
-            _pauseButtonEffect,
             totalSeconds
         );
 

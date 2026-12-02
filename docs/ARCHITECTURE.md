@@ -28,7 +28,7 @@ Matek/
 │   ├── Builder/Builder.cs
 │   └── Assets/
 │       ├── Fonts/
-│       ├── Shaders/               # TerrainSplat.fx, AsciiCrt.fx, PauseButton.fx
+│       ├── Shaders/               # TerrainSplat.fx, AsciiCrt.fx
 │       ├── Models/
 │       └── Textures/
 ├── tests/
