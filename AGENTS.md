@@ -49,7 +49,7 @@ Matek.Core.Tests
    - **Livery + Bolt-On**: Outfits/injuries swap `256x256`/`512x512` textures (`CharacterAppearance`); rigid gear/weapons attach via matrix multiplication to bone transforms (`Head`, `Chest`, `Socket_Hand_L/R`).
    - **Blender Scripts**: Target Blender 4.x/5.x (`Principled BSDF`, `bmesh` custom data layers instead of cached `BMVert` references).
 5. **UI Standard (Gold on Dark)**:
-   - Barlow Semi Condensed only: `UiFont` (Light 18), `UiSmallFont` (Light 14), `SplashTitleFont` (Light 64). No ASCII art, glitch, or CRT effects. Barlow has no arrow/PlayStation glyphs, so key hints use words (`UP`, `DOWN`, `CROSS`).
+   - Barlow Semi Condensed only: `UiFont` (Regular 18), `UiSmallFont` (Regular 14), `SplashTitleFont` (Regular 64). No ASCII art, glitch, or CRT effects. Barlow has no arrow/PlayStation glyphs, so key hints use words (`UP`, `DOWN`, `CROSS`).
    - Shared palette in `Matek.Engine/UI/UiTheme.cs`; reuse components `UiButton` (gold gradient rounded, texture baked in code via `UiTextures`), `UiLayout`, `MenuButtonList`, `ControlHintBar` instead of hardcoding per screen.
    - Zero external PNGs for frames, buttons, or bars.
    - All interactive screens must support **Mouse**, **Keyboard (`WASD`/Arrows + `Enter`/`Esc`)**, and **GamePad**.
