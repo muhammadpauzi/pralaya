@@ -14,8 +14,12 @@ public sealed class IsometricCamera
 {
     // Titik yang dilihat kamera (posisi pemain yang dihaluskan); (12, 0, 12) adalah area tengah tanah awal.
     public Vector3 Target { get; set; } = new(12f, 0f, 12f);
-    // Jarak kamera ke titik Target dalam satuan meter.
+    // Jarak kamera ke titik Target saat ini (meter); bergerak halus menuju TargetDistance setiap frame.
     public float Distance { get; set; } = 16.0f;
+    // Jarak tujuan zoom. Scroll hanya mengubah nilai ini; Distance mengejarnya di Update agar tidak melompat.
+    public float TargetDistance { get; set; } = 16.0f;
+    // Kecepatan mengejar zoom (makin besar makin cepat). 10 = sekitar 0.3 detik sampai hampir tiba.
+    public float ZoomLerpSpeed { get; set; } = 10.0f;
     // Batas zoom (meter): terlalu dekat menembus karakter, terlalu jauh membuat dunia kecil & melewati FarPlane.
     public float MinDistance { get; set; } = 6.0f;
     public float MaxDistance { get; set; } = 45.0f;
@@ -24,6 +28,7 @@ public sealed class IsometricCamera
      * Zoom memakai skala perkalian, bukan penjumlahan: tiap notch scroll mendekat 10% (0.9^notch).
      * Dengan perkalian, zoom terasa sama halusnya saat dekat maupun jauh.
      * notches positif = scroll ke atas = mendekat, negatif = menjauh. Hasilnya dijepit ke Min/MaxDistance.
+     * Yang diubah hanya TargetDistance; perpindahan halusnya dikerjakan di Update.
      */
     public void Zoom(float notches)
     {
@@ -32,7 +37,7 @@ public sealed class IsometricCamera
             return;
         }
 
-        Distance = Math.Clamp(Distance * MathF.Pow(0.9f, notches), MinDistance, MaxDistance);
+        TargetDistance = Math.Clamp(TargetDistance * MathF.Pow(0.9f, notches), MinDistance, MaxDistance);
     }
     /**
      * Sudut kemiringan kamera 42 derajat dari garis mendatar agar mirip sudut pandang isometrik klasik.
@@ -83,6 +88,10 @@ public sealed class IsometricCamera
          */
         float blendFactor = 1f - MathF.Exp(-followLerpSpeed * elapsedSeconds);
         Target = Vector3.Lerp(Target, desiredTarget, blendFactor);
+
+        // Rumus peluruhan eksponensial yang sama dipakai untuk zoom, jadi kehalusannya tidak bergantung FPS.
+        float zoomBlendFactor = 1f - MathF.Exp(-ZoomLerpSpeed * elapsedSeconds);
+        Distance = MathHelper.Lerp(Distance, TargetDistance, zoomBlendFactor);
 
         // Pecah jarak orbit menjadi jarak mendatar (cos) dan ketinggian (sin) seperti menghitung segitiga siku-siku.
         float horizontalDistance = Distance * MathF.Cos(PitchRadians);
