@@ -34,6 +34,7 @@ public sealed class SurvivalGame : Game
     private SpriteFont? _terminalFont;
     private SpriteFont? _splashTitleFont;
     private Effect? _pauseButtonEffect;
+    private Texture2D? _mainMenuBackground;
 
     public SurvivalGame(GameScreenId startScreen = GameScreenId.Splash)
     {
@@ -70,6 +71,7 @@ public sealed class SurvivalGame : Game
         _terminalFont = TryLoadContent<SpriteFont>("Fonts/TerminalFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
         _pauseButtonEffect = TryLoadContent<Effect>("Shaders/PauseButton");
+        _mainMenuBackground = TryLoadContent<Texture2D>("Textures/MainMenuBackground");
     }
 
     protected override void Update(GameTime gameTime)
@@ -142,19 +144,27 @@ public sealed class SurvivalGame : Game
 
         if ( _activeScreen == GameScreenId.MainMenu )
         {
-            // Dunia 3D dirender ke target terpisah lalu di-blur sebelum menu digambar di atasnya
-            _menuBackdrop.BeginScene(GraphicsDevice);
-            DrawWorld();
-            Texture2D blurredWorld = _menuBackdrop.Resolve(GraphicsDevice, _spriteBatch);
+            // Gambar latar menu dipakai jika ada; fallback = dunia 3D yang di-blur
+            Texture2D menuBackdrop;
+            if ( _mainMenuBackground is not null )
+            {
+                menuBackdrop = _mainMenuBackground;
+            }
+            else
+            {
+                _menuBackdrop.BeginScene(GraphicsDevice);
+                DrawWorld();
+                menuBackdrop = _menuBackdrop.Resolve(GraphicsDevice, _spriteBatch);
+            }
 
             _mainMenuScreen.Draw(
                 GraphicsDevice,
                 _spriteBatch,
                 _pixelTexture,
-                blurredWorld,
-                _splashTitleFont,
+                menuBackdrop,
                 _terminalFont,
-                GraphicsDevice.Viewport
+                GraphicsDevice.Viewport,
+                totalSeconds
             );
             base.Draw(gameTime);
             return;
