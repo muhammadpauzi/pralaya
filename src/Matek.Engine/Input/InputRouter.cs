@@ -21,6 +21,12 @@ public sealed class InputRouter
 
     public Point MousePosition => _currentMouseState.Position;
 
+    /// <summary>
+    /// True hanya pada frame mouse bergeser. Hover memakai ini supaya kursor yang diam di atas tombol
+    /// tidak terus-menerus merebut pilihan dari keyboard/GamePad.
+    /// </summary>
+    public bool HasMouseMoved => _currentMouseState.Position != _previousMouseState.Position;
+
     /// <summary>Perangkat yang terakhir disentuh pemain; dipakai UI untuk memilih label petunjuk kontrol.</summary>
     public InputDeviceKind ActiveDevice { get; private set; } = InputDeviceKind.KeyboardMouse;
 

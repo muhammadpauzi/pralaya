@@ -92,7 +92,12 @@ public sealed class MainMenuScreen
         {
             if (_buttonRects[buttonIndex].Contains(mousePoint.X, mousePoint.Y))
             {
-                State.SetSelection(buttonIndex);
+                // Hover hanya merebut pilihan saat mouse bergerak, jadi navigasi keyboard tidak dibatalkan paksa
+                if (inputRouter.HasMouseMoved || inputRouter.IsLeftClickJustPressed)
+                {
+                    State.SetSelection(buttonIndex);
+                }
+
                 if (inputRouter.IsLeftClickJustPressed)
                 {
                     return State.CurrentOption;
