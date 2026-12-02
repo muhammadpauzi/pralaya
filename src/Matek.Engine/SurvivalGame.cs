@@ -30,7 +30,7 @@ public sealed class SurvivalGame : Game
     private BasicEffect _fallbackTerrainEffect = null!;
     private TerrainChunkMesh _startingChunkMesh = null!;
     private RenderTarget2D? _uiRenderTarget;
-    private RenderTarget2D? _menuBackdropTarget;
+    private readonly BlurredBackdrop _menuBackdrop = new();
     private SpriteFont? _terminalFont;
     private SpriteFont? _splashTitleFont;
     private Effect? _pauseButtonEffect;
@@ -142,18 +142,16 @@ public sealed class SurvivalGame : Game
 
         if ( _activeScreen == GameScreenId.MainMenu )
         {
-            // Dunia 3D dirender ke target beresolusi rendah lalu di-upscale linear oleh menu => latar blur murah
-            // shortcut: blur via downsample 1/8 + bilinear upscale, ganti ke shader Gaussian jika tampak kotak-kotak
-            RenderTarget2D menuBackdrop = EnsureMenuBackdropTarget();
-            GraphicsDevice.SetRenderTarget(menuBackdrop);
+            // Dunia 3D dirender ke target terpisah lalu di-blur sebelum menu digambar di atasnya
+            _menuBackdrop.BeginScene(GraphicsDevice);
             DrawWorld();
-            GraphicsDevice.SetRenderTarget(null);
+            Texture2D blurredWorld = _menuBackdrop.Resolve(GraphicsDevice, _spriteBatch);
 
             _mainMenuScreen.Draw(
                 GraphicsDevice,
                 _spriteBatch,
                 _pixelTexture,
-                menuBackdrop,
+                blurredWorld,
                 _splashTitleFont,
                 _terminalFont,
                 GraphicsDevice.Viewport
@@ -182,7 +180,7 @@ public sealed class SurvivalGame : Game
     protected override void UnloadContent()
     {
         _uiRenderTarget?.Dispose();
-        _menuBackdropTarget?.Dispose();
+        _menuBackdrop.Dispose();
         _startingChunkMesh?.Dispose();
         _fallbackTerrainEffect?.Dispose();
         _pixelTexture?.Dispose();
@@ -200,27 +198,6 @@ public sealed class SurvivalGame : Game
         _fallbackTerrainEffect.View = _camera.View;
         _fallbackTerrainEffect.Projection = _camera.Projection;
         _startingChunkMesh.Draw(GraphicsDevice, _fallbackTerrainEffect);
-    }
-
-    private RenderTarget2D EnsureMenuBackdropTarget()
-    {
-        int backdropWidth = Math.Max(1, GraphicsDevice.Viewport.Width / 8);
-        int backdropHeight = Math.Max(1, GraphicsDevice.Viewport.Height / 8);
-
-        if ( _menuBackdropTarget is null || _menuBackdropTarget.Width != backdropWidth || _menuBackdropTarget.Height != backdropHeight )
-        {
-            _menuBackdropTarget?.Dispose();
-            _menuBackdropTarget = new RenderTarget2D(
-                GraphicsDevice,
-                backdropWidth,
-                backdropHeight,
-                false,
-                SurfaceFormat.Color,
-                DepthFormat.Depth24
-            );
-        }
-
-        return _menuBackdropTarget;
     }
 
     private void EnsureUiRenderTarget()
