@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Font UI kecil (petunjuk tombol di bawah layar, label HUD): Barlow Semi Condensed SemiBold 14 px.
+  Font UI kecil (petunjuk tombol di bawah layar, label HUD): Barlow Semi Condensed Light 14 px.
   Dirasterisasi langsung di ukuran kecil agar tajam; jangan memperkecil font besar pakai scale karena jadi buram.
 -->
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
-    <FontName>Barlow_Semi_Condensed/BarlowSemiCondensed-SemiBold.ttf</FontName>
+    <FontName>Barlow_Semi_Condensed/BarlowSemiCondensed-Light.ttf</FontName>
     <Size>14</Size>
     <Spacing>0</Spacing>
     <UseKerning>true</UseKerning>

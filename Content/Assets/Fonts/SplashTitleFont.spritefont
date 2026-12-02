@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
-    <FontName>Barlow_Semi_Condensed/BarlowSemiCondensed-Bold.ttf</FontName>
+    <FontName>Barlow_Semi_Condensed/BarlowSemiCondensed-Light.ttf</FontName>
     <Size>64</Size>
     <Spacing>4</Spacing>
     <UseKerning>true</UseKerning>
-    <Style>Bold</Style>
+    <Style>Regular</Style>
     <DefaultCharacter>?</DefaultCharacter>
     <CharacterRegions>
       <CharacterRegion>
