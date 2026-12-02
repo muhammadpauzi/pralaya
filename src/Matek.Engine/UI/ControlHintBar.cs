@@ -47,6 +47,22 @@ public static class ControlHintBar
         return totalWidth;
     }
 
+    /// <summary>Gambar bar rata tengah di dasar layar dengan jarak <paramref name="bottomMarginPx"/>.</summary>
+    public static void DrawCenteredAtBottom(
+        SpriteBatch spriteBatch,
+        Texture2D pixelTexture,
+        SpriteFont font,
+        ControlHint[] hints,
+        Viewport viewport,
+        int bottomMarginPx)
+    {
+        var position = new Vector2(
+            MathF.Round((viewport.Width - Measure(font, hints)) * 0.5f),
+            viewport.Height - bottomMarginPx - Height(font)
+        );
+        Draw(spriteBatch, pixelTexture, font, hints, position, TerminalTheme.HintText);
+    }
+
     public static void Draw(
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
