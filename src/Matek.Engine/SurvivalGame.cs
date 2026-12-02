@@ -30,11 +30,9 @@ public sealed class SurvivalGame : Game
     private BasicEffect _fallbackTerrainEffect = null!;
     private TerrainChunkMesh _startingChunkMesh = null!;
     private RenderTarget2D? _uiRenderTarget;
-    private readonly BlurredBackdrop _menuBackdrop = new();
     private SpriteFont? _terminalFont;
     private SpriteFont? _splashTitleFont;
     private Effect? _pauseButtonEffect;
-    private Texture2D? _mainMenuBackground;
 
     public SurvivalGame(GameScreenId startScreen = GameScreenId.Splash)
     {
@@ -71,7 +69,6 @@ public sealed class SurvivalGame : Game
         _terminalFont = TryLoadContent<SpriteFont>("Fonts/TerminalFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
         _pauseButtonEffect = TryLoadContent<Effect>("Shaders/PauseButton");
-        _mainMenuBackground = TryLoadContent<Texture2D>("Textures/MainMenuBackground");
     }
 
     protected override void Update(GameTime gameTime)
@@ -94,9 +91,6 @@ public sealed class SurvivalGame : Game
         // 2. Main Menu: pilih START NEW GAME -> masuk Gameplay, atau QUIT -> keluar
         if ( _activeScreen == GameScreenId.MainMenu )
         {
-            // Kamera tetap di-update agar latar dunia 3D di belakang menu punya View/Projection yang valid
-            _camera.Update(GraphicsDevice.Viewport.AspectRatio, _simulationWorld.Player.Position, elapsedSeconds);
-
             MainMenuOption? chosenOption = _mainMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
             if ( chosenOption == MainMenuOption.StartNewGame )
             {
@@ -144,24 +138,10 @@ public sealed class SurvivalGame : Game
 
         if ( _activeScreen == GameScreenId.MainMenu )
         {
-            // Gambar latar menu dipakai jika ada; fallback = dunia 3D yang di-blur
-            Texture2D menuBackdrop;
-            if ( _mainMenuBackground is not null )
-            {
-                menuBackdrop = _mainMenuBackground;
-            }
-            else
-            {
-                _menuBackdrop.BeginScene(GraphicsDevice);
-                DrawWorld();
-                menuBackdrop = _menuBackdrop.Resolve(GraphicsDevice, _spriteBatch);
-            }
-
             _mainMenuScreen.Draw(
                 GraphicsDevice,
                 _spriteBatch,
                 _pixelTexture,
-                menuBackdrop,
                 _terminalFont,
                 GraphicsDevice.Viewport,
                 totalSeconds
@@ -190,7 +170,6 @@ public sealed class SurvivalGame : Game
     protected override void UnloadContent()
     {
         _uiRenderTarget?.Dispose();
-        _menuBackdrop.Dispose();
         _startingChunkMesh?.Dispose();
         _fallbackTerrainEffect?.Dispose();
         _pixelTexture?.Dispose();

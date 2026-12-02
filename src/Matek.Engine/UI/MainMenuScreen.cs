@@ -8,9 +8,10 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Matek.Engine.UI;
 
 /// <summary>
-/// Main Menu bergaya terminal fosfor amber: judul ASCII-art blok, log boot, kotak menu Box-Drawing,
+/// Main Menu bergaya terminal fosfor amber di atas latar hitam murni berisi grid noise ASCII abu-abu:
+/// judul ASCII-art blok, log boot, kotak menu Box-Drawing,
 /// item aktif inverse-video dengan efek "decode", ledakan glitch ASCII berkala (karakter acak,
-/// geser baris, RGB split), dan scanline CRT di atas latar dunia 3D yang di-blur.
+/// geser baris, RGB split), dan scanline CRT.
 /// Semua tata letak memakai grid sel karakter monospace TerminalFont.
 /// Mendukung Mouse (hover/klik), Keyboard (WASD/Panah + Enter), dan GamePad.
 /// </summary>
@@ -65,7 +66,7 @@ public sealed class MainMenuScreen
     private static readonly string BoxBottomLine = "╚" + new string('═', BoxInnerColumns) + "╝";
 
     // Pre-alokasi buffer sekali saat konstruksi agar tidak memicu Garbage Collector di dalam Draw()
-    private readonly StringBuilder _lineBuffer = new(64);
+    private readonly StringBuilder _lineBuffer = new(256);
     private readonly RectI[] _buttonRects = new RectI[MainMenuState.Labels.Length];
     private InputDeviceKind _activeDevice;
 
@@ -124,7 +125,6 @@ public sealed class MainMenuScreen
         GraphicsDevice graphicsDevice,
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
-        Texture2D? backdrop,
         SpriteFont? terminalFont,
         Viewport viewport,
         float totalSeconds)
@@ -150,26 +150,12 @@ public sealed class MainMenuScreen
         uint glitchSeed = (uint)(totalSeconds * 24f);
         var screenRectangle = new Rectangle(0, 0, viewport.Width, viewport.Height);
 
-        // Pass 1 (LinearClamp): latar di-skala cover (tanpa gepeng) + lapisan gelap hangat
-        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null);
-        if (backdrop is not null)
-        {
-            RectI coverBounds = TerminalLayout.ComputeCoverRectangle(viewport.Width, viewport.Height, backdrop.Width, backdrop.Height);
-            spriteBatch.Draw(
-                backdrop,
-                new Rectangle(coverBounds.X, coverBounds.Y, coverBounds.Width, coverBounds.Height),
-                Color.White
-            );
-        }
-
-        spriteBatch.Draw(pixelTexture, screenRectangle, new Color(10, 7, 4) * 0.72f);
-        spriteBatch.End();
-
-        // Pass 2 (PointClamp): glyph terminal tetap tajam tanpa filter bilinear
+        // PointClamp: glyph terminal tetap tajam tanpa filter bilinear
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, null);
 
         if (terminalFont is not null)
         {
+            DrawNoiseField(spriteBatch, terminalFont, viewport, totalSeconds, glitchIntensity);
             DrawTitle(spriteBatch, terminalFont, glitchIntensity, glitchSeed);
             DrawStatusLines(spriteBatch, terminalFont, glitchIntensity, glitchSeed);
             DrawMenuBox(spriteBatch, pixelTexture, terminalFont, glitchIntensity, glitchSeed, totalSeconds);
@@ -187,6 +173,22 @@ public sealed class MainMenuScreen
         }
 
         spriteBatch.End();
+    }
+
+    private void DrawNoiseField(SpriteBatch spriteBatch, SpriteFont font, Viewport viewport, float totalSeconds, float glitchIntensity)
+    {
+        // Latar = grid karakter acak abu-abu transparan selebar layar; saat glitch makin padat & terang
+        int columns = (int)(viewport.Width / _cellWidth) + 1;
+        int rows = (int)(viewport.Height / _cellHeight) + 1;
+        float density = 0.22f + (0.25f * glitchIntensity);
+        Color noiseColor = Color.White * (0.06f + (0.06f * glitchIntensity));
+
+        for (int row = 0; row < rows; row++)
+        {
+            _lineBuffer.Clear();
+            AsciiGlitch.AppendNoiseRow(_lineBuffer, columns, row, totalSeconds, density);
+            spriteBatch.DrawString(font, _lineBuffer, new Vector2(0f, MathF.Round(row * _cellHeight)), noiseColor);
+        }
     }
 
     private void DrawTitle(SpriteBatch spriteBatch, SpriteFont font, float glitchIntensity, uint glitchSeed)
@@ -257,6 +259,19 @@ public sealed class MainMenuScreen
         uint glitchSeed,
         float totalSeconds)
     {
+        // Isi kotak ditutup hitam pekat agar noise latar tidak mengganggu keterbacaan menu
+        Vector2 boxPosition = CellPosition(0, BoxTopRow);
+        spriteBatch.Draw(
+            pixelTexture,
+            new Rectangle(
+                (int)boxPosition.X,
+                (int)boxPosition.Y,
+                (int)((BoxInnerColumns + 2) * _cellWidth),
+                (int)((BoxBottomRow - BoxTopRow + 1) * _cellHeight)
+            ),
+            Color.Black
+        );
+
         // Bingkai Box-Drawing digambar tanpa tracking agar garis ═ dan ║ tetap menyambung
         spriteBatch.DrawString(font, BoxTopLine, CellPosition(0, BoxTopRow), AmberDim);
         for (int rowIndex = BoxTopRow + 1; rowIndex < BoxBottomRow; rowIndex++)
