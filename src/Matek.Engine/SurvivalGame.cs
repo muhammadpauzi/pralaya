@@ -212,7 +212,8 @@ public sealed class SurvivalGame : Game
     private void ApplySwapchainSizeWorkaround()
     {
         const int nudgeFrame = 5;
-        if ( _swapchainWorkaroundFrame > nudgeFrame )
+        // Bug hanya muncul di Linux (X11/XWayland); di Windows/macOS ukuran window langsung berlaku
+        if ( !OperatingSystem.IsLinux() || _swapchainWorkaroundFrame > nudgeFrame )
         {
             return;
         }
