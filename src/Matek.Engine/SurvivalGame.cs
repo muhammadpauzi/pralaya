@@ -36,6 +36,11 @@ public sealed class SurvivalGame : Game
     private Effect? _pauseButtonEffect;
     private int _swapchainWorkaroundFrame;
 
+    // True jika window sudah di-resize tapi back buffer belum disesuaikan
+    private bool _hasPendingResize;
+    private float _pendingResizeQuietSeconds;
+    private const float ResizeSettleSeconds = 0.15f;
+
     public SurvivalGame(GameScreenId startScreen = GameScreenId.Splash)
     {
         _activeScreen = startScreen;
@@ -51,8 +56,9 @@ public sealed class SurvivalGame : Game
         Window.AllowUserResizing = true;
         Window.Title = "Matek // Isometric Survival";
 
-        // Tanpa handler ini back buffer tetap 1280x720 walau window di-resize, sehingga gambar
-        // hanya mengisi sebagian window. Samakan ukuran back buffer dengan area client window.
+        // Tanpa ini back buffer tetap 1280x720 walau window di-resize. Handler hanya MENCATAT ukuran baru;
+        // ApplyChanges ditunda ke Update sampai ukuran stabil (drag selesai). Memanggil ApplyChanges di sini
+        // langsung ikut mengubah ukuran window, sehingga game dan window manager saling tarik saat drag.
         Window.ClientSizeChanged += (_, _) =>
         {
             Rectangle clientBounds = Window.ClientBounds;
@@ -61,13 +67,8 @@ public sealed class SurvivalGame : Game
                 return;
             }
 
-            if ( _graphics.PreferredBackBufferWidth != clientBounds.Width ||
-                 _graphics.PreferredBackBufferHeight != clientBounds.Height )
-            {
-                _graphics.PreferredBackBufferWidth = clientBounds.Width;
-                _graphics.PreferredBackBufferHeight = clientBounds.Height;
-                _graphics.ApplyChanges();
-            }
+            _hasPendingResize = true;
+            _pendingResizeQuietSeconds = 0f;
         };
     }
 
@@ -96,6 +97,7 @@ public sealed class SurvivalGame : Game
     protected override void Update(GameTime gameTime)
     {
         ApplySwapchainSizeWorkaround();
+        ApplyPendingResize(( float )gameTime.ElapsedGameTime.TotalSeconds);
         float elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
         _inputRouter.Update();
 
@@ -230,6 +232,40 @@ public sealed class SurvivalGame : Game
         }
 
         _swapchainWorkaroundFrame++;
+    }
+
+    /// <summary>
+    /// Terapkan ukuran window ke back buffer hanya setelah tidak ada event resize selama
+    /// <see cref="ResizeSettleSeconds"/> (debounce). Selama drag, gambar lama sementara di-stretch,
+    /// lalu swapchain dibuat ulang sekali saat mouse dilepas/berhenti.
+    /// </summary>
+    private void ApplyPendingResize(float elapsedSeconds)
+    {
+        if ( !_hasPendingResize )
+        {
+            return;
+        }
+
+        _pendingResizeQuietSeconds += elapsedSeconds;
+        if ( _pendingResizeQuietSeconds < ResizeSettleSeconds )
+        {
+            return;
+        }
+
+        // Baca ukuran window SAAT INI (bukan dari event) agar event yang datang terlambat tidak menimpa ukuran final
+        _hasPendingResize = false;
+        Rectangle clientBounds = Window.ClientBounds;
+        if ( clientBounds.Width <= 0 || clientBounds.Height <= 0 )
+        {
+            return;
+        }
+
+        if ( _graphics.PreferredBackBufferWidth != clientBounds.Width || _graphics.PreferredBackBufferHeight != clientBounds.Height )
+        {
+            _graphics.PreferredBackBufferWidth = clientBounds.Width;
+            _graphics.PreferredBackBufferHeight = clientBounds.Height;
+            _graphics.ApplyChanges();
+        }
     }
 
     private void DrawWorld()
