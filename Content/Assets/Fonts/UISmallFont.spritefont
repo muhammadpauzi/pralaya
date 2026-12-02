@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Font UI kecil (petunjuk tombol di bawah layar, label HUD): Exo 2 Bold 14 px.
+  Font UI kecil (petunjuk tombol di bawah layar, label HUD): Exo 2 Bold 12 px.
   Dirasterisasi langsung di ukuran kecil agar tajam; jangan memperkecil font besar pakai scale karena jadi buram.
 -->
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
     <FontName>Exo_2/static/Exo2-Bold.ttf</FontName>
-    <Size>14</Size>
+    <Size>12</Size>
     <Spacing>0</Spacing>
     <UseKerning>true</UseKerning>
     <Style>Regular</Style>

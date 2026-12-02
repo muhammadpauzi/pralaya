@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Font UI utama (tombol menu, judul panel): Exo 2 Bold 18 px.
+  Font UI utama (tombol menu, judul panel): Exo 2 Bold 15 px.
   Huruf condensed (agak ramping) muat lebih banyak teks di tombol tanpa terlihat sesak.
   Hanya ASCII cetak (spasi..~) karena Exo 2 tidak punya simbol panah/kotak; teks UI semuanya huruf besar biasa.
 -->
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
     <FontName>Exo_2/static/Exo2-Bold.ttf</FontName>
-    <Size>18</Size>
+    <Size>15</Size>
     <Spacing>0</Spacing>
     <UseKerning>true</UseKerning>
     <Style>Regular</Style>
