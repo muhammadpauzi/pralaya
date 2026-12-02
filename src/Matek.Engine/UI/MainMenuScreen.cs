@@ -94,7 +94,6 @@ public sealed class MainMenuScreen
 
         // Lapisan gelap transparan agar teks tetap kontras di atas latar yang di-blur
         spriteBatch.Draw(pixelTexture, screenRectangle, new Color(8, 10, 14) * 0.55f);
-        DrawEdgeTicks(spriteBatch, pixelTexture, viewport);
 
         // Highlight item aktif (abu transparan + bar aksen oranye) dan garis pemisah item lain
         for (int buttonIndex = 0; buttonIndex < _buttonRects.Length; buttonIndex++)
@@ -238,19 +237,5 @@ public sealed class MainMenuScreen
         font.Spacing = originalSpacing + (trackingPx / scale);
         spriteBatch.DrawString(font, text, position, color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
         font.Spacing = originalSpacing;
-    }
-
-    private static void DrawEdgeTicks(SpriteBatch spriteBatch, Texture2D pixelTexture, Viewport viewport)
-    {
-        // Garis-garis tick tipis di tepi kiri & kanan layar sebagai ornamen HUD
-        const int tickStepPx = 54;
-        Color tickColor = Color.White * 0.28f;
-
-        for (int tickY = 40, tickIndex = 0; tickY < viewport.Height - 30; tickY += tickStepPx, tickIndex++)
-        {
-            int tickLength = tickIndex % 3 == 0 ? 34 : 20;
-            spriteBatch.Draw(pixelTexture, new Rectangle(10, tickY, tickLength, 1), tickColor);
-            spriteBatch.Draw(pixelTexture, new Rectangle(viewport.Width - 10 - tickLength, tickY, tickLength, 1), tickColor);
-        }
     }
 }
