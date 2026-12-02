@@ -1,0 +1,18 @@
+{
+    "editor.formatOnSave": true,
+    "[csharp]": {
+        "editor.defaultFormatter": "ms-dotnettools.csharp",
+        "editor.formatOnSave": true
+    },
+    "dotnet.server.useOmnisharp": false,
+    "dotnet.formatting.organizeImportsOnFormat": true,
+    "files.associations": {
+        "*.fx": "hlsl",
+        "*.spritefont": "xml"
+    },
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+        "*.csproj": "*.user",
+        "*.fx": "*.xnb"
+    }
+}

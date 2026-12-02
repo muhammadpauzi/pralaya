@@ -1,0 +1,27 @@
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+# Test & temp outputs
+temp/
+coverage/
+TestResults/
+coverage*.xml
+
+# MonoGame Content Pipeline
+Content/obj/
+Content/bin/
+
+# Blender
+*.blend1
+*.blend2
+__pycache__/
+*.py[cod]
+
+# OS / Editors
+.DS_Store
+Thumbs.db

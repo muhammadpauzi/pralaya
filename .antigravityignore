@@ -1,0 +1,25 @@
+# Build outputs
+**/bin/
+**/obj/
+Content/bin/
+Content/obj/
+
+# Temp & test artifacts
+temp/
+coverage/
+TestResults/
+*.coverage
+*.coveragexml
+
+# IDE & OS
+.vs/
+.idea/
+*.suo
+*.user
+.DS_Store
+Thumbs.db
+
+# Blender backups
+*.blend1
+*.blend2
+__pycache__/
