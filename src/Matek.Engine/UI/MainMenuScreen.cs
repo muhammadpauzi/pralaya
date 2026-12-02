@@ -130,7 +130,7 @@ public sealed class MainMenuScreen
         {
             // Subjudul emas redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
             UiTheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UiTheme.GoldMuted);
-            _menuList.Draw(spriteBatch, pixelTexture, uiFont, MainMenuState.Labels, State.SelectedIndex);
+            _menuList.Draw(spriteBatch, uiFont, MainMenuState.Labels, State.SelectedIndex);
         }
 
         // Pakai font kecil untuk bar petunjuk jika ada; jika tidak ada, gunakan font UI biasa.
@@ -158,11 +158,8 @@ public sealed class MainMenuScreen
 
         // Garis tengah horizontal adalah setengah lebar layar.
         _centerX = viewport.Width * 0.5f;
-        /**
-         * Posisi atas judul dipusatkan secara vertikal; Math.Max(20f, ...) menjaga jarak minimal 20 pixel
-         * dari tepi atas jika jendela terlalu pendek.
-         */
-        _titleTop = MathF.Round(Math.Max(20f, (viewport.Height - blockHeight) * 0.5f));
+        // Posisi atas judul dipusatkan secara vertikal (dengan jarak minimal dari tepi atas jika jendela pendek).
+        _titleTop = UiLayout.CenteredTop(viewport.Height, blockHeight);
         _subtitleTop = _titleTop + _titleLineHeight + TitleGapPx;
         _menuList.Layout(_centerX, _subtitleTop + _subtitleLineHeight + SubtitleGapPx);
     }

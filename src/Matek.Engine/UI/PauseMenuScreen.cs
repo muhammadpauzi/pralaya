@@ -139,7 +139,7 @@ public sealed class PauseMenuScreen
         // Menggambar daftar tombol yang posisinya sudah diatur oleh ComputeLayout.
         if ( uiFont is not null )
         {
-            _menuList.Draw(spriteBatch, pixelTexture, uiFont, PauseMenuState.Labels, State.SelectedIndex);
+            _menuList.Draw(spriteBatch, uiFont, PauseMenuState.Labels, State.SelectedIndex);
         }
 
         // Pakai font kecil jika tersedia; jika tidak ada, gunakan font UI biasa.
@@ -178,8 +178,8 @@ public sealed class PauseMenuScreen
         // Tinggi blok = judul + jeda + daftar tombol.
         float blockHeight = _titleLineHeight + TitleGapPx + _menuList.Height;
 
-        // Dipusatkan vertikal dengan jarak minimal 20 pixel dari tepi atas agar tidak terpotong jika jendela pendek.
-        _titleTop = MathF.Round(Math.Max(20f, ( viewport.Height - blockHeight ) * 0.5f));
+        // Dipusatkan vertikal dengan jarak minimal dari tepi atas agar tidak terpotong jika jendela pendek.
+        _titleTop = UiLayout.CenteredTop(viewport.Height, blockHeight);
         // Daftar tombol dimulai tepat di bawah judul dan rata tengah secara horizontal.
         _menuList.Layout(viewport.Width * 0.5f, _titleTop + _titleLineHeight + TitleGapPx);
     }
