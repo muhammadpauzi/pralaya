@@ -34,6 +34,7 @@ public sealed class SurvivalGame : Game
     private SpriteFont? _terminalSmallFont;
     private SpriteFont? _splashTitleFont;
     private Effect? _pauseButtonEffect;
+    private int _swapchainWorkaroundFrame;
 
     public SurvivalGame(GameScreenId startScreen = GameScreenId.Splash)
     {
@@ -94,6 +95,7 @@ public sealed class SurvivalGame : Game
 
     protected override void Update(GameTime gameTime)
     {
+        ApplySwapchainSizeWorkaround();
         float elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
         _inputRouter.Update();
 
@@ -197,6 +199,36 @@ public sealed class SurvivalGame : Game
         _pixelTexture?.Dispose();
         _spriteBatch?.Dispose();
         base.UnloadContent();
+    }
+
+    /// <summary>
+    /// Workaround bug MonoGame DesktopVK 3.8.6 di Linux (X11/XWayland): swapchain Vulkan pertama dibuat
+    /// di ukuran default 800x480 sebelum window benar-benar tampil. MonoGame melaporkan back buffer
+    /// 1280x720, tapi hanya area 800x480 di pojok kiri atas yang terlihat. Setelah beberapa frame
+    /// (window sudah tampil), ukuran back buffer diubah 1px lalu dikembalikan. Setiap ApplyChanges
+    /// dengan perubahan nyata memaksa swapchain dibuat ulang mengikuti ukuran window sebenarnya.
+    /// shortcut: frame ke-5 dipilih secara empiris, hapus workaround ini jika MonoGame sudah memperbaikinya.
+    /// </summary>
+    private void ApplySwapchainSizeWorkaround()
+    {
+        const int nudgeFrame = 5;
+        if ( _swapchainWorkaroundFrame > nudgeFrame )
+        {
+            return;
+        }
+
+        if ( _swapchainWorkaroundFrame == nudgeFrame - 1 )
+        {
+            _graphics.PreferredBackBufferWidth += 1;
+            _graphics.ApplyChanges();
+        }
+        else if ( _swapchainWorkaroundFrame == nudgeFrame )
+        {
+            _graphics.PreferredBackBufferWidth -= 1;
+            _graphics.ApplyChanges();
+        }
+
+        _swapchainWorkaroundFrame++;
     }
 
     private void DrawWorld()
