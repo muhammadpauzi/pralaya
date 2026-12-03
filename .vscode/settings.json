@@ -5,7 +5,7 @@
         "editor.formatOnSave": true
     },
     "dotnet.server.useOmnisharp": false,
-    "dotnet.defaultSolution": "Matek.sln",
+    "dotnet.defaultSolution": "Pralaya.sln",
     "dotnet.formatting.organizeImportsOnFormat": true,
     "files.associations": {
         "*.fx": "hlsl",

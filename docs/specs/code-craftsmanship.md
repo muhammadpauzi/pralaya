@@ -1,4 +1,4 @@
-# Code Craftsmanship, Full Naming & Zero-Allocation Standards (`Matek`)
+# Code Craftsmanship, Full Naming & Zero-Allocation Standards (`Pralaya`)
 
 Dokumen ini mengadaptasi standar elegansi kode untuk ekosistem **MonoGame 3.8.6 (.NET 10)**, **HLSL Shader Model 6.0**, dan **Blender Python**. Tujuannya agar setiap kode tetap ringkas secara arsitektur (*high-signal*), nol alokasi di hot loop, dan **bebas dari nama variabel singkatan yang membingungkan**.
 
@@ -8,7 +8,7 @@ Dokumen ini mengadaptasi standar elegansi kode untuk ekosistem **MonoGame 3.8.6 
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                   THE 6 LAWS OF MATEK CRAFTSMANSHIP                     │
+│                   THE 6 LAWS OF PRALAYA CRAFTSMANSHIP                     │
 ├─────────────────────────────────────────────────────────────────────────┤
 │ 1. ZERO-GC IN HOT LOOPS      │ Pre-alokasi buffer di ctor/LoadContent;  │
 │                              │ dilarang `new` / concat di Update/Draw.  │
@@ -16,7 +16,7 @@ Dokumen ini mengadaptasi standar elegansi kode untuk ekosistem **MonoGame 3.8.6 
 │                              │ `pos`, `dir`, `cfg`, `curr`, `prev`).    │
 │ 3. VERTICAL DENSITY          │ Ringkas tapi jelas: braces wajib `{ }`,  │
 │                              │ object initializer satu properti/baris.  │
-│ 4. DECOUPLED SIMULATION      │ `Matek.Core` 100% bebas GPU & input;    │
+│ 4. DECOUPLED SIMULATION      │ `Pralaya.Core` 100% bebas GPU & input;    │
 │                              │ harus bisa dites headless via xUnit.     │
 │ 5. GUARD CLAUSES FIRST       │ Early return di awal fungsi; hindari     │
 │                              │ piramida `if` bersarang dalam.           │

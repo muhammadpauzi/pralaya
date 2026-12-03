@@ -22,7 +22,7 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Matek.Engine\Matek.Engine.csproj" />
+    <ProjectReference Include="..\..\src\Pralaya.Engine\Pralaya.Engine.csproj" />
   </ItemGroup>
   <ItemGroup>
     <UpToDateCheckInput Include="..\..\Content\Assets\**\*" />

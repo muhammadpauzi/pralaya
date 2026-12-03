@@ -1,6 +1,6 @@
 # Index & Peta Navigasi Catatan Arsitektur (`docs/notes/`)
 
-Dokumen ini adalah **pintu gerbang utama (*entry point*)** untuk seluruh keputusan arsitektur, spesifikasi teknis, shader pipeline, AI, dan alur 3D asset di project **Matek**.
+Dokumen ini adalah **pintu gerbang utama (*entry point*)** untuk seluruh keputusan arsitektur, spesifikasi teknis, shader pipeline, AI, dan alur 3D asset di project **Pralaya**.
 
 ---
 
@@ -21,7 +21,7 @@ docs/notes/
 
 ### A. Engine & Rendering (`docs/notes/engine/`)
 1. [001-arsitektur-core-dan-vulkan.md](engine/001-arsitektur-core-dan-vulkan.md)
-   - Pemisahan `Matek.Core` vs `Matek.Engine` vs `Platforms/DesktopVK`.
+   - Pemisahan `Pralaya.Core` vs `Pralaya.Engine` vs `Platforms/DesktopVK`.
    - Keputusan strict **Vulkan (`DesktopVK`) + DirectX (SM 6.0 / DXC)** tanpa OpenGL legacy.
    - Integrasi Content Builder C# 3.8.6 dan solusi path `$DEV` di Linux.
 

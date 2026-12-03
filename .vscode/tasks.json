@@ -7,7 +7,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/Platforms/DesktopVK/Matek.DesktopVK.csproj",
+                "${workspaceFolder}/Platforms/DesktopVK/Pralaya.DesktopVK.csproj",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary",
                 "/tl:off"
@@ -24,7 +24,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/Matek.sln",
+                "${workspaceFolder}/Pralaya.sln",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary",
                 "/tl:off"
@@ -37,7 +37,7 @@
             "type": "process",
             "args": [
                 "test",
-                "${workspaceFolder}/tests/Matek.Core.Tests/Matek.Core.Tests.csproj",
+                "${workspaceFolder}/tests/Pralaya.Core.Tests/Pralaya.Core.Tests.csproj",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary",
                 "/tl:off"

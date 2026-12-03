@@ -2,10 +2,10 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Matek (DesktopVK - Vulkan)",
+            "name": "Pralaya (DesktopVK - Vulkan)",
             "type": "dotnet",
             "request": "launch",
-            "projectPath": "${workspaceFolder}/Platforms/DesktopVK/Matek.DesktopVK.csproj",
+            "projectPath": "${workspaceFolder}/Platforms/DesktopVK/Pralaya.DesktopVK.csproj",
             "preLaunchTask": "Build: DesktopVK"
         }
     ]

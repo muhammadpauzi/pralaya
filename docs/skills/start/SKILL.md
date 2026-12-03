@@ -1,12 +1,12 @@
 ---
 name: start
 description: >-
-  Bootstrap a Matek session by reading AGENTS.md, docs/specs/README.md,
+  Bootstrap a Pralaya session by reading AGENTS.md, docs/specs/README.md,
   docs/ARCHITECTURE.md, workspace rules, and either task-matched specs or all
   core specifications (`full`). Use at session start via `/start`.
 ---
 
-# Matek Session Bootstrap (`/start`)
+# Pralaya Session Bootstrap (`/start`)
 
 Load authoritative project context before reading code or proposing changes.
 Read each target file in full (batch parallel reads; never micro-chunk).
@@ -25,7 +25,7 @@ Inspect `$ARGUMENTS` (or any text following `/start`):
 
 1. **`AGENTS.md`** — Read the whole file (`1–end`), including Section 5 (`docs/notes/` pause status) and Core Engineering Invariants.
 2. **`docs/specs/README.md`** — Core technical specs index.
-3. **`docs/ARCHITECTURE.md`** — Layer separation (`Matek.Core` ← `Matek.Engine` ← `Platforms/DesktopVK`) & build/run commands.
+3. **`docs/ARCHITECTURE.md`** — Layer separation (`Pralaya.Core` ← `Pralaya.Engine` ← `Platforms/DesktopVK`) & build/run commands.
 
 ---
 

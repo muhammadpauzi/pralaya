@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Project: **Matek** — Isometric 3D Survival Game built with **MonoGame 3.8.6** (.NET 10), **Vulkan (`DesktopVK`)**, **HLSL Shader Model 6.0 (DXC)**, and **Blender 4.x/5.x `.glb` automation**.
+Project: **Pralaya** — Isometric 3D Survival Game built with **MonoGame 3.8.6** (.NET 10), **Vulkan (`DesktopVK`)**, **HLSL Shader Model 6.0 (DXC)**, and **Blender 4.x/5.x `.glb` automation**.
 
 Trust order when sources disagree: **code > `AGENTS.md` > `README.md` > `docs/notes/` > `docs/`**.
 
@@ -11,13 +11,13 @@ Trust order when sources disagree: **code > `AGENTS.md` > `README.md` > `docs/no
 Strict one-way dependency graph:
 
 ```text
-Matek.Core  <──  Matek.Engine  <──  Platforms/DesktopVK
+Pralaya.Core  <──  Pralaya.Engine  <──  Platforms/DesktopVK
     ▲
-Matek.Core.Tests
+Pralaya.Core.Tests
 ```
 
-- **`src/Matek.Core`** (Pure `.NET 10` class library): Simulation, `SpatialHashGrid`, 19-bone skeleton math (`Skeleton19`), locomotion speed sync (`LocomotionAnimator`), `TerrainChunkData`, `ModularGrid`, and pure UI state (`SplashScreenState`, `MainMenuState`, `PauseMenuState`, `RectI`). **Zero** MonoGame/GPU dependencies.
-- **`src/Matek.Engine`** (`mglib` / `MonoGame.Framework.Native`): Shared game loop (`SurvivalGame`), `IsometricCamera`, `InputRouter`, GPU meshes (`TerrainChunkMesh`), `ItemThumbnailRenderer`, and screen renderers (`SplashScreen`, `MainMenuScreen`, `PauseMenuScreen`, `HudRenderer`).
+- **`src/Pralaya.Core`** (Pure `.NET 10` class library): Simulation, `SpatialHashGrid`, 19-bone skeleton math (`Skeleton19`), locomotion speed sync (`LocomotionAnimator`), `TerrainChunkData`, `ModularGrid`, and pure UI state (`SplashScreenState`, `MainMenuState`, `PauseMenuState`, `RectI`). **Zero** MonoGame/GPU dependencies.
+- **`src/Pralaya.Engine`** (`mglib` / `MonoGame.Framework.Native`): Shared game loop (`SurvivalGame`), `IsometricCamera`, `InputRouter`, GPU meshes (`TerrainChunkMesh`), `ItemThumbnailRenderer`, and screen renderers (`SplashScreen`, `MainMenuScreen`, `PauseMenuScreen`, `HudRenderer`).
 - **`Platforms/DesktopVK`** (`mgdesktopvk`): Thin PC launcher (`Program.cs` only). Strict **Vulkan + DirectX (SM 6.0)** target — **OpenGL (`DesktopGL`) is intentionally excluded**.
 - **`Content/`**: MonoGame 3.8.6 C# Content Builder (`Content/Builder/Builder.cs`) compiling `.spritefont` (FreeType) and `.fx` shaders (DXC SM 6.0 -> SPIR-V) natively on Linux/Windows.
 - **`tools/blender/`**: Automated `bpy` / `bmesh` Python scripts generating `.glb` assets (`1 Blender Unit = 1 Meter`, origin `(0, 0, 0)`).
@@ -27,7 +27,7 @@ Matek.Core.Tests
 ## 2. Language & Comment Policy
 
 - **Code & Identifiers**: All namespaces, classes, methods, properties, shader uniforms, and test names are in **English**. Follow the **Zero-Abbreviation & Vertical Density** standard in [`docs/specs/code-craftsmanship.md`](docs/specs/code-craftsmanship.md) (no cryptic short names like `sb`, `dt`, `idx`, `pos`, `dir`, `cfg`, `curr`, `prev`; always use braces `{ }`).
-- **Educational Comments**: Concise, clear **Indonesian comments** (`// ...`) explaining *why* a MonoGame/architecture pattern is used are encouraged across `Matek.Core`, `Matek.Engine`, and shaders so the codebase doubles as a learning reference.
+- **Educational Comments**: Concise, clear **Indonesian comments** (`// ...`) explaining *why* a MonoGame/architecture pattern is used are encouraged across `Pralaya.Core`, `Pralaya.Engine`, and shaders so the codebase doubles as a learning reference.
 - **Documentation (`docs/notes/`)**: Written in clear, concise **Bahasa Indonesia**.
 - **Etiquette**: Never commit unless explicitly asked; don't add scope beyond the request; scratch scripts/temp outputs go in `./temp/` (gitignored), never `/tmp`; delete obsolete code instead of leaving backward-compatibility shims during pre-release development.
 
@@ -50,9 +50,9 @@ Matek.Core.Tests
    - **Blender Scripts**: Target Blender 4.x/5.x (`Principled BSDF`, `bmesh` custom data layers instead of cached `BMVert` references).
 5. **UI Standard (Simple White on Dark)**:
    - Text is uppercase bold: active/hover = `UITheme.TextActive` (white), inactive = `UITheme.TextMuted` (white at low opacity). No filled/gold buttons; gold is only for the background dust (`UIParticleField`).
-   - Sofia Sans Condensed only: `UIFont` (Bold 15), `UISmallFont` (Bold 12), `SplashTitleFont` (Bold 48). No ASCII art, glitch, or CRT effects. Sofia Sans Condensed has no arrow/PlayStation glyphs, so key hints use words (`UP`, `DOWN`, `CROSS`).
-   - Shared palette in `Matek.Engine/UI/Theme/UITheme.cs`; component sizes via `UISize` (Small/Medium/Large) in `Theme/UISize.cs`. Folders: `Components/`, `Layout/` (UILayout), `Theme/` (UITheme, UITextures, UISize), `Screens/`, `Hud/`. UI types are prefixed `UI` (not `Ui`). Reuse components instead of hardcoding per screen: `UIButton`, `MenuButtonList`, `UITabBar` (text tabs, sliding underline), `UIScrollView` (scissor clip), `UISettingRow`, `UIToggle`, `UISlider`, `UIOptionSelector`, `UIKeyCap`, `ControlHintBar`, `UIHoverAnimator`, `UIParticleField`, `UIScreenFade`.
-   - Settings: data + rules in `Matek.Core/Settings` (`GameSettings`, `SettingsCatalog`, `GameSettingsStore` -> `ApplicationData/Matek/settings.json`); applied to MonoGame by `Matek.Engine/Settings/GameSettingsApplier`.
+   - Sofia Sans Condensed only: `UIFont` (Bold 15), `UIMenuFont` (Bold 17, Main/Pause menu buttons), `UISmallFont` (Bold 12), `SplashTitleFont` (Bold 48). No ASCII art, glitch, or CRT effects. Sofia Sans Condensed has no arrow/PlayStation glyphs, so key hints use words (`UP`, `DOWN`, `CROSS`).
+   - Shared palette in `Pralaya.Engine/UI/Theme/UITheme.cs`; component sizes via `UISize` (Small/Medium/Large) in `Theme/UISize.cs`. Folders: `Components/`, `Layout/` (UILayout), `Theme/` (UITheme, UITextures, UISize), `Screens/`, `Hud/`. UI types are prefixed `UI` (not `Ui`). Reuse components instead of hardcoding per screen: `UIButton`, `MenuButtonList`, `UITabBar` (text tabs, sliding underline), `UIScrollView` (scissor clip), `UISettingRow`, `UIToggle`, `UISlider`, `UIOptionSelector`, `UIKeyCap`, `ControlHintBar`, `UIHoverAnimator`, `UIParticleField`, `UIScreenFade`.
+   - Settings: data + rules in `Pralaya.Core/Settings` (`GameSettings`, `SettingsCatalog`, `GameSettingsStore` -> `ApplicationData/Pralaya/settings.json`); applied to MonoGame by `Pralaya.Engine/Settings/GameSettingsApplier`.
    - Zero external PNGs for frames, buttons, or bars.
    - All interactive screens must support **Mouse**, **Keyboard (`WASD`/Arrows + `Enter`/`Esc`)**, and **GamePad**.
 
@@ -83,7 +83,7 @@ Jika user secara eksplisit meminta dokumentasi, tetap ikuti aturan di bawah.
 - **Specs & Standards**: Baca [`docs/specs/README.md`](docs/specs/README.md), [`docs/specs/game-design-spec.md`](docs/specs/game-design-spec.md), and [`docs/specs/code-craftsmanship.md`](docs/specs/code-craftsmanship.md).
 - **Formatting & Roslyn**: Patuhi [`.editorconfig`](.editorconfig) dan [`.vscode/settings.json`](.vscode/settings.json) (`dotnet.server.useOmnisharp = false`, `IDE0005` unused usings warning).
   - **Hand-formatting enforced**: Jangan jalankan bare `dotnet format` (bisa merusak pemecahan argumen multi-baris). Gunakan hanya sweep terarah untuk unused usings:
-    `dotnet format Matek.sln style --verify-no-changes --diagnostics IDE0005` lalu `dotnet format Matek.sln style --diagnostics IDE0005`.
+    `dotnet format Pralaya.sln style --verify-no-changes --diagnostics IDE0005` lalu `dotnet format Pralaya.sln style --diagnostics IDE0005`.
 
 ---
 
@@ -91,14 +91,14 @@ Jika user secara eksplisit meminta dokumentasi, tetap ikuti aturan di bawah.
 
 ```bash
 # Build entire solution (including Content Builder & SM 6.0 shaders)
-dotnet build Matek.sln
+dotnet build Pralaya.sln
 
 # Run headless simulation & UI state unit tests
-dotnet test tests/Matek.Core.Tests/Matek.Core.Tests.csproj
+dotnet test tests/Pralaya.Core.Tests/Pralaya.Core.Tests.csproj
 
 # Watch Core tests during simulation/AI development
-dotnet watch test --project tests/Matek.Core.Tests/Matek.Core.Tests.csproj
+dotnet watch test --project tests/Pralaya.Core.Tests/Pralaya.Core.Tests.csproj
 
 # Run PC Vulkan client
-dotnet run --project Platforms/DesktopVK/Matek.DesktopVK.csproj
+dotnet run --project Platforms/DesktopVK/Pralaya.DesktopVK.csproj
 ```

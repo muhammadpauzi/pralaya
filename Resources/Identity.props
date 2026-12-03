@@ -12,15 +12,15 @@
   <PropertyGroup>
 
     <!-- The name of the built executable and assembly. -->
-    <AssemblyName>Matek</AssemblyName>
-    <AssemblyTitle>Matek</AssemblyTitle>
+    <AssemblyName>Pralaya</AssemblyName>
+    <AssemblyTitle>Pralaya</AssemblyTitle>
 
     <!-- The display name players see. Used for the iOS home screen label. -->
-    <ApplicationTitle>Matek</ApplicationTitle>
+    <ApplicationTitle>Pralaya</ApplicationTitle>
 
     <!-- Your unique app identity. Change this before publishing to any store.
          Becomes the Android package name and the iOS bundle identifier. -->
-    <ApplicationId>com.companyname.matek</ApplicationId>
+    <ApplicationId>com.companyname.pralaya</ApplicationId>
 
     <!-- Build number, incremented every store submission. Android versionCode, iOS CFBundleVersion. -->
     <ApplicationVersion>1</ApplicationVersion>

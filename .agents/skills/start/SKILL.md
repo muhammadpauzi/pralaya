@@ -1,7 +1,7 @@
 ---
 name: start
 description: >-
-  Initialize Matek session context from AGENTS.md, docs/specs/README.md,
+  Initialize Pralaya session context from AGENTS.md, docs/specs/README.md,
   docs/ARCHITECTURE.md, and task-relevant rules/specs (or `full` core sweep).
   Use at the start of a new session via `/start`.
 ---

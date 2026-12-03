@@ -1,4 +1,4 @@
-# Spesifikasi Desain Proyek: Isometric 3D Survival Game (`Matek`)
+# Spesifikasi Desain Proyek: Isometric 3D Survival Game (`Pralaya`)
 
 ## 1. Core Tech Stack & Architecture
 - **Engine:** MonoGame 3.8.6 (.NET 10), arsitektur *code-first* tanpa framework UI berat (tanpa Gum UI).

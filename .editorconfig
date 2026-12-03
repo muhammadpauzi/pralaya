@@ -1,4 +1,4 @@
-# Top-most EditorConfig for Matek (.NET 10 / MonoGame / HLSL / Blender Python)
+# Top-most EditorConfig for Pralaya (.NET 10 / MonoGame / HLSL / Blender Python)
 root = true
 
 [*.cs]

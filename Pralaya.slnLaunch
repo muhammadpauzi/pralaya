@@ -3,7 +3,7 @@
     "Name": "DesktopGL",
     "Projects": [
       {
-        "Path": "Platforms\\DesktopGL\\Matek.DesktopGL.csproj",
+        "Path": "Platforms\\DesktopGL\\Pralaya.DesktopGL.csproj",
         "Action": "Start"
       },
       {

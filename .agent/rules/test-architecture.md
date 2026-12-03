@@ -2,13 +2,13 @@
 
 ## 1. Focused Test File Topology
 
-Group unit tests in `tests/Matek.Core.Tests/` by Core domain module and target class:
+Group unit tests in `tests/Pralaya.Core.Tests/` by Core domain module and target class:
 
-- `tests/Matek.Core.Tests/SpatialHashGridTests.cs`
-- `tests/Matek.Core.Tests/CompanionFsmTests.cs`
-- `tests/Matek.Core.Tests/SimulationAndEntitiesTests.cs`
-- `tests/Matek.Core.Tests/SplashScreenStateTests.cs`
-- `tests/Matek.Core.Tests/MainMenuStateTests.cs`
+- `tests/Pralaya.Core.Tests/SpatialHashGridTests.cs`
+- `tests/Pralaya.Core.Tests/CompanionFsmTests.cs`
+- `tests/Pralaya.Core.Tests/SimulationAndEntitiesTests.cs`
+- `tests/Pralaya.Core.Tests/SplashScreenStateTests.cs`
+- `tests/Pralaya.Core.Tests/MainMenuStateTests.cs`
 
 ---
 
@@ -30,5 +30,5 @@ Use realistic survival-game entities, coordinates, and configurations (`Characte
 
 ## 4. Headless Determinism
 
-- `Matek.Core.Tests` must **never** require a `GraphicsDevice`, window, or audio hardware.
+- `Pralaya.Core.Tests` must **never** require a `GraphicsDevice`, window, or audio hardware.
 - Every simulation, AI, spatial, and UI-layout test must execute deterministically in milliseconds via `dotnet test`.

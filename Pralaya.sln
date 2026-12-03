@@ -7,17 +7,17 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Content", "Content\Content.
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Matek.Core", "src\Matek.Core\Matek.Core.csproj", "{5D80228A-E289-4DF8-AA06-1DA52634BC89}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pralaya.Core", "src\Pralaya.Core\Pralaya.Core.csproj", "{5D80228A-E289-4DF8-AA06-1DA52634BC89}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Matek.Engine", "src\Matek.Engine\Matek.Engine.csproj", "{48D4C046-9D76-4067-88DB-628EA0701C79}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pralaya.Engine", "src\Pralaya.Engine\Pralaya.Engine.csproj", "{48D4C046-9D76-4067-88DB-628EA0701C79}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Matek.Core.Tests", "tests\Matek.Core.Tests\Matek.Core.Tests.csproj", "{1F660738-DA66-42EC-AA3E-D2DCA2E61CA7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pralaya.Core.Tests", "tests\Pralaya.Core.Tests\Pralaya.Core.Tests.csproj", "{1F660738-DA66-42EC-AA3E-D2DCA2E61CA7}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Platforms", "Platforms", "{324791A1-5798-203D-0CA6-A8E0DAEC81C8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Matek.DesktopVK", "Platforms\DesktopVK\Matek.DesktopVK.csproj", "{95B49D8E-2F87-4180-A11C-5D5BCE74159B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Pralaya.DesktopVK", "Platforms\DesktopVK\Pralaya.DesktopVK.csproj", "{95B49D8E-2F87-4180-A11C-5D5BCE74159B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
