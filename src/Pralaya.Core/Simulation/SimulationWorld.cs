@@ -393,16 +393,10 @@ public sealed class SimulationWorld
      */
     private void AddCellBoxCollider(int gridX, int gridZ, CardinalDirection facing, float alongCenter, float alongHalf, float backOffset, float halfDepth, float height)
     {
-        var cellCenterX = gridX + ( TerrainConstants.ModularGridMeters * 0.5f );
-        var cellCenterZ = gridZ + ( TerrainConstants.ModularGridMeters * 0.5f );
-        var collider = facing switch
-        {
-            CardinalDirection.North => StaticCollider.Box(cellCenterX + alongCenter, cellCenterZ - backOffset, alongHalf, halfDepth, height),
-            CardinalDirection.East => StaticCollider.Box(cellCenterX + backOffset, cellCenterZ + alongCenter, halfDepth, alongHalf, height),
-            CardinalDirection.South => StaticCollider.Box(cellCenterX - alongCenter, cellCenterZ + backOffset, alongHalf, halfDepth, height),
-            _ => StaticCollider.Box(cellCenterX - backOffset, cellCenterZ - alongCenter, halfDepth, alongHalf, height),
-        };
-        AddStaticCollider(collider);
+        var center = CellOrientation.CellPoint(gridX, gridZ, facing, alongCenter, backOffset);
+        // North/South: "along" sejajar X; East/West: "along" sejajar Z, jadi setengah ukurannya ditukar.
+        var isAlongX = facing is CardinalDirection.North or CardinalDirection.South;
+        AddStaticCollider(StaticCollider.Box(center.X, center.Y, isAlongX ? alongHalf : halfDepth, isAlongX ? halfDepth : alongHalf, height));
     }
 
     /**

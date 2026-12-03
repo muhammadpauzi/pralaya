@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Pralaya.Core.World;
 
 /**
@@ -36,4 +38,26 @@ public static class FurnitureFootprints
     };
 
     public static bool TryGet(string model, out FurnitureFootprint footprint) => Footprints.TryGetValue(model, out footprint);
+
+}
+
+/**
+ * Putaran CardinalDirection pada sel grid, satu rumus untuk collider, cahaya lampu, dan model di Engine:
+ * titik model "along" (sepanjang sisi belakang) dan "back" (ke arah sisi belakang) dari pusat sel menjadi (X, Z) dunia.
+ * North = sisi -Z (along = +X), lalu berputar 90 derajat searah jarum jam dilihat dari atas.
+ */
+public static class CellOrientation
+{
+    public static Vector2 CellPoint(int gridX, int gridZ, CardinalDirection facing, float along, float back)
+    {
+        var centerX = gridX + ( TerrainConstants.ModularGridMeters * 0.5f );
+        var centerZ = gridZ + ( TerrainConstants.ModularGridMeters * 0.5f );
+        return facing switch
+        {
+            CardinalDirection.North => new Vector2(centerX + along, centerZ - back),
+            CardinalDirection.East => new Vector2(centerX + back, centerZ + along),
+            CardinalDirection.South => new Vector2(centerX - along, centerZ + back),
+            _ => new Vector2(centerX - back, centerZ - along),
+        };
+    }
 }
