@@ -81,6 +81,7 @@ public sealed class MapDefinition
         Walls = walls;
         Furniture = furniture;
         WaterVertexBounds = FindWaterVertexBounds();
+        DeepWaterRuns = FindDeepWaterRuns();
     }
 
     public string Name { get; }
@@ -97,6 +98,14 @@ public sealed class MapDefinition
      * dibatasi tepi peta. Null jika peta tidak punya air. Engine membuat mesh air dari titik-titik di kotak ini.
      */
     public (int MinX, int MinZ, int MaxX, int MaxZ)? WaterVertexBounds { get; }
+
+    /**
+     * Air dalam yang tidak bisa diseberangi: sel air yang SEMUA 8 tetangganya juga air. Satu lapis sel air di tepi
+     * (yang bersebelahan dengan daratan) tetap boleh dipijak, seperti mengarungi air dangkal di pinggir kolam.
+     * Disimpan sebagai potongan baris (sel berurutan di satu Z digabung) agar collider-nya sedikit dan tanpa sambungan
+     * di dalam baris yang bisa membuat pemain tersangkut.
+     */
+    public IReadOnlyList<(int GridX, int GridZ, int Length)> DeepWaterRuns { get; }
 
     public bool Contains(int gridX, int gridZ) =>
         gridX >= OriginX && gridX < OriginX + Width && gridZ >= OriginZ && gridZ < OriginZ + Depth;
@@ -249,6 +258,47 @@ public sealed class MapDefinition
         }
 
         return vertexX >= bounds.MinX && vertexX <= bounds.MaxX && vertexZ >= bounds.MinZ && vertexZ <= bounds.MaxZ;
+    }
+
+    private List<(int GridX, int GridZ, int Length)> FindDeepWaterRuns()
+    {
+        var runs = new List<(int GridX, int GridZ, int Length)>();
+        for ( var gridZ = OriginZ; gridZ < OriginZ + Depth; gridZ++ )
+        {
+            var runStart = -1;
+            // Satu langkah melewati ujung baris supaya potongan terakhir ikut ditutup.
+            for ( var gridX = OriginX; gridX <= OriginX + Width; gridX++ )
+            {
+                var isDeep = gridX < OriginX + Width && IsDeepWater(gridX, gridZ);
+                if ( isDeep && runStart < 0 )
+                {
+                    runStart = gridX;
+                }
+                else if ( !isDeep && runStart >= 0 )
+                {
+                    runs.Add((runStart, gridZ, gridX - runStart));
+                    runStart = -1;
+                }
+            }
+        }
+
+        return runs;
+    }
+
+    private bool IsDeepWater(int gridX, int gridZ)
+    {
+        for ( var neighborZ = gridZ - 1; neighborZ <= gridZ + 1; neighborZ++ )
+        {
+            for ( var neighborX = gridX - 1; neighborX <= gridX + 1; neighborX++ )
+            {
+                if ( GroundAt(neighborX, neighborZ) != GroundKind.Water )
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private (int MinX, int MinZ, int MaxX, int MaxZ)? FindWaterVertexBounds()

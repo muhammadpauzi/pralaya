@@ -113,6 +113,8 @@ public sealed class SimulationWorld
     private readonly List<int> _neighborIndices = new(32);
     // Dua putaran pemisahan: dorongan dari satu tabrakan bisa membuat tumpang tindih baru dengan tetangga lain.
     private const int CollisionIterations = 2;
+    // Tinggi garis collider air dalam di DevTools (F3); tabrakan tetap 2D.
+    private const float DeepWaterColliderHeight = 0.1f;
     // Tinggi pemain saat duduk (meter); Engine mengecilkan model sesuai Height.
     public const float SittingHeightMeters = 1.0f;
 
@@ -333,6 +335,12 @@ public sealed class SimulationWorld
 
         if ( Map is not null )
         {
+            // Air dalam: satu kotak per potongan baris, setinggi permukaan air (hanya untuk garis F3).
+            foreach ( var (gridX, gridZ, length) in Map.DeepWaterRuns )
+            {
+                AddStaticCollider(StaticCollider.Box(gridX + ( length * 0.5f ), gridZ + 0.5f, length * 0.5f, 0.5f, DeepWaterColliderHeight));
+            }
+
             foreach ( var furniture in Map.Furniture )
             {
                 if ( FurnitureFootprints.TryGet(furniture.Model, out var footprint) )

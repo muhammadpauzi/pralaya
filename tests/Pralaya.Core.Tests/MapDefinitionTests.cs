@@ -202,4 +202,20 @@ public sealed class MapDefinitionTests
             world.Update(1f / 60f, new Vector2(0f, -1f), isPaused: false);
         }
     }
+
+    /**
+     * Kolam 5x3: hanya 3 sel tengah (semua tetangganya air) yang tidak bisa dilewati, digabung jadi satu potongan baris.
+     * Pemain boleh masuk satu sel ke dalam air di tepi, lalu tertahan di tepi air dalam.
+     */
+    [Fact]
+    public void DeepWater_BlocksPlayer_ButEdgeRingIsWalkable()
+    {
+        var map = MapDefinition.Parse(Json("\".......\", \".wwwww.\", \".wwwww.\", \".wwwww.\", \".......\"", originX: 10, originZ: 7));
+        Assert.Equal((12, 9, 3), Assert.Single(map.DeepWaterRuns));
+
+        // Pemain mulai di (12.5, 12.5) lalu berjalan ke -Z: melewati sel tepi Z = 10 dan berhenti di tepi sel dalam Z = 9.
+        var world = new SimulationWorld(map: map);
+        WalkTowardMinusZ(world);
+        Assert.Equal(10f + world.Player.Radius, world.Player.Position.Z, 1e-3f);
+    }
 }
