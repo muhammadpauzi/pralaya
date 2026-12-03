@@ -1,7 +1,9 @@
 /**
  * Titik masuk (entry point) untuk project Content Builder.
+ * Proyek ini sengaja dipisah dari proyek game utama agar proses pengolahan aset yang berat
+ * dilakukan sekali saat waktu kompilasi (build time), bukan saat game dibuka oleh pemain.
  * Saat dijalankan, program ini memproses semua aset mentah (.spritefont, .fx, .jpg, dll.)
- * sebelum game berjalan, lalu mengubahnya menjadi file biner .xnb yang siap dipakai kartu grafis:
+ * lalu mengubahnya menjadi file biner .xnb yang siap dipakai kartu grafis:
  * - Font diubah menjadi gambar kumpulan huruf.
  * - Shader HLSL dikompilasi oleh DXC menjadi format SPIR-V untuk Vulkan.
  *
@@ -10,6 +12,9 @@
  * https://docs.monogame.net/articles/getting_started/content_pipeline/content_builder_project.html
  */
 
+// TextureImporter (membaca .jpg/.png) dan TextureProcessor (mipmap, format) untuk aturan tekstur tanah.
+using Microsoft.Xna.Framework.Content.Pipeline;
+using Microsoft.Xna.Framework.Content.Pipeline.Processors;
 // Namespace ini berisi ContentBuilder, ContentCollection, WildcardRule, dan ContentBuilderParams.
 using MonoGame.Framework.Content.Pipeline.Builder;
 
@@ -88,8 +93,19 @@ public class Builder : ContentBuilder
          * Mengubah file gambar (.jpg dan .png) menjadi .xnb agar saat game berjalan
          * gambar bisa langsung dikirim ke memori kartu grafis tanpa perlu diuraikan lagi.
          */
-        content.Include<WildcardRule>("Textures/*.jpg");
-        content.Include<WildcardRule>("Textures/*.png");
+        content.Include<WildcardRule>("Textures/**/*.jpg");
+        content.Include<WildcardRule>("Textures/**/*.png");
+
+        /**
+         * Tekstur tanah butuh mipmap (versi kecil bertingkat dari gambar): tanah dilihat miring dan jauh dari kamera
+         * isometrik dan diulang tiap beberapa meter, jadi tanpa mipmap teksturnya berkilau/berbintik saat kamera bergerak.
+         * Aturan ini ditulis setelah aturan umum di atas karena ContentCollection memakai aturan TERAKHIR yang cocok.
+         */
+        var terrainTextureProcessor = new TextureProcessor
+        {
+            GenerateMipmaps = true,
+        };
+        content.Include<WildcardRule>("Textures/Terrain/*.jpg", new TextureImporter(), terrainTextureProcessor);
 
         /**
          * Mengompilasi shader HLSL memakai DXC (Shader Model 6.0) untuk Vulkan dan DirectX.
@@ -102,6 +118,13 @@ public class Builder : ContentBuilder
          * Tanda "**" artinya mencari di semua subfolder di dalam Models.
          */
         content.IncludeCopy<WildcardRule>("Models/**/*.glb");
+
+        /**
+         * Menyalin file peta (.json) apa adanya; game membacanya sendiri lewat MapDefinition.Parse di Pralaya.Core.
+         * Pola dua bintang di WildcardRule butuh minimal satu subfolder, jadi "Maps/*.json" ditulis terpisah untuk Maps/test_map.json.
+         */
+        content.IncludeCopy<WildcardRule>("Maps/*.json");
+        content.IncludeCopy<WildcardRule>("Maps/**/*.json");
 
         return content;
     }

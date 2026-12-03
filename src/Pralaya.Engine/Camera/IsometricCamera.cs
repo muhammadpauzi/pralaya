@@ -1,9 +1,14 @@
 using Microsoft.Xna.Framework;
 
-namespace Matek.Engine.Camera;
+namespace Pralaya.Engine.Camera;
 
 /**
  * Kamera 3D bergaya isometrik yang mengikuti posisi pemain dengan gerakan halus.
+ *
+ * Dipisah ke kelas tersendiri di Pralaya.Engine (bukan di Pralaya.Core maupun di dalam SurvivalGame)
+ * karena kamera adalah urusan sudut pandang visual berbasis matriks MonoGame, bukan logika simulasi dunia.
+ * Sengaja tidak memiliki constructor berparameter agar langsung siap dipakai dengan nilai bawaan yang nyaman,
+ * namun tetap bisa disesuaikan dari luar lewat property publiknya. Dibuat "sealed" karena tidak dirancang untuk diwarisi.
  *
  * Kamera ini mengorbit di sekitar titik Target dengan jarak tertentu (Distance),
  * sudut kemiringan ke bawah (PitchRadians), dan sudut putar mendatar (YawRadians).
@@ -27,8 +32,10 @@ public sealed class IsometricCamera
     /**
      * Zoom memakai skala perkalian, bukan penjumlahan: tiap notch scroll mendekat 10% (0.9^notch).
      * Dengan perkalian, zoom terasa sama halusnya saat dekat maupun jauh.
-     * notches positif = scroll ke atas = mendekat, negatif = menjauh. Hasilnya dijepit ke Min/MaxDistance.
-     * Yang diubah hanya TargetDistance; perpindahan halusnya dikerjakan di Update.
+     * Parameter notches dikirim dari luar (berasal dari selisih roda scroll mouse dibagi 120 dan dikali kepekaan pengaturan):
+     * nilai positif = mendekat, negatif = menjauh. Hasilnya dijepit ke Min/MaxDistance.
+     * Yang diubah hanya TargetDistance (bukan Distance langsung) supaya perpindahan halusnya dikerjakan di Update.
+     * Contoh: Zoom(1f) saat TargetDistance 16 m mengubahnya menjadi 14.4 m (16 * 0.9).
      */
     public void Zoom(float notches)
     {
@@ -64,13 +71,14 @@ public sealed class IsometricCamera
 
     /**
      * Menggeser Target mendekati posisi pemain secara halus, lalu menghitung ulang Position, View, dan Projection.
-     * Dipanggil sekali setiap frame dari SurvivalGame.Update.
+     * Dipanggil sekali setiap frame dari SurvivalGame.Update (melalui UpdateCamera).
      *
      * Parameter:
      * - aspectRatio: rasio lebar dibagi tinggi layar agar gambar tidak terlihat gepeng.
-     * - focusPoint: posisi pemain dari simulasi (memakai System.Numerics karena Matek.Core bebas MonoGame).
+     * - focusPoint: posisi pemain dari simulasi (memakai System.Numerics karena Pralaya.Core bebas MonoGame).
      * - elapsedSeconds: durasi frame dalam detik agar kehalusan gerak sama di semua kecepatan FPS.
      * - followLerpSpeed: seberapa cepat kamera mengejar pemain (makin besar makin responsif).
+     * Contoh: untuk focusPoint (12, 0, 12) dengan Distance 16 m, Pitch 42°, dan Yaw 45°, Position berada di sekitar (20.4, 10.7, 20.4).
      */
     public void Update(
         float aspectRatio,

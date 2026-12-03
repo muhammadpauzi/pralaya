@@ -1,11 +1,15 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.Rendering;
+namespace Pralaya.Engine.Rendering;
 
 /**
  * Menggambar model 3D langsung ke sebuah tekstur (RenderTarget2D) untuk dijadikan ikon item
  * di inventori atau tampilan karakter.
+ * Dipisah ke kelas tersendiri agar layar UI inventori (yang murni 2D) tidak tercampur dengan
+ * logika pengaturan kamera 3D, matriks proyeksi, dan RenderTarget2D. Dibuat "sealed" karena hanya
+ * ada satu cara pemotretan ikon. Kelas ini tidak mengimplementasikan IDisposable karena tidak menyimpan
+ * tekstur sendiri—tanggung jawab Dispose atas RenderTarget2D hasil render diserahkan ke pemanggil.
  *
  * RenderTarget2D adalah kanvas gambar di memori kartu grafis. Alih-alih menggambar ke layar,
  * kita menggambar model 3D ke kanvas ini, lalu hasilnya bisa ditampilkan dengan SpriteBatch
@@ -32,6 +36,7 @@ public sealed class ItemThumbnailRenderer
      * - thumbnailSize: ukuran lebar dan tinggi ikon dalam piksel (bawaan 128x128).
      * - yawRadians: putaran model pada sumbu Y; 0.6 radian (~34 derajat) agar sisi depan dan samping terlihat.
      * Pemanggil wajib memanggil Dispose() pada hasil RenderTarget2D jika sudah tidak dipakai.
+     * Contoh: RenderModelThumbnail(axeModel, 128, 0.6f) menghasilkan tekstur 128x128 berlatar transparan siap digambar SpriteBatch.
      */
     public RenderTarget2D RenderModelThumbnail(Model model, int thumbnailSize = 128, float yawRadians = 0.6f)
     {

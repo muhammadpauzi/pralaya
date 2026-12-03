@@ -1,18 +1,21 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.Rendering;
+namespace Pralaya.Engine.Rendering;
 
 /**
  * Cetakan kubus 3D ukuran 1x1x1 meter (dari -0.5 sampai +0.5 di setiap arah) yang dibuat
  * langsung lewat kode, tanpa perlu file model dari Blender.
- * Dipakai sebagai bentuk sementara untuk karakter: ukuran dan posisinya nanti tinggal
- * diatur ulang saat kubus ini digambar ke layar.
+ * Dipisah ke kelas tersendiri (terlepas dari SurvivalGame) agar cetakan kubus bisa dipakai ulang
+ * untuk berbagai objek sementara (pemain, peti, tumpukan lantai) tanpa menduplikasi pembuatan vertex/index.
  *
  * Setiap sisi punya 4 titik sudut sendiri (total 24 titik, bukan 8) supaya warna tiap sisi
  * tidak tercampur di bagian sudut. Warna sisi juga dibuat lebih terang atau lebih gelap
  * tergantung arahnya sebagai "pencahayaan tiruan", karena mode gambar sederhana ini belum
  * menghitung cahaya sungguhan.
+ *
+ * Dibuat "sealed" karena tidak dirancang untuk diwarisi, dan mengimplementasikan IDisposable
+ * karena VertexBuffer dan IndexBuffer menempati memori GPU (VRAM) yang tidak dibersihkan otomatis oleh .NET GC.
  */
 public sealed class CubeMesh : IDisposable
 {
@@ -20,9 +23,18 @@ public sealed class CubeMesh : IDisposable
     private const int VerticesPerFace = 4;
     private const int IndicesPerFace = 6;
 
+    // Buffer di GPU bersifat readonly dari sisi referensi C#: dibuat sekali di constructor dan tidak diganti-ganti lagi.
     private readonly VertexBuffer _vertexBuffer;
     private readonly IndexBuffer _indexBuffer;
 
+    /**
+     * Membuat mesh kubus dan langsung mengunggahnya ke GPU.
+     * Parameter:
+     * - graphicsDevice: koneksi ke kartu grafis yang dibutuhkan untuk mengalokasikan VertexBuffer dan IndexBuffer.
+     * - baseColor: warna dasar kubus dikirim dari luar agar kelas yang sama bisa mencetak kubus emas (pemain),
+     *   coklat (peti), atau abu-abu (tumpukan barang) tanpa membuat class berbeda.
+     * Contoh: new CubeMesh(GraphicsDevice, UITheme.GoldLight) di SurvivalGame.LoadContent membuat kubus cadangan pemain.
+     */
     public CubeMesh(GraphicsDevice graphicsDevice, Color baseColor)
     {
         /**
@@ -83,7 +95,11 @@ public sealed class CubeMesh : IDisposable
         _indexBuffer.SetData(indices);
     }
 
-    // Menggambar kubus ke layar memakai efek pewarnaan yang posisi dan kameranya sudah diatur pemanggil.
+    /**
+     * Menggambar kubus ke layar memakai efek pewarnaan yang posisi dan kameranya sudah diatur pemanggil.
+     * graphicsDevice dan effect dikirim dari luar (bukan disimpan di CubeMesh) supaya satu instance CubeMesh
+     * bisa digambar berulang kali di berbagai posisi dan warna redup/terang dalam satu frame (misalnya banyak peti).
+     */
     public void Draw(GraphicsDevice graphicsDevice, Effect effect)
     {
         graphicsDevice.SetVertexBuffer(_vertexBuffer);
@@ -97,6 +113,7 @@ public sealed class CubeMesh : IDisposable
         }
     }
 
+    // Dipanggil dari SurvivalGame.UnloadContent saat game ditutup; jika terlewat, memori VRAM akan bocor hingga aplikasi mati.
     public void Dispose()
     {
         _vertexBuffer.Dispose();

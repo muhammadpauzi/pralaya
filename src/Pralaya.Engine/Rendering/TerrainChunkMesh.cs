@@ -1,14 +1,14 @@
-using Matek.Core.World;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.World;
 
-namespace Matek.Engine.Rendering;
+namespace Pralaya.Engine.Rendering;
 
 /**
  * Bentuk 3D (mesh) di kartu grafis untuk satu petak tanah (chunk) berukuran 32m x 32m
  * dengan jarak antar titik 1m, yang bisa digambar sekaligus dalam satu perintah gambar.
  *
- * Data ketinggian dan campuran tekstur (Rumput, Tanah, Pasir, Aspal) berasal dari Matek.Core
+ * Data ketinggian dan campuran tekstur (Rumput, Tanah, Pasir, Aspal) berasal dari Pralaya.Core
  * di CPU. Kelas ini mengirimkannya sekali ke memori GPU sebagai:
  * - VertexBuffer: daftar titik-titik sudut permukaan tanah.
  * - IndexBuffer: daftar urutan nomor titik untuk merangkai segitiga (titik yang dipakai
@@ -28,6 +28,11 @@ public sealed class TerrainChunkMesh : IDisposable
      * Menyusun titik-titik dan segitiga dari data tanah, lalu mengunggahnya ke memori kartu grafis.
      * Pembuatan array di sini aman karena hanya dijalankan sekali saat memuat petak tanah,
      * bukan di dalam loop Update/Draw.
+     *
+     * Parameter:
+     * - graphicsDevice: perangkat GPU yang diperlukan untuk membuat VertexBuffer dan IndexBuffer.
+     * - chunkData: data mentah ketinggian dan bobot tekstur dari Pralaya.Core; dipisahkan agar Core tetap murni CPU
+     *   dan kelas ini bertindak sebagai penerjemah ke bentuk GPU.
      */
     public TerrainChunkMesh(GraphicsDevice graphicsDevice, TerrainChunkData chunkData)
     {
@@ -124,6 +129,9 @@ public sealed class TerrainChunkMesh : IDisposable
     /**
      * Menggambar seluruh petak tanah sekaligus dalam satu perintah gambar per tahap shader.
      * Matriks World, View, dan Projection pada effect harus sudah diatur sebelum memanggil ini.
+     * Parameter effect dikirim dari luar agar shader tanah mudah diganti (misal dari BasicEffect ke shader
+     * splatting custom) tanpa perlu mengubah kelas mesh ini.
+     * Contoh: dipanggil 25 kali dalam loop for di SurvivalGame.DrawWorld() untuk menggambar petak dunia 5x5 chunk.
      */
     public void Draw(GraphicsDevice graphicsDevice, Effect effect)
     {
@@ -146,7 +154,7 @@ public sealed class TerrainChunkMesh : IDisposable
         }
     }
 
-    // Melepas memori vertex buffer dan index buffer dari kartu grafis saat tidak lagi dipakai.
+    // Melepas memori vertex buffer dan index buffer dari kartu grafis saat chunk dibongkar atau game ditutup agar VRAM tidak bocor.
     public void Dispose()
     {
         _vertexBuffer.Dispose();
