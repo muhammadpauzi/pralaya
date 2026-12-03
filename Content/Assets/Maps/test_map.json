@@ -1,0 +1,67 @@
+{
+  "name": "Test Showcase",
+  "originX": 8,
+  "originZ": 26,
+  "groundLegend": {
+    ".": "grass",
+    "d": "dirt",
+    "s": "sand",
+    "a": "asphalt",
+    "w": "water"
+  },
+  "groundRows": [
+    "............................",
+    "dddddddddddddddddddddddddddd",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "dddddddddddddddddddddddddddd",
+    ".........d..................",
+    "......dddddddd..............",
+    "......dddddddd...sssssssss..",
+    "......dddddddd...sswwwwwss..",
+    "......dddddddd...sswwwwwss..",
+    "......dddddddd...sswwwwwss..",
+    "......dddddddd...sssssssss..",
+    "......dddddddd..............",
+    "............................",
+    "............................"
+  ],
+  "walls": [
+    { "x": 7,  "z": 8,  "kind": "WallSolid",     "facing": "North" },
+    { "x": 8,  "z": 8,  "kind": "WallWindow",    "facing": "North" },
+    { "x": 9,  "z": 8,  "kind": "WallDoorFrame", "facing": "North" },
+    { "x": 10, "z": 8,  "kind": "WallSolid",     "facing": "North" },
+    { "x": 11, "z": 8,  "kind": "WallWindow",    "facing": "North" },
+    { "x": 12, "z": 8,  "kind": "WallSolid",     "facing": "North" },
+
+    { "x": 12, "z": 8,  "kind": "WallSolid",     "facing": "East" },
+    { "x": 12, "z": 9,  "kind": "WallWindow",    "facing": "East" },
+    { "x": 12, "z": 10, "kind": "WallSolid",     "facing": "East" },
+    { "x": 12, "z": 11, "kind": "WallWindow",    "facing": "East" },
+    { "x": 12, "z": 12, "kind": "WallSolid",     "facing": "East" },
+
+    { "x": 7,  "z": 12, "kind": "WallSolid",     "facing": "South" },
+    { "x": 8,  "z": 12, "kind": "WallSolid",     "facing": "South" },
+    { "x": 9,  "z": 12, "kind": "WallWindow",    "facing": "South" },
+    { "x": 10, "z": 12, "kind": "WallSolid",     "facing": "South" },
+    { "x": 11, "z": 12, "kind": "WallSolid",     "facing": "South" },
+    { "x": 12, "z": 12, "kind": "WallSolid",     "facing": "South" },
+
+    { "x": 7,  "z": 8,  "kind": "WallSolid",     "facing": "West" },
+    { "x": 7,  "z": 9,  "kind": "WallSolid",     "facing": "West" },
+    { "x": 7,  "z": 10, "kind": "WallSolid",     "facing": "West" },
+    { "x": 7,  "z": 11, "kind": "WallWindow",    "facing": "West" },
+    { "x": 7,  "z": 12, "kind": "WallSolid",     "facing": "West" }
+  ],
+  "furniture": [
+    { "x": 10, "z": 12, "model": "Props/cabinet_lower", "facing": "South" },
+    { "x": 10, "z": 12, "model": "Props/cabinet_upper", "facing": "South" },
+    { "x": 11, "z": 12, "model": "Props/cabinet_lower", "facing": "South" },
+    { "x": 11, "z": 12, "model": "Props/cabinet_upper", "facing": "South" },
+    { "x": 7,  "z": 10, "model": "Props/wall_lamp",     "facing": "West" },
+    { "x": 9,  "z": 10, "model": "Props/table",         "facing": "North" },
+    { "x": 8,  "z": 10, "model": "Props/chair",         "facing": "West" },
+    { "x": 10, "z": 10, "model": "Props/chair",         "facing": "East" }
+  ]
+}
