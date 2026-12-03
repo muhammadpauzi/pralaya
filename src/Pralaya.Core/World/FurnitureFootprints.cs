@@ -39,6 +39,22 @@ public static class FurnitureFootprints
 
     public static bool TryGet(string model, out FurnitureFootprint footprint) => Footprints.TryGetValue(model, out footprint);
 
+    /**
+     * Titik cahaya lampu dinding (wall_lamp.glb) dalam ukuran model sebelum diputar: tepat di bawah kap lampu
+     * (bola lampu di Z Blender 1.79 m, 17 cm di depan muka dinding), sedikit lebih ke depan agar kapnya tidak menutupi
+     * cahayanya sendiri. Along = 0, BackOffset = muka dinding - 0.22 m.
+     */
+    public const string WallLampModel = "Props/wall_lamp";
+    private const float WallLampHeight = 1.72f;
+    private const float WallLampBackOffset = WallFaceOffset - 0.22f;
+
+    // Posisi dunia titik cahaya lampu dinding dan arah hadapnya (menjauhi dinding, di bidang XZ).
+    public static (Vector3 Position, Vector2 Forward) WallLampLight(FurniturePlacement lamp)
+    {
+        var point = CellOrientation.CellPoint(lamp.GridX, lamp.GridZ, lamp.Facing, 0f, WallLampBackOffset);
+        var wallPoint = CellOrientation.CellPoint(lamp.GridX, lamp.GridZ, lamp.Facing, 0f, 1f);
+        return (new Vector3(point.X, WallLampHeight, point.Y), Vector2.Normalize(point - wallPoint));
+    }
 }
 
 /**

@@ -98,6 +98,18 @@ public static class DayNightCycle
         return -Vector3.Normalize(towardLight);
     }
 
+    /**
+     * Kekuatan lampu 0..1 menurut jam: menyala perlahan saat senja (17.5 -> 18.5) dan padam perlahan saat pagi (6 -> 7),
+     * seperti lampu rumah yang dinyalakan saat langit mulai gelap. Di antaranya 1 (malam) atau 0 (siang).
+     */
+    public static float LampIntensity(float timeOfDayHours)
+    {
+        var hours = Math.Clamp(timeOfDayHours, 0f, WorldClock.HoursPerDay);
+        var evening = SmoothStep(hours - 17.5f);
+        var morning = 1f - SmoothStep(hours - 6f);
+        return MathF.Max(evening, morning);
+    }
+
     // Pengali kabut 0.6..1.4 yang berubah pelan (siklus beberapa jam) dan tidak berulang persis tiap hari.
     private static float DailyFogVariation(float totalHours)
     {

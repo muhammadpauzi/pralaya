@@ -118,4 +118,15 @@ public sealed class TimeOfDayTests
     // Parameter: sample adalah hasil evaluasi atmosfer pada jam tertentu dari DayNightCycle.Evaluate.
     private static float Brightness(AtmosphereSample sample) =>
         ( sample.AmbientColor + ( sample.SunColor * -sample.SunDirection.Y ) ).Length();
+
+    // Lampu padam di siang hari, menyala penuh di malam hari, dan berpindah halus saat senja dan fajar.
+    [Fact]
+    public void LampIntensity_OnAtNight_OffAtDay_FadesAtDuskAndDawn()
+    {
+        Assert.Equal(0f, DayNightCycle.LampIntensity(12f));
+        Assert.Equal(1f, DayNightCycle.LampIntensity(22f));
+        Assert.Equal(1f, DayNightCycle.LampIntensity(3f));
+        Assert.InRange(DayNightCycle.LampIntensity(18f), 0.1f, 0.9f);
+        Assert.InRange(DayNightCycle.LampIntensity(6.5f), 0.1f, 0.9f);
+    }
 }

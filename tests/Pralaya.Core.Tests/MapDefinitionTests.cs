@@ -218,4 +218,17 @@ public sealed class MapDefinitionTests
         WalkTowardMinusZ(world);
         Assert.Equal(10f + world.Player.Radius, world.Player.Position.Z, 1e-3f);
     }
+
+    // Lampu dinding menghadap West di sel (3, 10): menempel di sisi -X, titik cahayanya di depan dinding dan menghadap +X.
+    [Fact]
+    public void WallLampLight_SitsInFrontOfItsWall()
+    {
+        var (position, forward) = FurnitureFootprints.WallLampLight(new FurniturePlacement(3, 10, FurnitureFootprints.WallLampModel, CardinalDirection.West));
+
+        Assert.True(position.X > 3f + TerrainConstants.WallThicknessMeters && position.X < 3.5f);
+        Assert.Equal(10.5f, position.Z, 1e-4f);
+        Assert.InRange(position.Y, 1.6f, 1.9f);
+        Assert.Equal(1f, forward.X, 1e-4f);
+        Assert.Equal(0f, forward.Y, 1e-4f);
+    }
 }
