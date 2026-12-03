@@ -130,6 +130,11 @@ public sealed class SurvivalGame : Game
     private readonly Dictionary<string, StaticGlbMesh?> _mapMeshCache = new();
     private StaticGlbMesh?[] _wallMeshes = [];
     private Matrix[] _wallMatrices = [];
+    // Cutaway per dinding: target dari raycast tiap frame (WallCutaway di Core) dan nilai halusnya 0 (utuh) .. 1 (terpotong).
+    private bool[] _wallCutTargets = [];
+    private float[] _wallCutAmounts = [];
+    // Kecepatan transisi potong dinding per detik (5 = sekitar 0.2 detik dari utuh ke terpotong).
+    private const float WallCutSpeed = 5f;
     private StaticGlbMesh?[] _furnitureMeshes = [];
     // true = furnitur ini lampu dinding (bercahaya saat menyala, tidak ikut menghalangi cahayanya sendiri).
     private bool[] _furnitureIsLamp = [];
@@ -464,6 +469,7 @@ public sealed class SurvivalGame : Game
         if ( !_pauseMenuScreen.IsVisible )
         {
             UpdateCamera(elapsedSeconds);
+            UpdateWallCutaway(elapsedSeconds);
         }
 
         base.Update(gameTime);
@@ -594,6 +600,28 @@ public sealed class SurvivalGame : Game
         // Rasio lebar/tinggi RESOLUTION (ukuran gambar dunia) dikirim agar tampilan 3D tidak terlihat gepeng.
         var resolution = _settings.Resolution;
         _camera.Update(resolution.Width / ( float )resolution.Height, _simulationWorld.Player.Position, elapsedSeconds);
+    }
+
+    /**
+     * Raycast sudut pandang: dinding yang menghalangi kamera melihat pemain dan area sekitarnya ditandai (WallCutaway di Core),
+     * lalu nilai potongnya bergerak halus ke target supaya dinding turun/naik, tidak meloncat.
+     */
+    private void UpdateWallCutaway(float elapsedSeconds)
+    {
+        // Model dinding belum dimuat (LitModel.fx gagal): tidak ada yang perlu dipotong.
+        if ( _wallCutTargets.Length < _simulationWorld.Architecture.Pieces.Count )
+        {
+            return;
+        }
+
+        var camera = _camera.Position;
+        WallCutaway.FindCutWalls(_simulationWorld.Architecture.Pieces, _simulationWorld.Player.Position, new System.Numerics.Vector3(camera.X, camera.Y, camera.Z), _wallCutTargets);
+        var step = WallCutSpeed * elapsedSeconds;
+        for ( var wallIndex = 0; wallIndex < _wallCutAmounts.Length; wallIndex++ )
+        {
+            var current = _wallCutAmounts[wallIndex];
+            _wallCutAmounts[wallIndex] = _wallCutTargets[wallIndex] ? MathF.Min(current + step, 1f) : MathF.Max(current - step, 0f);
+        }
     }
 
     /**
@@ -954,7 +982,7 @@ public sealed class SurvivalGame : Game
             _chunkMeshes[chunkIndex].Draw(GraphicsDevice, terrainEffect);
         }
 
-        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, atmosphere, _shadowRenderer);
+        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, _camera.Position, atmosphere, _shadowRenderer);
         DrawEntities();
         DrawWorldContainers();
         if ( _litModelEffect is not null )
@@ -1093,6 +1121,8 @@ public sealed class SurvivalGame : Game
         var pieces = _simulationWorld.Architecture.Pieces;
         _wallMeshes = new StaticGlbMesh?[pieces.Count];
         _wallMatrices = new Matrix[pieces.Count];
+        _wallCutTargets = new bool[pieces.Count];
+        _wallCutAmounts = new float[pieces.Count];
         for ( var pieceIndex = 0; pieceIndex < pieces.Count; pieceIndex++ )
         {
             var piece = pieces[pieceIndex];
@@ -1320,7 +1350,12 @@ public sealed class SurvivalGame : Game
             var mesh = _wallMeshes[wallIndex];
             if ( mesh is not null )
             {
-                effect.Draw(GraphicsDevice, mesh, _wallMatrices[wallIndex], Color.White);
+                // Potongan turun dari puncak dinding ke sisa rendah; SmoothStep agar gerakannya melambat di ujung.
+                var cutAmount = _wallCutAmounts[wallIndex];
+                var cutHeight = cutAmount <= 0f
+                    ? IModelEffect.NoCutHeight
+                    : MathHelper.Lerp(TerrainConstants.WallHeightMeters + 0.05f, WallCutaway.StubHeightMeters, MathHelper.SmoothStep(0f, 1f, cutAmount));
+                effect.Draw(GraphicsDevice, mesh, _wallMatrices[wallIndex], Color.White, 0f, cutHeight);
             }
         }
 

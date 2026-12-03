@@ -22,6 +22,12 @@ matrix Projection;
 
 float4 Tint; // Pengali warna per entitas (mis. emas untuk pemain).
 float Glow;  // Cahaya yang dipancarkan sendiri (0 = tidak ada), mis. lampu yang sedang menyala.
+/**
+ * Potong dinding (WallCutaway di Core): pixel di atas CutHeight (meter dunia) dibuang. Model biasa dikirim 1000 (tidak dipotong).
+ * CameraPosition dipakai mengenali sisi dalam dinding yang terlihat lewat bukaan potongan, lalu diwarnai sebagai tutup datar.
+ */
+float CutHeight;
+float3 CameraPosition;
 
 #include "Atmosphere.fxh"
 #include "Lighting.fxh"
@@ -58,8 +64,16 @@ VertexShaderOutput MainVS(VertexShaderInput input)
 
 float4 MainPS(VertexShaderOutput input) : SV_TARGET
 {
+    clip(CutHeight - input.WorldPosition.y);
     // Normal dinormalkan ulang per pixel karena GPU mencampur (interpolasi) normal antar titik dan panjangnya jadi < 1.
     float3 normal = normalize(input.WorldNormal);
+    /**
+     * Mesh terpotong digambar dua sisi (CullNone). Muka yang menghadap menjauhi kamera hanya terlihat lewat lubang potongan,
+     * jadi diwarnai sebagai tutup datar menghadap atas yang lebih gelap, seperti penampang dinding di Project Zomboid.
+     */
+    bool isCutCap = CutHeight < 100.0 && dot(normal, input.WorldPosition - CameraPosition) > 0.0;
+    float capShade = isCutCap ? 0.55 : 1.0;
+    normal = isCutCap ? float3(0.0, 1.0, 0.0) : normal;
     // Lambert: makin tegak lurus permukaan terhadap sinar, makin terang. saturate memotong nilai negatif (sisi belakang = 0).
     float diffuse = saturate(dot(normal, -SunDirection));
     // Ambient sedikit lebih terang di sisi atas (langit) daripada sisi bawah (tanah) supaya bentuk tetap terbaca di sisi gelap.
@@ -71,7 +85,7 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
      */
     float contactOcclusion = lerp(0.4, 1.0, smoothstep(0.0, 0.6, input.WorldPosition.y));
     float3 light = ambient * contactOcclusion + (sunLight + LampLighting(input.WorldPosition, normal)) * lerp(1.0, contactOcclusion, 0.5);
-    float3 color = input.Color.rgb * (light + Glow);
+    float3 color = input.Color.rgb * (light + Glow) * capShade;
     return float4(ApplyFog(color, input.WorldPosition), input.Color.a);
 }
 

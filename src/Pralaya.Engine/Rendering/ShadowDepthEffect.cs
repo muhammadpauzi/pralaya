@@ -33,7 +33,7 @@ public sealed class ShadowDepthEffect : IModelEffect
         _range.SetValue(range);
     }
 
-    public void Draw(GraphicsDevice graphicsDevice, StaticGlbMesh mesh, Matrix worldMatrix, Color tint, float glow = 0f)
+    public void Draw(GraphicsDevice graphicsDevice, StaticGlbMesh mesh, Matrix worldMatrix, Color tint, float glow = 0f, float cutHeightMeters = IModelEffect.NoCutHeight)
     {
         _world.SetValue(worldMatrix);
         mesh.Draw(graphicsDevice, _effect);
