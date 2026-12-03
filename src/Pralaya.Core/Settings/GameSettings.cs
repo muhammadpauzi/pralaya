@@ -1,5 +1,7 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.Settings.
-namespace Matek.Core.Settings;
+using System.Text.Json.Serialization;
+
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.Settings.
+namespace Pralaya.Core.Settings;
 
 /**
  * Cara jendela game ditampilkan. Nilai angka ditulis langsung agar file settings.json lama
@@ -11,7 +13,10 @@ public enum WindowMode : byte
     Windowed = 0,
     // Jendela tanpa bingkai seukuran layar (cepat berpindah aplikasi dengan Alt+Tab).
     Borderless = 1,
-    // Layar penuh eksklusif: monitor berganti ke resolusi yang dipilih.
+    /**
+     * Layar penuh eksklusif di resolusi desktop. Resolusi lain tidak dipakai karena mengganti resolusi monitor
+     * membuat MonoGame DesktopVK crash di Linux.
+     */
     Fullscreen = 2
 }
 
@@ -26,9 +31,14 @@ public enum FrameRateLimit : byte
 }
 
 /**
- * Semua pengaturan pemain dalam satu objek (tanpa urusan GPU), sehingga bisa disimpan ke file JSON,
- * dimuat ulang saat game dibuka, dan diuji tanpa membuka jendela game.
+ * Semua pengaturan pemain dalam satu objek (tanpa urusan GPU atau baca/tulis file).
+ * Kenapa dipisah: dipisah dari GameSettingsStore (I/O) dan GameSettingsApplier (MonoGame/GPU) agar model data murni ini
+ * bisa disimpan ke JSON dan diuji tanpa membuka jendela game.
+ * Konteks: dimuat `SurvivalGame` saat startup lewat `GameSettingsStore.Load`, disalin (`Clone`) sebagai draft di `SettingsScreen`,
+ * diubah lewat `SettingsCatalog`, lalu diterapkan ke MonoGame oleh `GameSettingsApplier`.
+ * Dideklarasikan `sealed` karena tidak ada kebutuhan inheritance untuk model data konfigurasi ini.
  * Volume dan persentase disimpan sebagai bilangan bulat 0..100 agar mudah ditampilkan dan dibandingkan.
+ * Contoh: `var draft = activeSettings.Clone();` membuat salinan bebas edit; saat APPLY, `activeSettings.HasSameGraphics(draft)` mengecek apakah device grafis perlu di-reset.
  */
 public sealed class GameSettings
 {
@@ -59,6 +69,8 @@ public sealed class GameSettings
     public int StickDeadzone { get; set; } = 20;
 
     // Pilihan resolusi yang cocok (atau paling dekat) dengan ResolutionWidth x ResolutionHeight di daftar monitor.
+    // JsonIgnore: nilai turunan, tidak perlu ikut ditulis ke settings.json.
+    [JsonIgnore]
     public ResolutionOption Resolution => DisplayResolutions.Available[DisplayResolutions.IndexOf(ResolutionWidth, ResolutionHeight)];
 
     /**
@@ -67,7 +79,23 @@ public sealed class GameSettings
      */
     public GameSettings Clone() => ( GameSettings )MemberwiseClone();
 
+    /**
+     * Mengembalikan semua pengaturan grafis ke nilai bawaan yang aman (jendela 1280 x 720, VSync, 60 FPS).
+     * Dipakai LaunchGuard setelah crash grafis; pengaturan suara dan kontrol tidak disentuh.
+     */
+    public void ResetGraphics()
+    {
+        var defaults = new GameSettings();
+        WindowMode = defaults.WindowMode;
+        ResolutionWidth = defaults.ResolutionWidth;
+        ResolutionHeight = defaults.ResolutionHeight;
+        VSync = defaults.VSync;
+        FrameRateLimit = defaults.FrameRateLimit;
+        Normalize();
+    }
+
     // True jika pengaturan grafis (yang butuh membuat ulang kanvas layar) sama persis dengan other.
+    // Dipakai Engine saat APPLY untuk menghindari reset GraphicsDevice/kedipan layar jika hanya audio/kontrol yang berubah.
     public bool HasSameGraphics(GameSettings other) =>
         WindowMode == other.WindowMode &&
         ResolutionWidth == other.ResolutionWidth &&

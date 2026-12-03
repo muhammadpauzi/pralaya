@@ -1,13 +1,19 @@
-using Matek.Core.UI;
+using Pralaya.Core.UI;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
  * Pengujian SettingsMenuState: perpindahan tab harus berputar di kedua arah dan menolak nomor tab di luar daftar.
+ *
+ * Kenapa dipisah ke file sendiri dari GameSettingsTests? Karena file ini fokus menguji mesin status (state)
+ * navigasi tab UI tanpa menyentuh file JSON atau logika penyimpanan, dan bisa berjalan tanpa MonoGame/GPU.
+ * Konteks: Dipanggil oleh SettingsScreen saat pemain berpindah antar tab (Graphics, Audio, Controls) via tombol tab atau klik mouse.
  */
 public sealed class SettingsMenuStateTests
 {
-    // Dari tab pertama ke kiri harus melompat ke tab terakhir, dan dari tab terakhir ke kanan kembali ke pertama.
+    // Navigasi keyboard/gamepad memakai geseran relatif (-1/+1): dari tab pertama ke kiri melompat ke tab terakhir,
+    // dan dari tab terakhir ke kanan kembali ke tab pertama agar pengguna tidak pernah mentok.
+    // Contoh: Dari tab awal Graphics (0), MoveTab(-1) pindah ke Controls (2); MoveTab(1) kembali ke Graphics (0).
     [Fact]
     public void MoveTab_WrapsAroundInBothDirections()
     {
@@ -20,7 +26,9 @@ public sealed class SettingsMenuStateTests
         Assert.Equal(SettingsTab.Graphics, state.CurrentTab);
     }
 
-    // Nomor tab negatif atau terlalu besar diabaikan sehingga tab aktif tidak berubah.
+    // Klik mouse memakai indeks tab langsung (SetTab): nomor tab negatif atau di luar batas harus diabaikan
+    // tanpa error sehingga tab aktif saat ini tetap aman.
+    // Contoh: Sudah berada di tab Audio (1), lalu SetTab(-1) dan SetTab(3) dipanggil -> tab tetap Audio.
     [Fact]
     public void SetTab_IgnoresOutOfRangeIndex()
     {

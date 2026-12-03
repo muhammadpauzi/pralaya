@@ -1,12 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-// Semua tipe di file ini masuk ke namespace Matek.Core.Settings.
-namespace Matek.Core.Settings;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.Settings.
+namespace Pralaya.Core.Settings;
 
 /**
  * Menyimpan dan memuat GameSettings ke/dari file JSON.
- * Lokasi bawaan: folder data aplikasi milik pengguna (Linux: ~/.config/Matek, Windows: %APPDATA%\Matek).
+ * Kenapa dipisah: dipisah sebagai `static class` dari GameSettings agar model data pengaturan tetap murni (Single Responsibility)
+ * dan tidak terikat dengan operasi disk/System.IO.
+ * Konteks: dipanggil `SurvivalGame` saat game dibuka (`Load(DefaultPath)`) dan saat pemain menekan APPLY di Settings (`Save(DefaultPath, settings)`).
+ * Lokasi bawaan: folder data aplikasi milik pengguna (Linux: ~/.config/Pralaya, Windows: %APPDATA%\Pralaya).
+ * Contoh: saat pertama kali game dijalankan dan file belum ada, `Load(DefaultPath)` mengembalikan `new GameSettings()` (1280 x 720, Windowed, 60 FPS).
  */
 public static class GameSettingsStore
 {
@@ -22,10 +26,12 @@ public static class GameSettingsStore
 
     // Path bawaan file pengaturan.
     public static string DefaultPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Matek", "settings.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pralaya", "settings.json");
 
     /**
-     * Memuat pengaturan dari file. Jika file belum ada, rusak, atau tidak bisa dibaca, kembalikan pengaturan bawaan
+     * Memuat pengaturan dari file. Parameter `path` dikirim dari luar (bukan selalu memakai DefaultPath)
+     * agar unit test bisa menguji baca/tulis memakai file sementara tanpa menyentuh konfigurasi asli pemain.
+     * Jika file belum ada, rusak, atau tidak bisa dibaca, kembalikan pengaturan bawaan
      * supaya game tetap bisa dibuka. Hasilnya selalu dirapikan dengan Normalize (isi file = input luar).
      */
     public static GameSettings Load(string path)
