@@ -84,6 +84,21 @@ SamplerState PebblesSampler : register(s4)
     MaxAnisotropy = 8;
 };
 
+/**
+ * Ambient occlusion tanah (GroundOcclusion.cs di Core, dipanggang sekali): R = seberapa tertutup tanah di titik itu
+ * (dekat kaki dinding, furnitur, peti). Linear agar 4 titik per meter tercampur halus.
+ */
+Texture2D GroundOcclusionMap : register(t5);
+SamplerState GroundOcclusionSampler : register(s5)
+{
+    AddressU = Clamp;
+    AddressV = Clamp;
+    Filter = Linear;
+};
+float2 GroundOcclusionOrigin;     // Pojok dunia (X, Z) tekstur occlusion.
+float GroundOcclusionInverseSize; // 1 / lebar dunia yang dicakup tekstur (meter).
+float GroundOcclusionStrength;    // 0 = mati, 1 = sudut tertutup penuh menjadi hitam.
+
 // Data setiap sudut tanah (vertex) yang dikirim dari TerrainChunkMesh.cs.
 struct VertexShaderInput
 {
@@ -160,7 +175,15 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     // Cahaya: tanah datar menghadap ke atas, jadi sinar langsung = SunColor x tingginya matahari, dikali bayangan.
     float3 up = float3(0.0, 1.0, 0.0);
     float3 sunLight = SunColor * saturate(-SunDirection.y) * SunShadow(input.WorldPosition, up);
-    finalColor *= AmbientColor + sunLight + LampLighting(input.WorldPosition, up);
+    /**
+     * Ambient occlusion: tanah di kaki benda lebih gelap, sedikit diacak noise agar terlihat seperti kotoran/lumut,
+     * bukan gradasi rata. Cahaya langit (ambient) paling terpengaruh; sinar langsung hanya separuhnya.
+     */
+    float2 occlusionUv = (worldXZ - GroundOcclusionOrigin) * GroundOcclusionInverseSize;
+    float occlusion = GroundOcclusionMap.Sample(GroundOcclusionSampler, occlusionUv).r * lerp(0.75, 1.15, noiseB);
+    float ambientOcclusion = 1.0 - saturate(occlusion) * GroundOcclusionStrength;
+    float directOcclusion = lerp(1.0, ambientOcclusion, 0.5);
+    finalColor *= AmbientColor * ambientOcclusion + (sunLight + LampLighting(input.WorldPosition, up)) * directOcclusion;
     finalColor = ApplyFog(finalColor, input.WorldPosition);
 
     return float4(finalColor, 1.0); // Permukaan tanah selalu padat dan tidak tembus pandang.
