@@ -152,8 +152,9 @@ public sealed class SurvivalGame : Game
     private const float LampActiveDistanceMeters = 30f;
     // shortcut: seluruh model lampu bercahaya (termasuk pelat logam), ganti dengan emissive per material saat loader membacanya.
     private const float LampGlowStrength = 1.4f;
-    // Kotak bayangan matahari minimal 20 m dari pemain, membesar saat kamera di-zoom keluar.
+    // Kotak bayangan matahari minimal 20 m dari pemain, membesar saat kamera di-zoom keluar (sudut layar tetap tertutup).
     private const float MinimumSunShadowRadiusMeters = 20f;
+    private const float SunShadowRadiusPerCameraMeter = 1.3f;
     private Matrix[] _furnitureMatrices = [];
     // Permukaan air kolam peta (Water.fx); keduanya null jika peta tidak punya air atau shader gagal dimuat.
     private WaterMesh? _waterMesh;
@@ -1209,7 +1210,7 @@ public sealed class SurvivalGame : Game
         var sunDirection = DayNightCycle.SunDirectionAt(_simulationWorld.Clock.TimeOfDayHours);
         var player = _simulationWorld.Player.Position;
         var focus = new Vector3(player.X, 0f, player.Z);
-        _shadowRenderer.UpdateSun(focus, MathF.Max(MinimumSunShadowRadiusMeters, _camera.Distance * 1.3f), new Vector3(sunDirection.X, sunDirection.Y, sunDirection.Z));
+        _shadowRenderer.UpdateSun(focus, MathF.Max(MinimumSunShadowRadiusMeters, _camera.Distance * SunShadowRadiusPerCameraMeter), new Vector3(sunDirection.X, sunDirection.Y, sunDirection.Z));
         UpdateLamps(focus);
         if ( !_shadowRenderer.CanRender )
         {

@@ -54,33 +54,46 @@ SamplerState LampShadowSampler1 : register(s8)
     Filter = Point;
 };
 
+// Bobot kolom/baris ke-index (0..5) jendela PCF 5x5: kolom paling luar diberi bobot sesuai posisi pecahan titik di dalam piksel.
+float ShadowFilterWeight(int index, float fraction)
+{
+    return index == 0 ? 1.0 - fraction : ( index == 5 ? fraction : 1.0 );
+}
+
 /**
- * PCF (percentage-closer filtering) 3x3 yang dicampur bilinear: 4x4 piksel di sekitar titik dibandingkan satu per satu,
- * lalu kolom/baris paling luar diberi bobot sesuai posisi pecahan titik di dalam piksel. Hasilnya tepi bayangan halus
- * bergeser mulus (tidak bertangga per piksel shadow map). SampleLevel (bukan Sample) karena dipanggil di dalam percabangan.
+ * PCF (percentage-closer filtering) 5x5 yang dicampur bilinear: 6x6 piksel di sekitar titik dibandingkan satu per satu.
+ * Kenapa selebar 5 piksel: kamera matahari berputar sedikit tiap frame (jam berjalan) dan ukuran pikselnya berubah saat zoom,
+ * sehingga tepi benda tergambar sedikit berbeda di shadow map tiap frame. Dengan filter sempit, perbedaan 1 piksel itu
+ * terlihat sebagai tepi bergerigi yang berkedip; dengan 25 piksel, perubahannya hanya ~1/5 tingkat terang, jadi tepi bergeser mulus.
+ * GatherRed mengambil 4 piksel bertetangga sekaligus (urutan w = kiri atas, z = kanan atas, x = kiri bawah, y = kanan bawah),
+ * jadi 36 piksel cukup 9 kali baca tekstur. Dipanggil di percabangan, dan Gather memang tidak memakai mipmap/turunan layar.
  */
 float ShadowCompare(Texture2D map, SamplerState shadowSampler, float2 uv, float depth, float texelSize)
 {
     float2 texelPosition = uv / texelSize - 0.5;
-    float2 baseTexel = floor(texelPosition);
-    float2 fraction = texelPosition - baseTexel;
+    float2 fraction = texelPosition - floor(texelPosition);
+    float2 baseTexel = floor(texelPosition) - 2.0;
     float lit = 0.0;
     [unroll]
-    for ( int row = 0; row < 4; row++ )
+    for ( int row = 0; row < 3; row++ )
     {
-        float rowWeight = row == 0 ? 1.0 - fraction.y : ( row == 3 ? fraction.y : 1.0 );
+        float topWeight = ShadowFilterWeight(row * 2, fraction.y);
+        float bottomWeight = ShadowFilterWeight(row * 2 + 1, fraction.y);
         [unroll]
-        for ( int column = 0; column < 4; column++ )
+        for ( int column = 0; column < 3; column++ )
         {
-            float columnWeight = column == 0 ? 1.0 - fraction.x : ( column == 3 ? fraction.x : 1.0 );
-            float2 sampleUv = ( baseTexel + float2(column - 1, row - 1) + 0.5 ) * texelSize;
-            float stored = map.SampleLevel(shadowSampler, sampleUv, 0).r;
-            lit += ( depth <= stored ? 1.0 : 0.0 ) * rowWeight * columnWeight;
+            float leftWeight = ShadowFilterWeight(column * 2, fraction.x);
+            float rightWeight = ShadowFilterWeight(column * 2 + 1, fraction.x);
+            // Titik sudut di antara 2x2 piksel (baseTexel + 2 * kolom/baris) .. (+1).
+            float2 cornerUv = ( baseTexel + float2(column * 2 + 1, row * 2 + 1) ) * texelSize;
+            float4 passed = step(depth, map.GatherRed(shadowSampler, cornerUv));
+            lit += passed.w * leftWeight * topWeight + passed.z * rightWeight * topWeight
+                 + passed.x * leftWeight * bottomWeight + passed.y * rightWeight * bottomWeight;
         }
     }
 
-    // Jumlah bobot = 3 x 3.
-    return lit / 9.0;
+    // Jumlah bobot = 5 x 5.
+    return lit / 25.0;
 }
 
 // Posisi dunia -> UV shadow map. False jika titik di belakang kamera cahaya atau di luar gambarnya.
@@ -106,7 +119,7 @@ float SunShadow(float3 worldPosition, float3 normal)
     float depth = length(testPosition - SunShadowOrigin) / SunShadowRange - SunShadowBias;
     float lit = ShadowCompare(SunShadowMap, SunShadowSampler, uv, depth, SunShadowTexelSize);
     float2 edge = abs(uv - 0.5) * 2.0;
-    return lerp(lit, 1.0, smoothstep(0.8, 1.0, max(edge.x, edge.y)));
+    return lerp(lit, 1.0, smoothstep(0.9, 1.0, max(edge.x, edge.y)));
 }
 
 /**

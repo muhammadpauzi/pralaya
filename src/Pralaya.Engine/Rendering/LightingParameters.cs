@@ -12,8 +12,9 @@ public sealed class LightingParameters
      * Bias dan geser normal dalam satuan piksel bayangan: cukup besar untuk menghapus "jerawat" bayangan (shadow acne)
      * di permukaan datar, cukup kecil agar bayangan tetap menempel ke kaki benda.
      */
-    private const float SunBiasTexels = 1.5f;
-    private const float SunNormalOffsetTexels = 1.5f;
+    // Filter PCF menjangkau 3 piksel dari titik uji, jadi toleransinya ikut sebesar itu (lihat ShadowCompare di Lighting.fxh).
+    private const float SunBiasTexels = 3f;
+    private const float SunNormalOffsetTexels = 3f;
     private const float LampBiasMeters = 0.03f;
     private const float LampNormalOffsetMeters = 0.03f;
 

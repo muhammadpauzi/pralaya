@@ -16,13 +16,18 @@ public sealed class ShadowRenderer : IDisposable
 {
     public const int MaxLamps = 2;
 
-    // 2048 piksel untuk sisi kotak bayangan matahari (~40 m saat zoom normal = ~2 cm per piksel).
-    private const int SunMapSize = 2048;
-    private const int LampMapSize = 1024;
+    // 4096 piksel untuk sisi kotak bayangan matahari (~48 m saat zoom normal = ~1.2 cm per piksel, ~64 MB memori GPU).
+    private const int SunMapSize = 4096;
+    private const int LampMapSize = 2048;
+    // Lebar kotak bayangan dibulatkan ke kelipatan ini (meter), supaya ukuran piksel tidak berubah terus selama zoom.
+    private const float SunCoverStepMeters = 4f;
     // Kamera matahari berdiri sejauh ini dari pusat, ke arah datangnya sinar; jangkauannya dua kali lipat.
     private const float SunEyeDistance = 60f;
-    // Kerucut lampu sconce: 150 derajat, mengarah ke depan dan ke bawah (sudut 45 derajat).
-    private static readonly float LampFieldOfView = MathHelper.ToRadians(150f);
+    /**
+     * Kerucut lampu sconce: 120 derajat, mengarah ke depan dan ke bawah (sudut 45 derajat). Proyeksi perspektif selebar
+     * 150 derajat dulu membuat piksel di tepi kerucut ~4x lebih besar (bayangan kabur), jadi dipersempit.
+     */
+    private static readonly float LampFieldOfView = MathHelper.ToRadians(120f);
     private const float LampNearPlane = 0.05f;
 
     private readonly RenderTarget2D _sunMap;
@@ -73,10 +78,12 @@ public sealed class ShadowRenderer : IDisposable
 
     /**
      * Kamera bayangan matahari: kotak ortografis selebar 2 x coverRadius berpusat di focus (pemain), dilihat dari arah sinar.
-     * Pusatnya dibulatkan ke kelipatan 1 piksel bayangan supaya tepi bayangan tidak berkedip saat pemain berjalan.
+     * Pusatnya dibulatkan ke kelipatan 1 piksel bayangan supaya tepi bayangan tidak berkedip saat pemain berjalan, dan
+     * coverRadius dibulatkan ke atas per SunCoverStepMeters supaya zoom hanya sesekali mengubah ukuran piksel.
      */
     public void UpdateSun(Vector3 focus, float coverRadius, Vector3 sunDirection)
     {
+        coverRadius = MathF.Ceiling(coverRadius / SunCoverStepMeters) * SunCoverStepMeters;
         var up = MathF.Abs(sunDirection.Y) > 0.99f ? Vector3.Forward : Vector3.Up;
         var rotation = Matrix.CreateLookAt(Vector3.Zero, sunDirection, up);
         SunTexelMeters = coverRadius * 2f / SunMapSize;
