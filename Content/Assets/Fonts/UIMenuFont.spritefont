@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Font tombol Main Menu dan Pause Menu: Sofia Sans Condensed Bold 17 px, sedikit lebih besar dari UIFont (15 px)
+  agar pilihan utama lebih menonjol. Dibuat file terpisah karena SpriteFont MonoGame berukuran tetap
+  (memperbesar lewat scale membuat huruf buram).
+-->
+<XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
+  <Asset Type="Graphics:FontDescription">
+    <FontName>Sofia_Sans_Condensed/static/SofiaSansCondensed-Bold.ttf</FontName>
+    <Size>17</Size>
+    <Spacing>0</Spacing>
+    <UseKerning>true</UseKerning>
+    <Style>Regular</Style>
+    <DefaultCharacter>?</DefaultCharacter>
+    <CharacterRegions>
+      <CharacterRegion>
+        <Start>&#32;</Start>
+        <End>&#126;</End>
+      </CharacterRegion>
+    </CharacterRegions>
+  </Asset>
+</XnaContent>

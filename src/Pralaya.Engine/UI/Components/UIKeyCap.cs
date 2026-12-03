@@ -1,13 +1,22 @@
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Components;
+namespace Pralaya.Engine.UI.Components;
 
 /**
  * Komponen "tutup tombol" (key-cap): kotak kecil abu-abu gelap polos (tanpa bingkai) berisi nama tombol, misalnya [W] atau [ENTER].
  * Dipakai oleh bar petunjuk tombol di bawah layar dan baris KEY BINDINGS di Settings.
  * Digambar dengan meregangkan tekstur putih 1x1 pixel, tanpa file gambar.
+ *
+ * Alasan pemisahan & `static class`: dipakai ulang di beberapa tempat (`ControlHintBar`, `UITabBar`, `UISettingRow`, `InventoryScreen`)
+ * dan hanya melakukan pengukuran/penggambaran murni tanpa menyimpan state.
+ *
+ * Konteks: dipanggil di tahap `Draw()` di dalam blok `spriteBatch.Begin`/`End` oleh komponen lain yang menampilkan
+ * tombol keyboard atau gamepad (mis. `ControlHintBar.Draw` memanggil `UIKeyCap.Draw` berulang untuk setiap tombol).
+ *
+ * Contoh: dengan `font` setinggi baris 18 px, `Height(font)` = 22 px. Untuk tombol `"W"` (lebar teks ~10 px),
+ * `Width(font, "W")` mengembalikan 22 px (persegi); untuk `"ENTER"`, lebar menyesuaikan teks + 8 px padding.
  */
 public static class UIKeyCap
 {
@@ -32,6 +41,8 @@ public static class UIKeyCap
     /**
      * Menggambar satu kotak tombol dengan pojok kiri atas di position: kotak dulu, lalu huruf di tengahnya.
      * Mengembalikan lebar kotak (pixel) agar pemanggil tahu seberapa jauh harus menggeser posisi berikutnya.
+     * Parameter `pixelTexture` dikirim dari luar agar berbagi satu tekstur 1x1 putih milik Engine;
+     * `opacity` opsional (bawaan 1f) dipakai saat baris tidak disorot agar tampilan tetap tenang (mis. di Settings).
      */
     public static int Draw(SpriteBatch spriteBatch, Texture2D pixelTexture, SpriteFont font, string key, Vector2 position, float opacity = 1f)
     {

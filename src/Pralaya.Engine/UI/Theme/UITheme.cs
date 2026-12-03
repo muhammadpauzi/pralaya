@@ -1,12 +1,21 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI.Theme;
+namespace Pralaya.Engine.UI.Theme;
 
 /**
  * Gaya tampilan bersama untuk semua layar (Main Menu, Pause, Settings, HUD): teks putih di atas latar gelap
  * (emas hanya untuk debu latar dan kubus pemain) dan fungsi bantu teks rata tengah. Satu sumber gaya membuat seluruh layar terlihat seragam.
+ * Dipisah dari UISize (ukuran) dan UITextures (pembuat tekstur) agar tiap file di Theme/ punya satu tanggung jawab jelas.
  * Dibuat static karena hanya berisi daftar warna dan fungsi bantu tanpa data per objek.
+ *
+ * Konteks: direferensikan oleh hampir seluruh komponen UI (`UIButton`, `UITabBar`, `UISettingRow`, `UISlider`,
+ * `UIToggle`, `UIKeyCap`, `ControlHintBar`, `UIParticleField`) dan layar (`MainMenuScreen`, `HudRenderer`, dll.)
+ * pada tahap `Draw()`.
+ *
+ * Contoh: untuk teks tombol yang di-hover dengan `hoverAmount = 0.5f`, komponen memanggil
+ * `Color.Lerp(UITheme.TextMuted, UITheme.TextActive, 0.5f)` untuk memadukan putih 40% menuju putih 100%,
+ * lalu menaruhnya rata tengah dengan `UITheme.DrawCenteredText(spriteBatch, font, "RESUME", 640, 300, color)`.
  */
 public static class UITheme
 {
@@ -39,7 +48,9 @@ public static class UITheme
 
     /**
      * Menggambar teks rata tengah horizontal terhadap garis centerX, dengan sisi atas di posisi top.
-     * Posisi dibulatkan ke pixel utuh: posisi pecahan membuat huruf jatuh di antara pixel sehingga terlihat buram.
+     * Parameter spriteBatch, font, text, dan color dikirim dari layar pemanggil agar UITheme tetap statis tanpa
+     * memegang aset font sendiri. Posisi dibulatkan ke pixel utuh: posisi pecahan membuat huruf jatuh di antara pixel
+     * sehingga terlihat buram.
      */
     public static void DrawCenteredText(SpriteBatch spriteBatch, SpriteFont font, string text, float centerX, float top, Color color)
     {

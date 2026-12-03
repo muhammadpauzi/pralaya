@@ -1,14 +1,24 @@
-using Matek.Core.UI;
-using Matek.Engine.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.UI;
+using Pralaya.Engine.Input;
 
-namespace Matek.Engine.UI.Screens;
+namespace Pralaya.Engine.UI.Screens;
 
 /**
  * Layar pembuka logo sederhana: latar hitam pekat dengan teks logo putih tepat di tengah layar.
  * Kelas ini hanya mengurus tampilan dan input pemain. Hitungan waktu muncul perlahan, tahan,
- * dan menghilang perlahan ada di SplashScreenState (Matek.Core) supaya mudah diuji tanpa kartu grafis.
+ * dan menghilang perlahan ada di SplashScreenState (Pralaya.Core) supaya mudah diuji tanpa kartu grafis.
+ *
+ * Alasan pemisahan: `SplashScreenState` mengisolasi logika waktu fade-in/hold/fade-out agar bisa diuji unit test
+ * di `Pralaya.Core.Tests`, sedangkan `SplashScreen` menangani `InputRouter` untuk skip dan `SpriteBatch` untuk gambar.
+ *
+ * Konteks:
+ * - Dipanggil oleh `SurvivalGame` saat `GameScreenId.Splash` aktif (misal jika dijalankan dengan `-- --screen Splash`).
+ *
+ * Contoh:
+ * - Setelah total 0.6 + 2.0 + 0.6 = 3.2 detik (atau pemain klik kiri / tekan Enter), `Update` mengembalikan `true`
+ *   sehingga `SurvivalGame` berpindah ke `GameScreenId.MainMenu`.
  */
 public sealed class SplashScreen
 {
@@ -18,7 +28,7 @@ public sealed class SplashScreen
      */
     public SplashScreenState State { get; } = new(fadeInSeconds: 0.6f, holdSeconds: 2.0f, fadeOutSeconds: 0.6f);
     // Teks logo yang ditampilkan di tengah layar.
-    public string LogoText { get; set; } = "MATEK";
+    public string LogoText { get; set; } = "PRALAYA";
     /**
      * Ukuran skala gambar teks: 1.0 berarti ukuran asli font. Lebih baik memakai font berukuran besar
      * dengan skala 1 daripada memperbesar font kecil karena hasilnya akan terlihat pecah atau buram.
@@ -27,6 +37,8 @@ public sealed class SplashScreen
 
     /**
      * Memajukan waktu layar pembuka satu frame, atau langsung melewatinya jika pemain menekan tombol.
+     * Parameter `elapsedSeconds` (delta waktu antar frame) memajukan timer `SplashScreenState`,
+     * sedangkan `inputRouter` mengecek apakah pemain menekan tombol skip.
      * Mengembalikan true jika layar pembuka sudah selesai dan game siap masuk ke Main Menu.
      */
     public bool Update(float elapsedSeconds, InputRouter inputRouter)
@@ -49,7 +61,8 @@ public sealed class SplashScreen
 
     /**
      * Menggambar logo di tengah layar dengan tingkat kejelasan mengikuti nilai Alpha dari SplashScreenState.
-     * Jika logoFont belum dimuat (null), layar dibiarkan hitam saja agar game tidak crash.
+     * Parameter `graphicsDevice` dipakai membersihkan layar, `logoFont` dikirim nullable dari `SurvivalGame`,
+     * dan `viewport` menentukan titik tengah layar. Jika logoFont belum dimuat (null), layar dibiarkan hitam saja agar game tidak crash.
      */
     public void Draw(GraphicsDevice graphicsDevice, SpriteBatch spriteBatch, SpriteFont? logoFont, Viewport viewport)
     {

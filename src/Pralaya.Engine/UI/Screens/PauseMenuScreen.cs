@@ -1,24 +1,33 @@
-using Matek.Core.Input;
-using Matek.Core.UI;
-using Matek.Engine.Input;
-using Matek.Engine.UI.Components;
-using Matek.Engine.UI.Layout;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.Input;
+using Pralaya.Core.UI;
+using Pralaya.Engine.Input;
+using Pralaya.Engine.UI.Components;
+using Pralaya.Engine.UI.Layout;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Screens;
+namespace Pralaya.Engine.UI.Screens;
 
 /**
  * Menu jeda yang seragam dengan Main Menu: dunia 3D di belakangnya digelapkan,
  * lalu judul "PAUSED", daftar tombol teks (MenuButtonList), serta bar petunjuk tombol di bawah layar.
- * Aturan pilihan dan status tampil/tidaknya disimpan di PauseMenuState (Matek.Core);
+ * Aturan pilihan dan status tampil/tidaknya disimpan di PauseMenuState (Pralaya.Core);
  * kelas ini hanya mengurus input dan menggambarnya.
+ *
+ * Alasan pemisahan dari `MainMenuScreen` & `PauseMenuState`: meski memakai `MenuButtonList` yang sama,
+ * `PauseMenuScreen` punya logika toggle Esc/Start dan merender overlay transparan di atas dunia 3D (tanpa `Clear`).
+ *
+ * Konteks:
+ * - Dipanggil oleh `SurvivalGame` selama `GameScreenId.Playing` aktif (`Update` selalu dipanggil agar Esc/Start bisa membuka/menutupnya,
+ *   sedangkan `Draw` hanya menggambar saat `IsVisible == true`).
+ *
+ * Contoh:
+ * - Pemain menekan `Esc` -> `IsVisible` menjadi `true` sehingga `SimulationWorld.Update` berhenti sementara.
+ * - Pemain memilih `RESUME` -> `HandleConfirm` menutup `IsVisible` dan mengembalikan `PauseMenuOption.Resume`.
  */
 public sealed class PauseMenuScreen
 {
-    // Jarak bar petunjuk tombol dari tepi bawah layar (pixel); dibuat lega, sama seperti Main Menu dan Settings.
-    private const int HintBottomMarginPx = 36;
     // Jarak antara judul dan tombol pertama (pixel).
     private const float TitleGapPx = 28f;
     private const string TitleText = "PAUSED";
@@ -100,12 +109,15 @@ public sealed class PauseMenuScreen
     /**
      * Menggambar menu jeda di atas dunia 3D yang sudah digambar sebelumnya.
      * Tidak membersihkan layar agar dunia 3D tetap tampak redup di belakang menu.
+     * Parameter font dikirim dari `SurvivalGame` (nullable sebagai pengaman), `viewport` untuk posisi tengah dan
+     * ukuran lapisan gelap, serta `totalSeconds` untuk animasi debu emas dan sorotan tombol.
      */
     public void Draw(
         SpriteBatch spriteBatch,
         Texture2D pixelTexture,
         SpriteFont? titleFont,
         SpriteFont? uiFont,
+        SpriteFont? menuFont,
         SpriteFont? smallFont,
         Viewport viewport,
         float totalSeconds)
@@ -146,21 +158,15 @@ public sealed class PauseMenuScreen
         // Menggambar daftar tombol yang posisinya sudah diatur oleh ComputeLayout.
         if ( uiFont is not null )
         {
-            _menuList.Draw(spriteBatch, uiFont, PauseMenuState.Labels, State.SelectedIndex, totalSeconds);
+            // Tombol memakai font menu yang sedikit lebih besar (UIMenuFont); jika gagal dimuat, pakai font UI biasa.
+            _menuList.Draw(spriteBatch, menuFont ?? uiFont, PauseMenuState.Labels, State.SelectedIndex, totalSeconds);
         }
 
         // Pakai font kecil jika tersedia; jika tidak ada, gunakan font UI biasa.
         var hintFont = smallFont ?? uiFont;
         if ( hintFont is not null )
         {
-            ControlHintBar.DrawCenteredAtBottom(
-                spriteBatch,
-                pixelTexture,
-                hintFont,
-                ControlHints.PauseMenu(_activeDevice),
-                viewport,
-                HintBottomMarginPx
-            );
+            ControlHintBar.DrawAtBottomLeft(spriteBatch, pixelTexture, hintFont, ControlHints.PauseMenu(_activeDevice), viewport);
         }
 
         spriteBatch.End();

@@ -1,13 +1,18 @@
-using Matek.Core.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-// Memberi nama alias karena Matek.Core memakai Vector2 standar .NET, bukan Vector2 milik MonoGame.
+using Pralaya.Core.Input;
+// Memberi nama alias karena Pralaya.Core memakai Vector2 standar .NET, bukan Vector2 milik MonoGame.
 using NumericVector2 = System.Numerics.Vector2;
 
-namespace Matek.Engine.Input;
+namespace Pralaya.Engine.Input;
 
 /**
  * Pusat pembacaan input untuk Keyboard (WASD/Panah + Enter/Esc), Mouse (hover/klik), dan GamePad.
+ *
+ * Dipisah ke kelas tersendiri agar layar-layar UI maupun simulasi tidak membaca Keyboard/Mouse langsung
+ * secara terpisah. Dengan satu pintu input: status tombol konsisten dalam satu frame, area mati stik (deadzone)
+ * cukup diatur di satu tempat, dan tombol yang baru ditekan tidak memicu aksi ganda saat berpindah layar.
+ * Dibuat "sealed" karena cukup ada satu implementasi pengarah input di Engine.
  *
  * Cara kerjanya: simpan kondisi tombol di frame sebelumnya (previous) dan frame sekarang (current).
  * Sebuah tombol dianggap "baru saja ditekan" jika sekarang sedang ditekan TETAPI di frame lalu belum ditekan,
@@ -54,8 +59,18 @@ public sealed class InputRouter
         _currentMouseState.LeftButton == ButtonState.Pressed &&
         _previousMouseState.LeftButton == ButtonState.Released;
 
-    // Bernilai true selama tombol kiri mouse ditahan (dipakai untuk menggeser slider).
+    // Bernilai true selama tombol kiri mouse ditahan (dipakai untuk menggeser slider dan drag & drop item).
     public bool IsLeftButtonDown => _currentMouseState.LeftButton == ButtonState.Pressed;
+
+    // Tombol kiri mouse baru dilepas (akhir drag & drop, atau klik yang tidak jadi drag).
+    public bool IsLeftClickJustReleased =>
+        _currentMouseState.LeftButton == ButtonState.Released &&
+        _previousMouseState.LeftButton == ButtonState.Pressed;
+
+    // Klik kanan baru ditekan: aksi cepat di slot inventory, atau menu konteks di dunia (peti, lantai, karakter).
+    public bool IsRightClickJustPressed =>
+        _currentMouseState.RightButton == ButtonState.Pressed &&
+        _previousMouseState.RightButton == ButtonState.Released;
 
     /**
      * Area mati stik kiri (0..1) untuk gerak pemain; di bawah nilai ini dorongan stik dianggap nol.
@@ -82,6 +97,8 @@ public sealed class InputRouter
     /**
      * Dipanggil tepat satu kali di awal SurvivalGame.Update.
      * Menggeser status sekarang menjadi status sebelumnya, lalu membaca status input terbaru dari sistem.
+     * Parameter elapsedSeconds dibutuhkan untuk menghitung durasi tombol arah ditahan pada fitur
+     * tahan-untuk-ulang (UpdateHorizontalRepeat) agar kecepatan geser slider tetap sama di semua FPS.
      */
     public void Update(float elapsedSeconds)
     {
@@ -231,6 +248,11 @@ public sealed class InputRouter
         IsKeyJustPressed(Keys.F) ||
         IsButtonJustPressed(Buttons.Y);
 
+    // Reset kelompok pengaturan yang sedang disorot ke nilai bawaan: R (keyboard) atau X / Kotak (gamepad).
+    public bool IsResetPressed() =>
+        IsKeyJustPressed(Keys.R) ||
+        IsButtonJustPressed(Buttons.X);
+
     // Pindah ke tab sebelumnya: Q (keyboard) atau tombol bahu kiri LB/L1 (gamepad).
     public bool IsTabPreviousPressed() =>
         IsKeyJustPressed(Keys.Q) ||
@@ -240,6 +262,102 @@ public sealed class InputRouter
     public bool IsTabNextPressed() =>
         IsKeyJustPressed(Keys.E) ||
         IsButtonJustPressed(Buttons.RightShoulder);
+
+    // Membuka inventory saat bermain: Tab atau I (keyboard), Y / Segitiga (gamepad), mirip game konsol.
+    public bool IsInventoryTogglePressed() =>
+        IsKeyJustPressed(Keys.Tab) ||
+        IsKeyJustPressed(Keys.I) ||
+        IsButtonJustPressed(Buttons.Y);
+
+    // Menutup inventory: tombol pembukanya lagi, atau Esc/B/Start seperti kembali dari menu.
+    public bool IsInventoryClosePressed() =>
+        IsInventoryTogglePressed() ||
+        IsMenuBackPressed();
+
+    /**
+     * Lari ditahan: Shift (keyboard) atau pelatuk kanan RT / R2 (gamepad). Memakai IsKeyDown/IsButtonDown (ditahan),
+     * bukan "baru ditekan", karena lari berlangsung selama tombol ditekan.
+     */
+    public bool IsSprintHeld =>
+        _currentKeyboardState.IsKeyDown(Keys.LeftShift) ||
+        _currentKeyboardState.IsKeyDown(Keys.RightShift) ||
+        _currentGamePadState.IsButtonDown(Buttons.RightTrigger);
+
+    // Memakai item di inventory (makan/minum/obat): F (keyboard) atau X / Kotak (gamepad).
+    public bool IsUseItemPressed() =>
+        IsKeyJustPressed(Keys.F) ||
+        IsButtonJustPressed(Buttons.X);
+
+    // Memindah semua isi panel yang difokuskan ke panel seberang: R (keyboard). Gamepad lewat menu radial (RT dipakai lari).
+    public bool IsMoveAllPressed() => IsKeyJustPressed(Keys.R);
+
+    /**
+     * Menu radial pin / aksi item: tahan Q (keyboard) atau LB / L1 (gamepad). "JustPressed" membuka menu,
+     * "Held" dibaca tiap frame karena melepas tombol = memilih entri yang ditunjuk. Klik kanan tidak membuka menu ini
+     * (klik kanan = menu konteks dunia), tetapi menahannya tetap dihitung "Held" agar menu konteks bisa tahan-lepas juga.
+     */
+    public bool IsRadialJustPressed() =>
+        IsKeyJustPressed(Keys.Q) ||
+        IsButtonJustPressed(Buttons.LeftShoulder);
+
+    // Menu konteks tanpa mouse: E (keyboard) atau A / Cross (gamepad), untuk wadah terdekat atau diri sendiri.
+    public bool IsInteractPressed() =>
+        IsKeyJustPressed(Keys.E) ||
+        IsButtonJustPressed(Buttons.A);
+
+    public bool IsRadialHeld =>
+        _currentKeyboardState.IsKeyDown(Keys.Q) ||
+        _currentGamePadState.IsButtonDown(Buttons.LeftShoulder) ||
+        _currentMouseState.RightButton == ButtonState.Pressed;
+
+    // Stik kanan (-1..1, Y ke atas positif) untuk membidik entri menu radial.
+    public Vector2 RightStick => _currentGamePadState.ThumbSticks.Right;
+
+    /**
+     * Navigasi slot saat inventory terbuka: HANYA tombol panah dan D-pad. WASD dan stik kiri tetap menggerakkan pemain,
+     * karena inventory tidak menghentikan permainan (seperti PUBG / Project Zomboid).
+     */
+    public bool IsNavUpPressed() => IsKeyJustPressed(Keys.Up) || IsButtonJustPressed(Buttons.DPadUp);
+
+    public bool IsNavDownPressed() => IsKeyJustPressed(Keys.Down) || IsButtonJustPressed(Buttons.DPadDown);
+
+    public bool IsNavLeftPressed() => IsKeyJustPressed(Keys.Left) || IsButtonJustPressed(Buttons.DPadLeft);
+
+    public bool IsNavRightPressed() => IsKeyJustPressed(Keys.Right) || IsButtonJustPressed(Buttons.DPadRight);
+
+    // Tombol angka 1-9 lalu 0 untuk pin 1-10; mengembalikan nomor pin 0..9 yang baru ditekan, atau -1.
+    public int PinKeyPressed()
+    {
+        for ( var pinIndex = 0; pinIndex < PinKeys.Length; pinIndex++ )
+        {
+            if ( IsKeyJustPressed(PinKeys[pinIndex]) )
+            {
+                return pinIndex;
+            }
+        }
+
+        return -1;
+    }
+
+    private static readonly Keys[] PinKeys = [Keys.D1, Keys.D2, Keys.D3, Keys.D4, Keys.D5, Keys.D6, Keys.D7, Keys.D8, Keys.D9, Keys.D0];
+
+    // Panel DevTools (jam, kabut, collider, wireframe): F1 (keyboard) atau Back / View / Share (gamepad).
+    public bool IsDevToolsTogglePressed() =>
+        IsKeyJustPressed(Keys.F1) ||
+        IsButtonJustPressed(Buttons.Back);
+
+    /**
+     * Arah kiri/kanan yang sedang DITAHAN dari tombol panah atau D-pad saja (-1, 0, +1), untuk slider yang bergeser
+     * terus selama ditahan. WASD dan stik kiri tidak dihitung karena tetap menggerakkan pemain.
+     */
+    public int NavHorizontalHeld =>
+        _currentKeyboardState.IsKeyDown(Keys.Left) || _currentGamePadState.IsButtonDown(Buttons.DPadLeft) ? -1 :
+        _currentKeyboardState.IsKeyDown(Keys.Right) || _currentGamePadState.IsButtonDown(Buttons.DPadRight) ? 1 : 0;
+
+    // DevTools (khusus developer, keyboard saja): F3 = garis collider, F4 = wireframe dunia 3D.
+    public bool IsDebugCollidersTogglePressed() => IsKeyJustPressed(Keys.F3);
+
+    public bool IsDebugWireframeTogglePressed() => IsKeyJustPressed(Keys.F4);
 
     // Bernilai true pada frame ketika tombol Enter, Space, atau tombol A gamepad baru ditekan untuk memilih menu.
     public bool IsMenuConfirmPressed() =>
@@ -251,33 +369,35 @@ public sealed class InputRouter
      * Menghasilkan arah gerak pemain di dunia 3D (sumbu X dan Z), sudah diputar 45 derajat agar
      * tombol "atas" benar-benar menggerakkan karakter ke atas layar mengikuti kamera isometrik.
      * Berbeda dari menu, berjalan mengecek apakah tombol sedang ditahan (IsKeyDown), bukan baru ditekan.
+     * includeArrowKeys = false saat inventory/menu radial terbuka, karena tombol panah dipakai navigasi di sana.
+     * Contoh: menekan W saja memberi inputY = -1 -> worldX = -0.71, worldZ = -0.71 (bergerak lurus ke atas layar).
      */
-    public NumericVector2 GetIsometricMoveVector()
+    public NumericVector2 GetIsometricMoveVector(bool includeArrowKeys = true)
     {
         // Koordinat input layar: X ke kanan positif, Y ke bawah positif (seperti posisi piksel layar).
         var inputX = 0f;
         var inputY = 0f;
 
         // Tekan atas (W / Panah Atas) mengarah ke Y negatif di koordinat layar.
-        if ( _currentKeyboardState.IsKeyDown(Keys.W) || _currentKeyboardState.IsKeyDown(Keys.Up) )
+        if ( _currentKeyboardState.IsKeyDown(Keys.W) || ( includeArrowKeys && _currentKeyboardState.IsKeyDown(Keys.Up) ) )
         {
             inputY -= 1f;
         }
 
         // Tekan bawah; memakai += dan -= supaya jika W dan S ditekan bersamaan hasilnya 0 (diam).
-        if ( _currentKeyboardState.IsKeyDown(Keys.S) || _currentKeyboardState.IsKeyDown(Keys.Down) )
+        if ( _currentKeyboardState.IsKeyDown(Keys.S) || ( includeArrowKeys && _currentKeyboardState.IsKeyDown(Keys.Down) ) )
         {
             inputY += 1f;
         }
 
         // Tekan kiri mengarah ke X negatif.
-        if ( _currentKeyboardState.IsKeyDown(Keys.A) || _currentKeyboardState.IsKeyDown(Keys.Left) )
+        if ( _currentKeyboardState.IsKeyDown(Keys.A) || ( includeArrowKeys && _currentKeyboardState.IsKeyDown(Keys.Left) ) )
         {
             inputX -= 1f;
         }
 
         // Tekan kanan mengarah ke X positif.
-        if ( _currentKeyboardState.IsKeyDown(Keys.D) || _currentKeyboardState.IsKeyDown(Keys.Right) )
+        if ( _currentKeyboardState.IsKeyDown(Keys.D) || ( includeArrowKeys && _currentKeyboardState.IsKeyDown(Keys.Right) ) )
         {
             inputX += 1f;
         }

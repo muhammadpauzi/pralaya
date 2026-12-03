@@ -1,13 +1,23 @@
-using Matek.Core.UI;
-using Matek.Engine.Input;
 using Microsoft.Xna.Framework;
+using Pralaya.Core.UI;
+using Pralaya.Engine.Input;
 
-namespace Matek.Engine.UI.Layout;
+namespace Pralaya.Engine.UI.Layout;
 
 /**
  * Fungsi bantu tata letak yang dipakai ulang semua layar, supaya rumus "rata tengah" dan
  * "susun ke bawah" tidak ditulis ulang di tiap layar. Semua hasil dibulatkan ke pixel utuh
  * agar teks dan tepi tombol tetap tajam.
+ *
+ * Alasan pemisahan & `static class`: dipisah ke kelas tersendiri di Engine/UI/Layout dan dibuat `static` karena hanya
+ * berisi fungsi matematika tata letak dan hit-test murni tanpa menyimpan state UI, sekaligus menjembatani `RectI` (Core)
+ * dengan `InputRouter` dan `Point` (Engine).
+ *
+ * Konteks: dipanggil di fase `Update()` oleh `MenuButtonList`, `UITabBar`, `SettingsScreen`, dan layar menu lainnya
+ * untuk menghitung kotak tombol/baris serta mendeteksi item mana yang ditunjuk atau diklik mouse.
+ *
+ * Contoh: `CenteredTop(720, 116)` menghasilkan `302f`; `ArrangeColumn(rects, 640, 302, 300, 32, 10)` mengisi
+ * 3 kotak `RectI` selebar 300 px di X=490 dengan Y berurutan 302, 344, dan 386.
  */
 public static class UILayout
 {
@@ -27,7 +37,8 @@ public static class UILayout
 
     /**
      * Mengisi kotak-kotak untuk kolom item berukuran sama: rata tengah terhadap centerX, dimulai dari top ke bawah.
-     * Hasil ditulis ke array milik pemanggil (bukan array baru) agar tidak memesan memori setiap frame.
+     * Parameter output adalah array milik pemanggil yang diisi di tempat (in-place) bukan mengembalikan array baru,
+     * agar pemanggilan berulang di dalam Update/Draw tidak memesan memori baru setiap frame.
      */
     public static void ArrangeColumn(RectI[] output, float centerX, float top, int itemWidth, int itemHeight, int gap)
     {

@@ -1,16 +1,28 @@
 using System.Text;
-using Matek.Core.Settings;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.Settings;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Components;
+namespace Pralaya.Engine.UI.Components;
 
 /**
  * Satu baris halaman Settings: label di kiri, kontrol di kanan (UIToggle, UIOptionSelector, UISlider,
  * atau deretan UIKeyCap untuk KEY BINDINGS). Baris Header digambar sebagai judul kelompok kecil.
  * Gaya "simple": baris yang disorot berteks putih dengan latar putih sangat tipis, baris lain putih redup.
- * Fungsi static ControlRect/SliderRect dipakai juga oleh input mouse, jadi area klik selalu cocok dengan gambar.
+ * Header kelompok yang bisa di-reset menampilkan teks RESET kecil di kanan (hanya jika ada nilai yang bukan bawaan).
+ * Fungsi static ControlRect/SliderRect/ResetRect dipakai juga oleh input mouse, jadi area klik selalu cocok dengan gambar.
+ *
+ * Alasan pemisahan & `sealed class`: memisahkan tugas menggambar 5 jenis baris (`SettingsRowKind`) dari logika
+ * navigasi/input di `SettingsScreen`. Dibuat non-static agar bisa memegang instance `_toggle`, `_slider`, dan
+ * `_valueBuffer` (`StringBuilder`) yang dipakai ulang tiap frame tanpa alokasi memori baru.
+ *
+ * Konteks: dipegang oleh `SettingsScreen`. Di fase `Update()`, `SettingsScreen` memanggil `ControlRect`/`SliderRect`/
+ * `ResetRect` dan `HeightOf` untuk menyusun posisi baris serta memproses klik/seret mouse; di fase `Draw()`,
+ * `SettingsScreen` memanggil `Draw()` di dalam area klip `UIScrollView`.
+ *
+ * Contoh: pada baris selebar 700 px (`X = 290..990`), `ControlRect` berada di kanan (`X = 706..966`, lebar 260 px).
+ * Untuk baris Slider, `SliderRect` mengambil lebar 208 px di kiri untuk jalur slider dan 52 px di kanan untuk teks `"75%"`.
  */
 public sealed class UISettingRow
 {
@@ -21,6 +33,9 @@ public sealed class UISettingRow
     private const int PaddingX = 24;
     private const int ControlWidth = 260;
     private const int SliderValueWidth = 52;
+    // Lebar area klik RESET di kanan Header (pixel); lebih lebar dari teksnya agar mudah diklik.
+    private const int ResetHitWidth = 96;
+    private const string ResetText = "RESET";
     private const string OnText = "ON";
     private const string OffText = "OFF";
     private const string BindingSeparator = "/";
@@ -44,9 +59,16 @@ public sealed class UISettingRow
         return new Rectangle(control.X, control.Y, control.Width - SliderValueWidth, control.Height);
     }
 
+    // Area klik teks RESET: sisi kanan baris Header, setinggi baris.
+    public static Rectangle ResetRect(Rectangle rowBounds) =>
+        new(rowBounds.Right - PaddingX - ResetHitWidth, rowBounds.Y, ResetHitWidth + PaddingX, rowBounds.Height);
+
     /**
-     * Menggambar baris. highlight 0..1 = seberapa disorot (animasi), toggleAmount 0..1 = posisi saklar (animasi),
-     * hoveredSide = panah pemilih yang ditunjuk mouse (-1/+1, atau 0). Harus di antara spriteBatch.Begin dan End.
+     * Menggambar baris. Parameter `row` (metadata dari Core) dan `settings` (nilai aktif/draft) dikirim dari luar
+     * agar komponen ini murni renderer tanpa memiliki data pengaturan sendiri.
+     * highlight 0..1 = seberapa disorot (animasi), toggleAmount 0..1 = posisi saklar (animasi),
+     * hoveredSide = panah pemilih yang ditunjuk mouse (-1/+1, atau 0), resetOpacity 0..1 = kepekatan teks RESET
+     * di Header (0 = tersembunyi). Harus di antara spriteBatch.Begin dan End.
      */
     public void Draw(
         SpriteBatch spriteBatch,
@@ -58,11 +80,12 @@ public sealed class UISettingRow
         Rectangle bounds,
         float highlight,
         float toggleAmount,
-        int hoveredSide)
+        int hoveredSide,
+        float resetOpacity)
     {
         if ( row.Kind == SettingsRowKind.Header )
         {
-            DrawHeader(spriteBatch, smallFont, row.Label, bounds);
+            DrawHeader(spriteBatch, smallFont, row.Label, bounds, resetOpacity);
             return;
         }
 
@@ -94,11 +117,19 @@ public sealed class UISettingRow
         }
     }
 
-    // Judul kelompok: teks kecil putih redup di bagian bawah baris, tanpa garis (gaya "simple").
-    private static void DrawHeader(SpriteBatch spriteBatch, SpriteFont smallFont, string label, Rectangle bounds)
+    /**
+     * Judul kelompok: teks kecil putih redup di bagian bawah baris, tanpa garis (gaya "simple").
+     * RESET rata kanan sejajar judul; warnanya putih penuh dikali resetOpacity (redup biasa, terang saat di-hover).
+     */
+    private static void DrawHeader(SpriteBatch spriteBatch, SpriteFont smallFont, string label, Rectangle bounds, float resetOpacity)
     {
         var textTop = bounds.Bottom - smallFont.LineSpacing - 8;
         spriteBatch.DrawString(smallFont, label, new Vector2(bounds.X + PaddingX, textTop), UITheme.TextMuted);
+        if ( resetOpacity > 0.01f )
+        {
+            var resetWidth = smallFont.MeasureString(ResetText).X;
+            spriteBatch.DrawString(smallFont, ResetText, new Vector2(MathF.Round(bounds.Right - PaddingX - resetWidth), textTop), UITheme.TextActive * resetOpacity);
+        }
     }
 
     // Saklar rata kanan dengan teks ON/OFF di kirinya.

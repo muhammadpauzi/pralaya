@@ -1,30 +1,42 @@
-using Matek.Core.Input;
-using Matek.Core.UI;
-using Matek.Engine.Input;
-using Matek.Engine.UI.Components;
-using Matek.Engine.UI.Layout;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.Input;
+using Pralaya.Core.UI;
+using Pralaya.Engine.Input;
+using Pralaya.Engine.UI.Components;
+using Pralaya.Engine.UI.Layout;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Screens;
+namespace Pralaya.Engine.UI.Screens;
 
 /**
  * Layar Main Menu di atas latar hitam pekat. Seluruh elemen disusun rata tengah:
- * judul "MATEK" (font Sofia Sans Condensed besar), subjudul, daftar tombol teks (MenuButtonList), serta bar petunjuk tombol.
+ * judul "PRALAYA" (font Sofia Sans Condensed besar), subjudul, daftar tombol teks (MenuButtonList), serta bar petunjuk tombol.
  * Mendukung kontrol Mouse, Keyboard (WASD/Panah + Enter), dan GamePad.
- * Aturan pilihan menu disimpan di MainMenuState (Matek.Core); kelas ini khusus mengurus input dan tampilan.
+ * Aturan pilihan menu disimpan di MainMenuState (Pralaya.Core); kelas ini khusus mengurus input dan tampilan.
+ *
+ * Alasan pemisahan: `MainMenuState` dapat diuji secara headless di `Pralaya.Core.Tests`, sedangkan `MainMenuScreen`
+ * hanya merakit komponen UI (`MenuButtonList`, `UIParticleField`, `ControlHintBar`) dan membaca `InputRouter`.
+ *
+ * Konteks:
+ * - Dipanggil oleh `SurvivalGame` setiap frame selama `GameScreenId.MainMenu` aktif.
+ *
+ * Contoh:
+ * - Pemain menekan Enter saat `SelectedIndex == 0` -> `Update` mengembalikan `MainMenuOption.NewGame`,
+ *   lalu `SurvivalGame` memulai dunia simulasi dan berpindah ke `GameScreenId.Playing`.
  */
 public sealed class MainMenuScreen
 {
-    // Jarak bar petunjuk tombol dari tepi bawah layar (pixel); dibuat lega seperti desain referensi, sama dengan Pause dan Settings.
-    private const int HintBottomMarginPx = 36;
-    // Jarak antara judul dan subjudul, serta antara subjudul dan tombol pertama (pixel).
-    private const float TitleGapPx = 4f;
-    private const float SubtitleGapPx = 36f;
+    /**
+     * Tagline menempel tepat di bawah judul: jarak negatif karena tinggi baris font judul menyisakan ruang kosong
+     * untuk ekor huruf (g, p, y) yang tidak dipakai judul huruf besar. Blok judul+tagline lalu dijauhkan dari tombol menu.
+     */
+    private const float TitleGapPx = -8f;
+    private const float SubtitleGapPx = 88f;
 
-    private const string TitleText = "MATEK";
-    private const string SubtitleText = "ISOMETRIC SURVIVAL";
+    // Nama game dan tagline. "Pralaya" (Sanskerta) = kehancuran total, akhir zaman; tagline menegaskan maknanya.
+    private const string TitleText = "PRALAYA";
+    private const string SubtitleText = "SURVIVE THE END OF ALL THINGS";
 
     // Daftar tombol dengan jumlah tetap sesuai banyaknya pilihan di MainMenuState.
     private readonly MenuButtonList _menuList = new(MainMenuState.Labels.Length);
@@ -47,6 +59,7 @@ public sealed class MainMenuScreen
 
     /**
      * Memproses input pemain di Main Menu untuk satu frame.
+     * Parameter `inputRouter` menyatukan input Keyboard/Mouse/GamePad, dan `viewport` dipakai menghitung area klik tombol.
      * Mengembalikan opsi menu yang dipilih pemain, atau null jika pemain belum menekan tombol konfirmasi.
      */
     public MainMenuOption? Update(InputRouter inputRouter, Viewport viewport)
@@ -91,6 +104,8 @@ public sealed class MainMenuScreen
     /**
      * Menggambar seluruh tampilan Main Menu untuk satu frame.
      * Layar dibersihkan menjadi hitam pekat karena Main Menu tidak menampilkan dunia 3D di belakangnya.
+     * Parameter font dikirim sebagai nullable dari `SurvivalGame` agar menu tetap berjalan tanpa crash bila ada font yang gagal dimuat;
+     * `totalSeconds` menggerakkan animasi debu emas dan sorotan tombol.
      */
     public void Draw(
         GraphicsDevice graphicsDevice,
@@ -98,6 +113,7 @@ public sealed class MainMenuScreen
         Texture2D pixelTexture,
         SpriteFont? titleFont,
         SpriteFont? uiFont,
+        SpriteFont? menuFont,
         SpriteFont? smallFont,
         Viewport viewport,
         float totalSeconds)
@@ -138,21 +154,15 @@ public sealed class MainMenuScreen
         {
             // Subjudul putih redup di bawah judul, lalu daftar tombol yang posisinya sudah dihitung ComputeLayout.
             UITheme.DrawCenteredText(spriteBatch, uiFont, SubtitleText, _centerX, _subtitleTop, UITheme.TextMuted);
-            _menuList.Draw(spriteBatch, uiFont, MainMenuState.Labels, State.SelectedIndex, totalSeconds);
+            // Tombol memakai font menu yang sedikit lebih besar (UIMenuFont); jika gagal dimuat, pakai font UI biasa.
+            _menuList.Draw(spriteBatch, menuFont ?? uiFont, MainMenuState.Labels, State.SelectedIndex, totalSeconds);
         }
 
         // Pakai font kecil untuk bar petunjuk jika ada; jika tidak ada, gunakan font UI biasa.
         var hintFont = smallFont ?? uiFont;
         if ( hintFont is not null )
         {
-            ControlHintBar.DrawCenteredAtBottom(
-                spriteBatch,
-                pixelTexture,
-                hintFont,
-                ControlHints.MainMenu(_activeDevice),
-                viewport,
-                HintBottomMarginPx
-            );
+            ControlHintBar.DrawAtBottomLeft(spriteBatch, pixelTexture, hintFont, ControlHints.MainMenu(_activeDevice), viewport);
         }
 
         spriteBatch.End();

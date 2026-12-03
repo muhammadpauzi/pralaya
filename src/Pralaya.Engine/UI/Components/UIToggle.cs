@@ -1,13 +1,22 @@
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Components;
+namespace Pralaya.Engine.UI.Components;
 
 /**
  * Saklar ON/OFF berbentuk pil: bingkai putih tipis, isi putih yang memudar masuk saat ON,
  * dan bulatan (knob) yang meluncur dari kiri (OFF) ke kanan (ON).
  * onAmount 0..1 dikirim dari animator sehingga perpindahannya halus, bukan langsung lompat.
+ *
+ * Alasan pemisahan & `sealed class`: komponen reusable untuk kontrol biner; dibuat non-static karena
+ * perlu menyimpan cache 3 tekstur GPU (`_fillTexture`, `_borderTexture`, `_knobTexture`) agar dibuat sekali saja.
+ *
+ * Konteks: dipegang oleh `UISettingRow` untuk baris `SettingsRowKind.Toggle` (seperti SHOW FPS atau VSYNC).
+ * Dipanggil di tahap `Draw()` di dalam `spriteBatch.Begin`/`End`, menerima `onAmount` hasil animasi dari `UIHoverAnimator`.
+ *
+ * Contoh: pada saklar berukuran 44x22 px di `position = (922, 210)`, saat `onAmount = 0f` (OFF), knob berada di kiri
+ * (`knobX = 926`) dengan bingkai redup; saat `onAmount = 1f` (ON), latar terisi putih penuh dan knob bergeser ke kanan (`knobX = 948`).
  */
 public sealed class UIToggle
 {
@@ -22,7 +31,11 @@ public sealed class UIToggle
     private Texture2D? _borderTexture;
     private Texture2D? _knobTexture;
 
-    // Menggambar saklar dengan pojok kiri atas di position. Harus dipanggil di antara spriteBatch.Begin dan End.
+    /**
+     * Menggambar saklar dengan pojok kiri atas di `position` (ukuran saklar tetap `Width` x `Height`).
+     * Parameter `onAmount` (0..1) dikirim dari animator luar agar komponen ini tidak terikat pada satu jenis timer.
+     * Harus dipanggil di antara spriteBatch.Begin dan End.
+     */
     public void Draw(SpriteBatch spriteBatch, Point position, float onAmount)
     {
         EnsureTextures(spriteBatch.GraphicsDevice);

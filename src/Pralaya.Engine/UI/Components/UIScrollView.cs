@@ -1,14 +1,24 @@
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Components;
+namespace Pralaya.Engine.UI.Components;
 
 /**
  * Area yang bisa di-scroll: isi yang lebih tinggi dari kotaknya digeser naik/turun dengan halus (easing),
  * dan bagian di luar kotak dipotong memakai "scissor rectangle" kartu grafis (pixel di luar kotak tidak digambar).
  * Juga menggambar scrollbar tipis dan bayangan pudar di tepi atas/bawah saat masih ada isi tersembunyi.
  * Koordinat "content" = posisi di dalam isi (0 = paling atas isi); koordinat "screen" = posisi di layar.
+ *
+ * Alasan pemisahan & `sealed class`: membungkus detail teknis GPU scissor clipping, konversi koordinat, dan easing scroll
+ * menjadi satu komponen reusable agar layar seperti `SettingsScreen` tetap ringkas dan tidak mengurus `RasterizerState`.
+ *
+ * Konteks: dipakai oleh `SettingsScreen` (dan layar daftar panjang lainnya). Di `Update()` dipanggil `Layout()`,
+ * `ScrollByWheel()` / `EnsureVisible()`, dan `ScreenToContentY()` untuk hit-test mouse; di `Draw()` pemanggil
+ * membungkus isi dengan `BeginClip()`..`EndClip()`, lalu menggambar `DrawOverlay()` di batch biasa.
+ *
+ * Contoh: jika kotak scroll di layar memiliki tinggi 400 px (`Bounds.Y = 160`) dan isi tingginya 900 px (`MaxOffset = 500`),
+ * saat `_offset = 120`, baris di `contentY = 200` akan digambar di layar pada Y = `160 + 200 - 120 = 240`.
  */
 public sealed class UIScrollView
 {
@@ -38,7 +48,10 @@ public sealed class UIScrollView
     // Jarak geser terjauh; 0 jika isi muat tanpa scroll.
     public float MaxOffset => MathF.Max(0f, ContentHeight - Bounds.Height);
 
-    // Mengatur kotak dan tinggi isi; dipanggil tiap frame karena ukuran jendela bisa berubah.
+    /**
+     * Mengatur kotak dan tinggi isi; dipanggil tiap frame karena ukuran jendela bisa berubah.
+     * Parameter `bounds` dan `contentHeight` dikirim dari luar agar komponen tidak terikat pada jenis isi tertentu.
+     */
     public void Layout(Rectangle bounds, float contentHeight)
     {
         Bounds = bounds;
@@ -105,6 +118,8 @@ public sealed class UIScrollView
 
     /**
      * Menggambar scrollbar dan bayangan tepi (di luar BeginClip/EndClip, di dalam batch biasa).
+     * Dipisah dari BeginClip/EndClip karena scrollbar berada di luar kotak `Bounds` dan bayangan tepi harus
+     * menimpa isi yang terpotong. Parameter `fadeColor` dikirim dari luar agar menyatu dengan warna latar layar.
      * Tidak menggambar apa pun jika isi muat tanpa scroll.
      */
     public void DrawOverlay(SpriteBatch spriteBatch, Texture2D pixelTexture, Color fadeColor)

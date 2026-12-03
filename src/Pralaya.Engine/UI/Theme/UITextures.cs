@@ -1,18 +1,27 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Matek.Engine.UI.Theme;
+namespace Pralaya.Engine.UI.Theme;
 
 /**
  * Pembuat tekstur UI langsung dari kode (tanpa file PNG), sesuai aturan proyek "zero external PNG".
+ * Dipisah dari UITheme dan dibuat "static class" karena berfungsi sebagai pabrik tekstur prosedural
+ * tanpa menyimpan state atau referensi tekstur sendiri (pemilik Texture2D tetap layar/komponen pemanggil).
  * Tekstur dibuat SEKALI lalu dipakai ulang tiap frame; jangan memanggil fungsi ini di dalam Draw setiap frame
  * karena membuat Texture2D baru itu mahal (memesan memori GPU dan menyalin data pixel).
+ *
+ * Konteks: dipanggil secara lazy (sekali saat pertama kali digambar lewat `EnsureTextures`) oleh komponen UI
+ * yang membutuhkan bentuk bersudut bulat atau lingkaran, yaitu `UIToggle` (pil + knob) dan `UISlider` (knob).
+ *
+ * Contoh: `UIToggle` memanggil `CreateRoundedGradient(gd, 44, 22, 11f, Color.White, Color.White)` untuk membuat
+ * tekstur kapsul saklar sekali saja, lalu mewarnainya di `SpriteBatch.Draw` dengan `Color.White * onAmount`.
  */
 public static class UITextures
 {
     /**
      * Membuat persegi panjang bersudut bulat dengan gradasi warna vertikal (topColor di atas -> bottomColor di bawah).
-     * Ukuran tekstur harus sama dengan ukuran gambarnya di layar: kalau diregangkan, lengkung sudutnya ikut gepeng.
+     * Parameter width, height, cornerRadius, dan warna dikirim dari luar karena ukuran tekstur harus sama persis
+     * dengan ukuran gambarnya di layar: kalau diregangkan, lengkung sudutnya ikut gepeng.
      */
     public static Texture2D CreateRoundedGradient(
         GraphicsDevice graphicsDevice,

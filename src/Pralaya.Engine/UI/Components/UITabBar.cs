@@ -1,11 +1,11 @@
-using Matek.Core.UI;
-using Matek.Engine.Input;
-using Matek.Engine.UI.Layout;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.UI;
+using Pralaya.Engine.Input;
+using Pralaya.Engine.UI.Layout;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Components;
+namespace Pralaya.Engine.UI.Components;
 
 /**
  * Deretan tab teks horizontal rata tengah (mis. GRAPHICS | AUDIO | CONTROLS) gaya "simple":
@@ -13,6 +13,16 @@ namespace Matek.Engine.UI.Components;
  * Di kiri dan kanan deretan bisa ditampilkan key-cap tombol pindah tab (mis. LB / RB).
  * Lebar tiap tab mengikuti panjang teksnya + padding dari UISize.
  * Urutan pemakaian tiap frame: Layout -> FindPointerSelection -> Draw. Tab aktif disimpan oleh pemanggil.
+ *
+ * Alasan pemisahan & `sealed class`: komponen reusable untuk navigasi tab horizontal tanpa terikat ke layar Settings;
+ * dibuat non-static karena menyimpan array kotak klik (`_tabRects`), state hover, dan dua `UIHoverAnimator`.
+ *
+ * Konteks: dipakai oleh `SettingsScreen` (dan layar bertab lainnya seperti `InventoryScreen`). `Layout()` dan
+ * `FindPointerSelection()` dipanggil di `Update()` untuk mendeteksi klik/hover tab, sedangkan `Draw()` dipanggil
+ * di fase render dengan `selectedIndex` dari state layar.
+ *
+ * Contoh: dengan `tabCount = 3` ("GRAPHICS", "AUDIO", "CONTROLS") dan `UISize.Medium` (`PaddingX = 20`),
+ * jika lebar total teks + padding = 360 px pada layar lebar 1280 px, `Layout(640, 80, ...)` memulai tab pertama di X=460.
  */
 public sealed class UITabBar
 {
@@ -32,6 +42,10 @@ public sealed class UITabBar
     // Tab yang sedang berada di bawah kursor mouse (-1 jika tidak ada).
     private int _hoveredIndex = -1;
 
+    /**
+     * Membuat deretan tab dengan jumlah tetap (`tabCount`) dan ukuran standar (`size`, bawaan Medium).
+     * `tabCount` menentukan ukuran array sekali di awal agar tidak ada alokasi ulang di loop Update/Draw.
+     */
     public UITabBar(int tabCount, UISize size = UISize.Medium)
     {
         _size = size;
@@ -78,7 +92,8 @@ public sealed class UITabBar
     }
 
     /**
-     * Menggambar semua tab. keyFont/previousKey/nextKey opsional: jika diisi, key-cap pindah tab (mis. "LB", "RB")
+     * Menggambar semua tab. Parameter `selectedIndex` dikirim dari luar agar status tab aktif tetap di `Pralaya.Core`;
+     * `keyFont`/`previousKey`/`nextKey` opsional: jika diisi, key-cap pindah tab (mis. "LB", "RB")
      * digambar di kiri tab pertama dan kanan tab terakhir. Harus dipanggil di antara spriteBatch.Begin dan End setelah Layout().
      */
     public void Draw(

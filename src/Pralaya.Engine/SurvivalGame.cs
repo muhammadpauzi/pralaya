@@ -1,22 +1,28 @@
-using Matek.Core.Settings;
-using Matek.Core.Simulation;
-using Matek.Core.UI;
-using Matek.Engine.Camera;
-using Matek.Engine.Input;
-using Matek.Engine.Rendering;
-using Matek.Engine.Settings;
-using Matek.Engine.UI.Components;
-using Matek.Engine.UI.Hud;
-using Matek.Engine.UI.Screens;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.DevTools;
+using Pralaya.Core.Entities;
+using Pralaya.Core.Settings;
+using Pralaya.Core.Simulation;
+using Pralaya.Core.Survival;
+using Pralaya.Core.UI;
+using Pralaya.Core.World;
+using Pralaya.Engine.Camera;
+using Pralaya.Engine.Input;
+using Pralaya.Engine.Rendering;
+using Pralaya.Engine.Settings;
+using Pralaya.Engine.UI.Components;
+using Pralaya.Engine.UI.Hud;
+using Pralaya.Engine.UI.Screens;
+using Pralaya.Engine.UI.Theme;
 
-// Gaya penulisan namespace satu baris (C# 10+): seluruh isi file ini otomatis masuk ke Matek.Engine.
-namespace Matek.Engine;
+// Gaya penulisan namespace satu baris (C# 10+): seluruh isi file ini otomatis masuk ke Pralaya.Engine.
+namespace Pralaya.Engine;
 
 /**
- * Kelas Game utama yang memisahkan logika simulasi (Matek.Core) dari urusan menggambar di layar (GPU).
+ * Kelas Game utama yang memisahkan logika simulasi (Pralaya.Core) dari urusan menggambar di layar (GPU).
+ * Dipisah ke proyek Pralaya.Engine agar Platforms/DesktopVK cukup menjadi peluncur tipis (Program.cs)
+ * dan seluruh alur game bisa dipakai ulang jika nanti ada target platform lain.
  *
  * Mewarisi kelas Game milik MonoGame. Urutan hidup game yang dipanggil MonoGame secara berurutan:
  * constructor -> Initialize -> LoadContent -> (loop terus-menerus: Update -> Draw) -> UnloadContent.
@@ -34,8 +40,8 @@ public sealed class SurvivalGame : Game
      * Wajib dibuat di constructor karena MonoGame menyiapkan perangkat grafis dari pengaturan ini.
      */
     private readonly GraphicsDeviceManager _graphics;
-    // Dunia simulasi murni (tanpa GPU); kelas ini hanya membaca posisinya untuk digambar.
-    private readonly SimulationWorld _simulationWorld = new();
+    // Dunia simulasi murni (tanpa GPU); kelas ini hanya membaca posisinya untuk digambar. Peta uji ikut dimuat (boleh gagal).
+    private readonly SimulationWorld _simulationWorld = new(map: LoadMap(TestMapPath));
     // Kamera isometrik yang menghitung sudut pandang setiap frame.
     private readonly IsometricCamera _camera = new();
     // Satu pintu pembaca input (keyboard, mouse, gamepad) agar semua layar memakai kondisi tombol yang sama per frame.
@@ -45,6 +51,13 @@ public sealed class SurvivalGame : Game
     private readonly MainMenuScreen _mainMenuScreen = new();
     private readonly PauseMenuScreen _pauseMenuScreen = new();
     private readonly SettingsScreen _settingsScreen = new();
+    // Layar inventory/crafting yang tampil di atas dunia saat bermain (dunia tetap berjalan, pemain tetap bisa berjalan).
+    private readonly InventoryScreen _inventoryScreen = new();
+    // Menu radial pin saat bermain (tahan LB / Q).
+    private readonly QuickPinMenu _quickPinMenu = new();
+    // Menu radial konteks dunia: klik kanan pada pemain / peti / lantai / karakter, atau E / A untuk yang terdekat.
+    private readonly ContextActionMenu _contextMenu = new();
+    // Penghitung FPS dipisah ke kelas sendiri agar perhitungannya tidak mengotori logika SurvivalGame dan bisa tampil di semua layar.
     private readonly FpsCounter _fpsCounter = new();
 
     /**
@@ -54,6 +67,14 @@ public sealed class SurvivalGame : Game
     private readonly string _settingsPath = GameSettingsStore.DefaultPath;
     private GameSettings _settings;
     private GameScreenId _settingsReturnScreen = GameScreenId.MainMenu;
+    /**
+     * Pengaman crash grafis (lihat LaunchGuard): file penanda dibuat sebelum grafis diterapkan dan dihapus
+     * setelah game berjalan stabil selama LaunchStableSeconds detik.
+     */
+    private const float LaunchStableSeconds = 3f;
+    private readonly string _launchMarkerPath = LaunchGuard.MarkerPathFor(GameSettingsStore.DefaultPath);
+    private float _launchStableCountdown;
+    // Renderer HUD dipisah agar SurvivalGame cukup menjadi koordinator tanpa tahu detail tata letak bar HP, aksi, dan pesan.
     private readonly HudRenderer _hudRenderer = new();
 
     // Penanda layar mana yang sedang tampil sekarang (Splash -> MainMenu -> Gameplay).
@@ -72,18 +93,69 @@ public sealed class SurvivalGame : Game
     private SpriteBatch _spriteBatch = null!;
     // Tekstur putih polos berukuran 1x1 piksel yang diwarnai ulang untuk menggambar kotak dan garis UI.
     private Texture2D _pixelTexture = null!;
-    // Shader bawaan MonoGame (warna + pencahayaan dasar), dipakai sementara untuk menggambar tanah.
+    // Shader bawaan MonoGame untuk tanah polos, cadangan jika TerrainSplat.fx atau teksturnya gagal dimuat.
     private BasicEffect _fallbackTerrainEffect = null!;
+    /**
+     * Shader tanah TerrainSplat.fx + 5 tekstur Poly Haven (Content/Assets/Textures/Terrain). Boleh null:
+     * jika shader atau salah satu tekstur gagal dimuat, tanah digambar polos dengan _fallbackTerrainEffect.
+     */
+    private TerrainSplatEffect? _terrainEffect;
     // Bentuk 3D (titik dan segitiga) di memori GPU untuk setiap petak tanah world (satu mesh per chunk).
     private readonly List<TerrainChunkMesh> _chunkMeshes = new();
     // Shader & mesh kubus placeholder karakter (dibuat di kode, belum memakai model .glb dari Blender).
     private BasicEffect _characterEffect = null!;
     private CubeMesh _playerCubeMesh = null!;
-    // Kanvas gambar sementara di memori GPU (tanda "?" berarti boleh kosong/null sebelum dibuat).
-    private RenderTarget2D? _uiRenderTarget;
+    // Kubus placeholder untuk peti (coklat) dan tumpukan barang di lantai (abu-abu pipih).
+    private CubeMesh _crateMesh = null!;
+    private CubeMesh _groundPileMesh = null!;
+    // Versi kotak yang diterangi siang-malam dan tertutup kabut (LitModel.fx); null jika shader gagal dimuat (pakai kubus di atas).
+    private StaticGlbMesh? _litCrateMesh;
+    private StaticGlbMesh? _litGroundPileMesh;
+    private static readonly Color CrateColor = new(150, 112, 72);
+    private static readonly Color GroundPileColor = new(96, 96, 104);
+    private static readonly Color OutOfReachTint = new(140, 140, 140);
+    /**
+     * Model entitas dari Content/Models/Characters/dummy_person.glb dan shader LitModel.fx (cahaya arah).
+     * Boleh null: jika salah satu gagal dimuat, entitas digambar sebagai kubus (_playerCubeMesh) agar game tetap jalan.
+     */
+    private const string DummyPersonModelPath = "Content/Models/Characters/dummy_person.glb";
+    private StaticGlbMesh? _dummyPersonMesh;
+    private LitModelEffect? _litModelEffect;
+    /**
+     * Peta uji (Content/Assets/Maps/test_map.json, disalin Builder.cs) beserta model dinding dan furniturnya.
+     * Matriks posisi dihitung sekali saat dimuat karena dinding dan furnitur tidak bergerak; mesh null = gagal dimuat, dilewati.
+     * Mesh yang sama dipakai bersama (mis. dua kursi), jadi _mapMeshCache yang menyimpan dan membuangnya.
+     */
+    private const string TestMapPath = "Content/Maps/test_map.json";
+    private readonly Dictionary<string, StaticGlbMesh?> _mapMeshCache = new();
+    private StaticGlbMesh?[] _wallMeshes = [];
+    private Matrix[] _wallMatrices = [];
+    private StaticGlbMesh?[] _furnitureMeshes = [];
+    private Matrix[] _furnitureMatrices = [];
+    // Permukaan air kolam peta (Water.fx); keduanya null jika peta tidak punya air atau shader gagal dimuat.
+    private WaterMesh? _waterMesh;
+    private WaterEffect? _waterEffect;
+    // Warna pengali model: emas untuk pemain (warna tema), hijau keabuan untuk entitas lain.
+    private static readonly Color PlayerTint = UITheme.GoldLight;
+    private static readonly Color OtherEntityTint = new(128, 148, 128);
+    /**
+     * DevTools: panel F1 / Back (jam, kabut, collider, wireframe), jalan pintas F3 garis collider dan F4 wireframe.
+     * Status di Core (DevToolsState), panel di DevToolsPanel, garis collider di DebugColliderRenderer.
+     */
+    private readonly DevToolsPanel _devToolsPanel = new();
+    private readonly DevToolsState _devTools = new();
+    private DebugColliderRenderer _debugColliderRenderer = null!;
+    private RasterizerState _wireframeRasterizerState = null!;
+    /**
+     * Kanvas dunia 3D seukuran RESOLUTION, dipakai jika ukurannya beda dengan layar (mis. 1280 x 720 di layar penuh FHD):
+     * dunia digambar di sini lalu diskalakan ke layar. Tanda "?" = boleh null sebelum pertama kali dibutuhkan.
+     */
+    private RenderTarget2D? _worldRenderTarget;
     // Font boleh bernilai null: jika file font gagal dimuat, game tetap berjalan tanpa crash.
     private SpriteFont? _uiFont;
     private SpriteFont? _uiSmallFont;
+    // Font tombol Main Menu dan Pause (sedikit lebih besar dari _uiFont).
+    private SpriteFont? _uiMenuFont;
     private SpriteFont? _splashTitleFont;
     // Penghitung frame untuk perbaikan sementara ukuran layar Vulkan di Linux (lihat ApplySwapchainSizeWorkaround).
     private int _swapchainWorkaroundFrame;
@@ -117,6 +189,15 @@ public sealed class SurvivalGame : Game
         // Daftar resolusi disesuaikan dengan monitor dulu, karena Normalize saat Load memakai daftar itu.
         LoadDisplayResolutions();
         _settings = GameSettingsStore.Load(_settingsPath);
+        // Percobaan grafis terakhir crash sebelum stabil: kembalikan grafis ke bawaan yang aman lalu simpan.
+        if ( LaunchGuard.WasLastAttemptUnstable(_launchMarkerPath) )
+        {
+            Console.Error.WriteLine("Pralaya: game sebelumnya crash saat memakai pengaturan grafis, grafis dikembalikan ke bawaan.");
+            _settings.ResetGraphics();
+            GameSettingsStore.Save(_settingsPath, _settings);
+        }
+
+        ArmLaunchGuard();
         GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: false);
 
         // Folder tempat file aset (.xnb) disimpan dan dicari oleh Content.Load.
@@ -125,7 +206,8 @@ public sealed class SurvivalGame : Game
         IsMouseVisible = true;
         // Izinkan pemain menarik tepi jendela untuk mengubah ukuran layar.
         Window.AllowUserResizing = true;
-        Window.Title = "Matek // Isometric Survival";
+        // Nama game yang tampil di judul jendela. "Pralaya" (Sanskerta) berarti kehancuran total, akhir zaman.
+        Window.Title = "Pralaya";
 
         /**
          * Jika ukuran jendela diubah, kita hanya MENCATAT bahwa ada perubahan ukuran lalu menunggu
@@ -181,6 +263,18 @@ public sealed class SurvivalGame : Game
 
         // Kubus karakter berwarna emas (warna tema UI) agar kontras di atas tanah abu-abu
         _playerCubeMesh = new CubeMesh(GraphicsDevice, UITheme.GoldLight);
+        _crateMesh = new CubeMesh(GraphicsDevice, CrateColor);
+        _groundPileMesh = new CubeMesh(GraphicsDevice, GroundPileColor);
+        LoadEntityModel();
+        LoadMapModels();
+        LoadTerrainEffect();
+        _debugColliderRenderer = new DebugColliderRenderer(GraphicsDevice);
+        // Wireframe: segitiga digambar sebagai garis tepi saja; CullNone agar sisi belakang mesh juga terlihat.
+        _wireframeRasterizerState = new RasterizerState
+        {
+            FillMode = FillMode.WireFrame,
+            CullMode = CullMode.None,
+        };
 
         // Kirim data semua petak tanah dari CPU ke memori kartu grafis satu kali saja (5x5 = 25 mesh).
         foreach ( var chunk in _simulationWorld.Chunks )
@@ -191,6 +285,7 @@ public sealed class SurvivalGame : Game
         // Muat font dari folder Content (tanpa ekstensi .xnb). Jika gagal, nilainya jadi null agar game tidak langsung mati.
         _uiFont = TryLoadContent<SpriteFont>("Fonts/UIFont");
         _uiSmallFont = TryLoadContent<SpriteFont>("Fonts/UISmallFont");
+        _uiMenuFont = TryLoadContent<SpriteFont>("Fonts/UIMenuFont");
         _splashTitleFont = TryLoadContent<SpriteFont>("Fonts/SplashTitleFont");
 
         // Volume diterapkan setelah sistem audio MonoGame siap.
@@ -207,6 +302,7 @@ public sealed class SurvivalGame : Game
         // Penyesuaian ukuran layar Vulkan dan resize jendela harus berjalan di semua layar, jadi ditaruh paling atas.
         ApplySwapchainSizeWorkaround();
         ApplyPendingResize(( float )gameTime.ElapsedGameTime.TotalSeconds);
+        UpdateLaunchGuard(( float )gameTime.ElapsedGameTime.TotalSeconds);
         // Durasi frame ini dalam detik; mengalikan kecepatan gerak dengan angka ini membuat laju pemain sama di semua FPS.
         var elapsedSeconds = ( float )gameTime.ElapsedGameTime.TotalSeconds;
         // Baca input SEKALI saja per frame agar deteksi tombol "baru ditekan" seragam di seluruh bagian game.
@@ -273,43 +369,211 @@ public sealed class SurvivalGame : Game
             return;
         }
 
-        // 4. Saat Bermain & Menu Jeda (Pause)
+        /**
+         * 4. Bermain. Inventory dan menu radial TIDAK menghentikan permainan (seperti PUBG / Project Zomboid):
+         * keduanya hanya mengambil tombol menu (panah, D-pad, A/B/X, LB/RB), sedangkan WASD / stik kiri / lari tetap menggerakkan pemain.
+         * Yang terbuka paling atas menerima input lebih dulu: menu konteks -> inventory -> menu radial pin -> menu jeda + kontrol bermain.
+         */
+        // DevTools berlaku sepanjang bermain, termasuk saat inventory atau menu jeda terbuka.
+        if ( _inputRouter.IsDevToolsTogglePressed() )
+        {
+            _devToolsPanel.Toggle();
+        }
+
+        if ( _inputRouter.IsDebugCollidersTogglePressed() )
+        {
+            _devTools.ToggleColliders();
+        }
+
+        if ( _inputRouter.IsDebugWireframeTogglePressed() )
+        {
+            _devTools.ToggleWireframe();
+        }
+
+        if ( _devToolsPanel.IsOpen && !_pauseMenuScreen.IsVisible )
+        {
+            // Panel terbuka mengambil tombol menu (panah, D-pad, Enter/A, Esc/B); dunia dan gerak pemain tetap berjalan.
+            var clock = _simulationWorld.Clock;
+            var automaticFog = DayNightCycle.Evaluate(clock.TimeOfDayHours, clock.TotalHours).FogDensity;
+            _devToolsPanel.Update(_inputRouter, GraphicsDevice.Viewport, _simulationWorld, _devTools, automaticFog, elapsedSeconds);
+        }
+        else if ( _contextMenu.IsOpen && !_pauseMenuScreen.IsVisible )
+        {
+            UpdateContextMenu(elapsedSeconds);
+        }
+        else if ( _inventoryScreen.IsVisible && !_pauseMenuScreen.IsVisible )
+        {
+            _inventoryScreen.Update(_inputRouter, GraphicsDevice.Viewport, _simulationWorld, elapsedSeconds);
+            // Inventory tidak menutupi dunia: klik kanan di luar panel tetap membuka menu konteks dunia.
+            if ( _inventoryScreen.IsVisible && !_inventoryScreen.IsRadialOpen && _inputRouter.IsRightClickJustPressed &&
+                 !_inventoryScreen.IsPointerOverPanels(_inputRouter.MousePosition) )
+            {
+                TryOpenContextMenuAt(_inputRouter.MousePosition);
+            }
+        }
+        else if ( _quickPinMenu.IsOpen && !_pauseMenuScreen.IsVisible )
+        {
+            _quickPinMenu.Update(_inputRouter, elapsedSeconds, _simulationWorld);
+        }
+        else if ( UpdatePauseAndGameplayInput() )
+        {
+            base.Update(gameTime);
+            return;
+        }
+
+        if ( !_simulationWorld.Player.IsAlive )
+        {
+            _quickPinMenu.Close();
+            _contextMenu.Close();
+        }
+
+        /**
+         * Simulasi dunia hanya menerima angka (waktu frame, arah gerak, lari, status jeda) tanpa tahu soal GPU atau keyboard.
+         * Saat menu jeda terbuka (isPaused bernilai true), simulasi otomatis berhenti bersih.
+         * Tombol panah dipakai navigasi selama inventory / menu radial terbuka, jadi saat itu hanya WASD dan stik yang menggerakkan pemain.
+         */
+        var isMenuOpen = _inventoryScreen.IsVisible || _quickPinMenu.IsOpen || _contextMenu.IsOpen || _devToolsPanel.IsOpen;
+        _simulationWorld.Update(
+            elapsedSeconds,
+            _inputRouter.GetIsometricMoveVector(includeArrowKeys: !isMenuOpen),
+            isPaused: _pauseMenuScreen.IsVisible,
+            isSprinting: _inputRouter.IsSprintHeld
+        );
+
+        // Bekukan kamera saat jeda agar tampilan di belakang menu tidak ikut bergeser.
+        if ( !_pauseMenuScreen.IsVisible )
+        {
+            UpdateCamera(elapsedSeconds);
+        }
+
+        base.Update(gameTime);
+    }
+
+    // Menu konteks terbuka; OPEN membuka inventory dengan wadah yang diklik sebagai panel kanan.
+    private void UpdateContextMenu(float elapsedSeconds)
+    {
+        _contextMenu.Update(_inputRouter, elapsedSeconds, _simulationWorld);
+        if ( _contextMenu.ContainerToOpen is { } container )
+        {
+            _contextMenu.ContainerToOpen = null;
+            _inventoryScreen.Open(_simulationWorld, container);
+        }
+    }
+
+    /**
+     * Klik kanan di dunia: posisi kursor diubah menjadi sinar 3D dari kamera (Viewport.Unproject di jarak dekat 0 dan jauh 1),
+     * lalu Core mencari benda pertama yang terkena. Dunia digambar di RESOLUTION yang bisa berbeda dari layar,
+     * jadi kursor dipetakan dulu ke kotak gambar dunia (WorldDestination) lalu ke pixel RESOLUTION.
+     */
+    private void TryOpenContextMenuAt(Point pointer)
+    {
+        var destination = WorldDestination();
+        if ( !destination.Contains(pointer) )
+        {
+            return;
+        }
+
+        var resolution = _settings.Resolution;
+        var worldViewport = new Viewport(0, 0, resolution.Width, resolution.Height);
+        var x = ( pointer.X - destination.X ) * resolution.Width / ( float )destination.Width;
+        var y = ( pointer.Y - destination.Y ) * resolution.Height / ( float )destination.Height;
+        var near = worldViewport.Unproject(new Vector3(x, y, 0f), _camera.Projection, _camera.View, Matrix.Identity);
+        var far = worldViewport.Unproject(new Vector3(x, y, 1f), _camera.Projection, _camera.View, Matrix.Identity);
+        var direction = far - near;
+        // Core memakai System.Numerics, jadi vektor MonoGame disalin per komponen.
+        if ( _simulationWorld.TryPickContextTarget(
+                new System.Numerics.Vector3(near.X, near.Y, near.Z),
+                new System.Numerics.Vector3(direction.X, direction.Y, direction.Z),
+                out var target) )
+        {
+            _contextMenu.Open(GraphicsDevice.Viewport, _simulationWorld, target, pointer.ToVector2());
+        }
+    }
+
+    /**
+     * Menu jeda (Esc / Start) dan kontrol bermain tanpa menu terbuka: mulai ulang saat mati, buka inventory,
+     * buka menu radial pin, atau pakai pin dengan angka 1-0. Mengembalikan true jika Update harus berhenti (keluar game / Settings).
+     */
+    private bool UpdatePauseAndGameplayInput()
+    {
         // Menu jeda selalu diperbarui agar bisa mendeteksi tombol Esc/Start kapan saja.
         var pauseAction = _pauseMenuScreen.Update(_inputRouter, GraphicsDevice.Viewport);
         if ( pauseAction == PauseMenuOption.QuitToDesktop )
         {
             Exit();
-            return;
+            return true;
         }
 
         // OPTIONS di menu jeda membuka Settings; menu jeda tetap terbuka sehingga saat kembali pemain masih dalam jeda.
         if ( pauseAction == PauseMenuOption.Options )
         {
             OpenSettings(GameScreenId.Gameplay);
-            base.Update(gameTime);
-            return;
+            return true;
         }
 
-        /**
-         * Simulasi dunia hanya menerima angka (waktu frame, arah gerak, status jeda) tanpa tahu soal GPU atau keyboard.
-         * Saat menu jeda terbuka (isPaused bernilai true), simulasi otomatis berhenti bersih.
-         */
-        _simulationWorld.Update(elapsedSeconds, _inputRouter.GetIsometricMoveVector(), isPaused: _pauseMenuScreen.IsVisible);
-
-        // Bekukan kamera saat jeda agar tampilan di belakang menu tidak ikut bergeser.
-        if ( !_pauseMenuScreen.IsVisible )
+        if ( _pauseMenuScreen.IsVisible )
         {
-            /**
-             * Scroll mouse: 1 notch = 120 unit di MonoGame, jadi dibagi 120 untuk mendapat jumlah notch,
-             * lalu dikali kepekaan zoom (persen) dan dibalik arahnya jika INVERT ZOOM menyala.
-             */
-            var zoomDirection = _settings.InvertZoom ? -1f : 1f;
-            _camera.Zoom(_inputRouter.ScrollWheelDelta / 120f * ( _settings.ZoomSensitivity / 100f ) * zoomDirection);
-            // Rasio lebar/tinggi layar dikirim agar tampilan 3D tidak terlihat gepeng.
-            _camera.Update(GraphicsDevice.Viewport.AspectRatio, _simulationWorld.Player.Position, elapsedSeconds);
+            return false;
         }
 
-        base.Update(gameTime);
+        // Mati -> Enter/A mulai ulang. Hidup -> Tab/I/Y inventory, tahan LB/Q menu pin, klik kanan / E / A menu konteks, angka 1-0 pakai pin.
+        if ( !_simulationWorld.Player.IsAlive )
+        {
+            if ( _inputRouter.IsMenuConfirmPressed() )
+            {
+                _simulationWorld.ResetSurvival();
+            }
+
+            return false;
+        }
+
+        if ( _inputRouter.IsInventoryTogglePressed() )
+        {
+            _inventoryScreen.Open(_simulationWorld);
+            return false;
+        }
+
+        if ( _inputRouter.IsRightClickJustPressed )
+        {
+            TryOpenContextMenuAt(_inputRouter.MousePosition);
+            return false;
+        }
+
+        if ( _inputRouter.IsInteractPressed() )
+        {
+            var viewport = GraphicsDevice.Viewport;
+            _contextMenu.Open(viewport, _simulationWorld, _simulationWorld.NearestContextTarget(), new Vector2(viewport.Width * 0.5f, viewport.Height * 0.5f));
+            return false;
+        }
+
+        if ( _inputRouter.IsRadialJustPressed() )
+        {
+            _quickPinMenu.Open(GraphicsDevice.Viewport, _simulationWorld);
+            return false;
+        }
+
+        var pinKey = _inputRouter.PinKeyPressed();
+        if ( pinKey >= 0 )
+        {
+            _simulationWorld.Survival.UsePin(pinKey);
+        }
+
+        return false;
+    }
+
+    // Kamera mengikuti pemain (juga saat inventory terbuka, karena pemain tetap bisa berjalan).
+    private void UpdateCamera(float elapsedSeconds)
+    {
+        /**
+         * Scroll mouse: 1 notch = 120 unit di MonoGame, jadi dibagi 120 untuk mendapat jumlah notch,
+         * lalu dikali kepekaan zoom (persen) dan dibalik arahnya jika INVERT ZOOM menyala.
+         */
+        var zoomDirection = _settings.InvertZoom ? -1f : 1f;
+        _camera.Zoom(_inputRouter.ScrollWheelDelta / 120f * ( _settings.ZoomSensitivity / 100f ) * zoomDirection);
+
+        // Rasio lebar/tinggi RESOLUTION (ukuran gambar dunia) dikirim agar tampilan 3D tidak terlihat gepeng.
+        var resolution = _settings.Resolution;
+        _camera.Update(resolution.Width / ( float )resolution.Height, _simulationWorld.Player.Position, elapsedSeconds);
     }
 
     /**
@@ -360,6 +624,7 @@ public sealed class SurvivalGame : Game
                 _pixelTexture,
                 _splashTitleFont,
                 _uiFont,
+                _uiMenuFont,
                 _uiSmallFont,
                 GraphicsDevice.Viewport,
                 totalSeconds
@@ -382,12 +647,19 @@ public sealed class SurvivalGame : Game
         }
 
         /**
-         * Tahap 1: Gambar dunia 3D lebih dulu.
+         * Tahap 1: Gambar dunia 3D lebih dulu (di RESOLUTION pilihan pemain).
          * Urutan ini penting: gambar 3D di bawah, lalu tempel UI 2D di atasnya seperti melukis berlapis.
          */
-        DrawWorld();
+        DrawWorldAtResolution();
 
-        // Tahap 2: Gambar HUD di atas dunia 3D (disembunyikan saat jeda agar tulisan petunjuk tidak bertumpuk dengan menu jeda).
+        // Tahap 2: panel inventory (jika terbuka) di tepi kiri dan kanan; dunia di tengah tetap terlihat.
+        _inventoryScreen.Draw(_spriteBatch, _pixelTexture, _uiFont, _uiSmallFont, GraphicsDevice.Viewport, _simulationWorld, totalSeconds);
+
+        /**
+         * Tahap 3: HUD di atas dunia/inventory (disembunyikan saat jeda agar tidak bertumpuk dengan menu jeda).
+         * Saat inventory terbuka, bar petunjuk HUD dimatikan karena inventory punya petunjuknya sendiri,
+         * tetapi kondisi tubuh dan progress aksi tetap tampil.
+         */
         if ( !_pauseMenuScreen.IsVisible )
         {
             // ActiveDevice menentukan apakah petunjuk tombol menampilkan ikon Keyboard atau Gamepad.
@@ -398,8 +670,17 @@ public sealed class SurvivalGame : Game
                 _uiSmallFont,
                 _simulationWorld,
                 GraphicsDevice.Viewport,
-                _inputRouter.ActiveDevice
+                _inputRouter.ActiveDevice,
+                showPrompts: !_inventoryScreen.IsVisible && !_quickPinMenu.IsOpen && !_contextMenu.IsOpen
             );
+
+            // Menu radial (pin saat bermain, atau aksi item di inventory) di atas HUD.
+            _quickPinMenu.Draw(_spriteBatch, _pixelTexture, _uiFont, _uiSmallFont, GraphicsDevice.Viewport, _inputRouter.ActiveDevice);
+            _inventoryScreen.DrawOverlay(_spriteBatch, _pixelTexture, _uiFont, _uiSmallFont, GraphicsDevice.Viewport);
+            _contextMenu.Draw(_spriteBatch, _pixelTexture, _uiFont, _uiSmallFont, GraphicsDevice.Viewport, _inputRouter.ActiveDevice);
+            var clock = _simulationWorld.Clock;
+            var fogDensity = _devTools.FogDensity(DayNightCycle.Evaluate(clock.TimeOfDayHours, clock.TotalHours).FogDensity);
+            _devToolsPanel.Draw(_spriteBatch, _pixelTexture, _uiFont, _uiSmallFont, GraphicsDevice.Viewport, _simulationWorld, _devTools, fogDensity);
         }
 
         // Menu jeda selalu dipanggil di paling atas; jika sedang tidak aktif, ia tidak menggambar apa pun.
@@ -408,6 +689,7 @@ public sealed class SurvivalGame : Game
             _pixelTexture,
             _splashTitleFont,
             _uiFont,
+            _uiMenuFont,
             _uiSmallFont,
             GraphicsDevice.Viewport,
             totalSeconds
@@ -421,17 +703,33 @@ public sealed class SurvivalGame : Game
      */
     protected override void UnloadContent()
     {
+        // Keluar normal (bukan crash) sebelum hitungan stabil selesai: hapus file penanda agar grafis tidak direset.
+        LaunchGuard.Disarm(_launchMarkerPath);
+
         /**
          * Tanda "?." memastikan Dispose hanya dipanggil jika objeknya tidak null.
          * Urutannya dibuat terbalik dari urutan pembuatan (yang dibuat belakangan dilepas lebih dulu).
          */
-        _uiRenderTarget?.Dispose();
+        _worldRenderTarget?.Dispose();
         foreach ( var chunkMesh in _chunkMeshes )
         {
             chunkMesh.Dispose();
         }
 
         _playerCubeMesh?.Dispose();
+        _crateMesh?.Dispose();
+        _groundPileMesh?.Dispose();
+        _dummyPersonMesh?.Dispose();
+        foreach ( var mapMesh in _mapMeshCache.Values )
+        {
+            mapMesh?.Dispose();
+        }
+
+        _waterMesh?.Dispose();
+        _litCrateMesh?.Dispose();
+        _litGroundPileMesh?.Dispose();
+        _debugColliderRenderer?.Dispose();
+        _wireframeRasterizerState?.Dispose();
         _characterEffect?.Dispose();
         _fallbackTerrainEffect?.Dispose();
         _pixelTexture?.Dispose();
@@ -443,6 +741,8 @@ public sealed class SurvivalGame : Game
     /**
      * Menjadikan applied sebagai pengaturan aktif: grafis hanya dibuat ulang jika memang berubah (ApplyChanges berat
      * dan bisa membuat layar berkedip), volume selalu diterapkan, lalu semuanya disimpan ke file.
+     * Parameter applied dikirim sebagai salinan (Clone) dari SettingsScreen agar perubahan lanjutan di draf UI
+     * tidak ikut mengubah pengaturan aktif sebelum tombol Apply ditekan lagi.
      */
     private void ApplySettings(GameSettings applied)
     {
@@ -450,13 +750,15 @@ public sealed class SurvivalGame : Game
         _settings = applied;
         if ( isGraphicsChanged )
         {
+            // File penanda dipasang dulu: jika ApplyChanges atau frame sesudahnya crash, pembukaan berikutnya kembali ke grafis bawaan.
+            ArmLaunchGuard();
             GameSettingsApplier.ApplyGraphics(this, _graphics, _settings, applyNow: true);
         }
 
         GameSettingsApplier.ApplyAudio(_settings);
         if ( !GameSettingsStore.Save(_settingsPath, _settings) )
         {
-            Console.Error.WriteLine($"Matek: gagal menyimpan pengaturan ke {_settingsPath}");
+            Console.Error.WriteLine($"Pralaya: gagal menyimpan pengaturan ke {_settingsPath}");
         }
     }
 
@@ -478,7 +780,29 @@ public sealed class SurvivalGame : Game
         }
         catch ( Exception exception )
         {
-            Console.Error.WriteLine($"Matek: gagal membaca mode layar, memakai daftar resolusi bawaan ({exception.Message})");
+            Console.Error.WriteLine($"Pralaya: gagal membaca mode layar, memakai daftar resolusi bawaan ({exception.Message})");
+        }
+    }
+
+    // Memasang file penanda crash dan mulai menghitung mundur waktu stabil.
+    private void ArmLaunchGuard()
+    {
+        LaunchGuard.Arm(_launchMarkerPath);
+        _launchStableCountdown = LaunchStableSeconds;
+    }
+
+    // Setelah game berjalan stabil cukup lama sejak grafis diterapkan, hapus file penanda.
+    private void UpdateLaunchGuard(float elapsedSeconds)
+    {
+        if ( _launchStableCountdown <= 0f )
+        {
+            return;
+        }
+
+        _launchStableCountdown -= elapsedSeconds;
+        if ( _launchStableCountdown <= 0f )
+        {
+            LaunchGuard.Disarm(_launchMarkerPath);
         }
     }
 
@@ -572,63 +896,454 @@ public sealed class SurvivalGame : Game
      */
     private void DrawWorld()
     {
-        // Isi layar dengan warna latar gelap dan bersihkan catatan kedalaman (depth buffer) dari frame lalu.
-        GraphicsDevice.Clear(new Color(18, 22, 24));
+        // Latar = warna langit/kabut saat ini, supaya tepi dunia menyatu dengan kabut. Depth buffer ikut dibersihkan.
+        var atmosphere = CurrentAtmosphere();
+        GraphicsDevice.Clear(new Color(atmosphere.FogColor));
         /**
          * Karena SpriteBatch sebelumnya mengubah GPU ke mode 2D, kita harus menyalakan ulang aturan 3D:
          * - DepthStencilState.Default: objek yang lebih dekat menutupi objek yang lebih jauh.
          * - CullCounterClockwise: sisi belakang segitiga yang tidak menghadap kamera tidak perlu digambar.
+         *   Saat wireframe DevTools (F4) menyala, semua mesh dunia digambar sebagai rangka garis.
          */
         GraphicsDevice.DepthStencilState = DepthStencilState.Default;
-        GraphicsDevice.RasterizerState = RasterizerState.CullCounterClockwise;
+        GraphicsDevice.RasterizerState = _devTools.ShowWireframe ? _wireframeRasterizerState : RasterizerState.CullCounterClockwise;
 
-        // World memakai Identity karena koordinat titik tanah sudah berada di posisi dunia yang sebenarnya.
-        _fallbackTerrainEffect.World = Matrix.Identity;
-        // View memindahkan dunia ke sudut pandang kamera, Projection memberi efek perspektif 3D ke layar.
-        _fallbackTerrainEffect.View = _camera.View;
-        _fallbackTerrainEffect.Projection = _camera.Projection;
+        /**
+         * Tanah memakai shader splat (4 tekstur dicampur sesuai bobot di warna vertex + kerikil di dasar sungai).
+         * View memindahkan dunia ke sudut pandang kamera, Projection memberi efek perspektif 3D ke layar.
+         * World Identity (sudah diatur sekali) karena koordinat titik tanah sudah berada di posisi dunia yang sebenarnya.
+         */
+        Effect terrainEffect = _fallbackTerrainEffect;
+        if ( _terrainEffect is not null )
+        {
+            _terrainEffect.SetFrame(_camera.View, _camera.Projection, atmosphere);
+            terrainEffect = _terrainEffect.Effect;
+        }
+        else
+        {
+            _fallbackTerrainEffect.World = Matrix.Identity;
+            _fallbackTerrainEffect.View = _camera.View;
+            _fallbackTerrainEffect.Projection = _camera.Projection;
+        }
+
         // Satu draw call per chunk (25 total). Loop for, bukan foreach, agar jelas tanpa alokasi di Draw.
         for ( var chunkIndex = 0; chunkIndex < _chunkMeshes.Count; chunkIndex++ )
         {
-            _chunkMeshes[chunkIndex].Draw(GraphicsDevice, _fallbackTerrainEffect);
+            _chunkMeshes[chunkIndex].Draw(GraphicsDevice, terrainEffect);
         }
 
-        /**
-         * Kubus pemain 1 meter. Urutan matriks XNA dibaca kiri ke kanan: putar dulu, lalu pindahkan.
-         * Posisi pemain ada di kaki, jadi kubus diangkat 0.5m agar alasnya pas di tanah.
-         * Atan2(X, Z) mengubah arah hadap menjadi sudut putar (yaw) sehingga kubus ikut berbalik saat berjalan.
-         */
-        var player = _simulationWorld.Player;
-        var yawRadians = MathF.Atan2(player.Forward.X, player.Forward.Z);
-        _characterEffect.World =
-            Matrix.CreateRotationY(yawRadians) *
-            Matrix.CreateTranslation(player.Position.X, player.Position.Y + 0.5f, player.Position.Z);
-        _characterEffect.View = _camera.View;
-        _characterEffect.Projection = _camera.Projection;
-        _playerCubeMesh.Draw(GraphicsDevice, _characterEffect);
+        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, atmosphere);
+        DrawEntities();
+        DrawWorldContainers();
+        DrawMapModels();
+        // Air paling akhir dari mesh padat: transparan, jadi semua yang ada di bawahnya harus sudah tergambar.
+        DrawWater(atmosphere);
+
+        // Garis collider paling akhir, di atas semua mesh (tanpa depth test).
+        if ( _devTools.ShowColliders )
+        {
+            _debugColliderRenderer.Draw(GraphicsDevice, _simulationWorld, _camera.View, _camera.Projection);
+        }
     }
 
     /**
-     * Memastikan kanvas UI sementara (_uiRenderTarget) sudah ada dan ukurannya sama dengan layar.
-     * Hanya dibuat ulang jika ukuran layar berubah, supaya tidak memesan memori GPU setiap frame.
+     * Cahaya dan kabut frame ini: warna dari jam dunia (DayNightCycle), kepekatan kabut dari DevTools (AUTO / MANUAL),
+     * pusat kabut di pemain, dan waktu simulasi untuk gerakan gumpalan kabut. Hanya hitungan struct, tanpa memori baru.
+     * Contoh: pada pukul 18.00, DayNightCycle memberi warna langit senja jingga-gelap dan DevTools mengatur FogDensity
+     * yang dikirim bersamaan ke TerrainSplatEffect, LitModelEffect, dan WaterEffect.
      */
-    private void EnsureUiRenderTarget()
+    private AtmosphereFrame CurrentAtmosphere()
     {
-        // Math.Max(1, ...) memastikan ukuran minimal 1x1 agar pembuatan RenderTarget2D tidak error saat ukuran 0.
-        var viewportWidth = Math.Max(1, GraphicsDevice.Viewport.Width);
-        var viewportHeight = Math.Max(1, GraphicsDevice.Viewport.Height);
+        var clock = _simulationWorld.Clock;
+        var sample = DayNightCycle.Evaluate(clock.TimeOfDayHours, clock.TotalHours);
+        var player = _simulationWorld.Player.Position;
+        return new AtmosphereFrame(
+            new Vector3(sample.SunDirection.X, sample.SunDirection.Y, sample.SunDirection.Z),
+            new Vector3(sample.SunColor.X, sample.SunColor.Y, sample.SunColor.Z),
+            new Vector3(sample.AmbientColor.X, sample.AmbientColor.Y, sample.AmbientColor.Z),
+            new Vector3(sample.SkyColor.X, sample.SkyColor.Y, sample.SkyColor.Z),
+            _devTools.FogDensity(sample.FogDensity),
+            new Vector2(player.X, player.Z),
+            _simulationWorld.ElapsedSimulationSeconds
+        );
+    }
 
-        // Jika belum dibuat atau ukurannya berbeda setelah resize, buang yang lama lalu buat yang baru.
-        if ( _uiRenderTarget is null || _uiRenderTarget.Width != viewportWidth || _uiRenderTarget.Height != viewportHeight )
+    /**
+     * Semua entitas memakai model dummy_person.glb (tabung 1.75 m, titik asal di telapak kaki, jadi tidak perlu diangkat).
+     * Urutan matriks XNA dibaca kiri ke kanan: putar dulu, lalu pindahkan. Atan2(X, Z) mengubah arah hadap menjadi
+     * sudut putar (yaw). Jika model/shader gagal dimuat, dipakai kubus 1 m yang diangkat 0.5 m agar alasnya di tanah.
+     */
+    private void DrawEntities()
+    {
+        var canDrawModel = _dummyPersonMesh is not null && _litModelEffect is not null;
+        _characterEffect.View = _camera.View;
+        _characterEffect.Projection = _camera.Projection;
+        _characterEffect.DiffuseColor = Vector3.One;
+
+        var entities = _simulationWorld.Entities;
+        for ( var entityIndex = 0; entityIndex < entities.Count; entityIndex++ )
         {
-            _uiRenderTarget?.Dispose();
-            _uiRenderTarget = new RenderTarget2D(GraphicsDevice, viewportWidth, viewportHeight);
+            var entity = entities[entityIndex];
+            var rotation = Matrix.CreateRotationY(MathF.Atan2(entity.Forward.X, entity.Forward.Z));
+            if ( canDrawModel )
+            {
+                // shortcut: duduk = model dipendekkan sesuai Height tanpa koreksi normal (benar untuk tabung dummy), ganti saat ada animasi duduk.
+                var heightScale = entity.Height / SimEntity.StandingHeightMeters;
+                var worldMatrix = Matrix.CreateScale(1f, heightScale, 1f) * rotation * Matrix.CreateTranslation(entity.Position.X, entity.Position.Y, entity.Position.Z);
+                var tint = entity.Kind == EntityKind.Player ? PlayerTint : OtherEntityTint;
+                _litModelEffect!.Draw(GraphicsDevice, _dummyPersonMesh!, worldMatrix, tint);
+                continue;
+            }
+
+            _characterEffect.World = rotation * Matrix.CreateTranslation(entity.Position.X, entity.Position.Y + 0.5f, entity.Position.Z);
+            _playerCubeMesh.Draw(GraphicsDevice, _characterEffect);
         }
+    }
+
+    /**
+     * Membaca peta JSON. Gagal (file hilang atau isi rusak) hanya dicatat ke konsol; dunia tetap jalan tanpa peta.
+     * Static karena dipanggil dari penginisialisasi field _simulationWorld, sebelum constructor berjalan.
+     */
+    private static MapDefinition? LoadMap(string mapPath)
+    {
+        try
+        {
+            using var stream = TitleContainer.OpenStream(mapPath);
+            using var reader = new StreamReader(stream);
+            return MapDefinition.Parse(reader.ReadToEnd());
+        }
+        // Semua jenis error ditangkap: file hilang, JSON rusak, atau data peta tidak sah.
+        catch ( Exception exception )
+        {
+            Console.Error.WriteLine($"Pralaya: peta {mapPath} gagal dimuat ({exception.Message}), dunia tanpa peta.");
+            return null;
+        }
+    }
+
+    /**
+     * Model dinding (per jenis) dan furnitur peta (butuh LitModel.fx; tanpa shader itu tidak digambar, tidak ada kubus
+     * pengganti karena ini hanya dekorasi uji), plus permukaan air (Water.fx).
+     */
+    private void LoadMapModels()
+    {
+        var map = _simulationWorld.Map;
+        if ( map is null )
+        {
+            return;
+        }
+
+        LoadWater(map);
+        if ( _litModelEffect is null )
+        {
+            return;
+        }
+
+        var pieces = _simulationWorld.Architecture.Pieces;
+        _wallMeshes = new StaticGlbMesh?[pieces.Count];
+        _wallMatrices = new Matrix[pieces.Count];
+        for ( var pieceIndex = 0; pieceIndex < pieces.Count; pieceIndex++ )
+        {
+            var piece = pieces[pieceIndex];
+            var modelName = piece.Kind switch
+            {
+                ModularPieceKind.WallWindow => "Architecture/wall_window",
+                ModularPieceKind.WallDoorFrame => "Architecture/wall_door_frame",
+                _ => "Architecture/wall_solid",
+            };
+            _wallMeshes[pieceIndex] = LoadMapMesh(modelName);
+            _wallMatrices[pieceIndex] = CellPlacement(piece.GridX, piece.GridZ, piece.FacingRadians);
+        }
+
+        var furniture = map.Furniture;
+        _furnitureMeshes = new StaticGlbMesh?[furniture.Count];
+        _furnitureMatrices = new Matrix[furniture.Count];
+        for ( var furnitureIndex = 0; furnitureIndex < furniture.Count; furnitureIndex++ )
+        {
+            var item = furniture[furnitureIndex];
+            _furnitureMeshes[furnitureIndex] = LoadMapMesh(item.Model);
+            _furnitureMatrices[furnitureIndex] = CellPlacement(item.GridX, item.GridZ, ( int )item.Facing * ( MathF.PI * 0.5f ));
+        }
+
+    }
+
+    // Shader dan mesh air. Gagal dimuat = air tidak digambar (dasar kolam tetap terlihat), cukup dicatat ke konsol.
+    private void LoadWater(MapDefinition map)
+    {
+        var effect = TryLoadContent<Effect>("Shaders/Water");
+        if ( effect is null )
+        {
+            Console.Error.WriteLine("Pralaya: shader Shaders/Water gagal dimuat, permukaan air tidak digambar.");
+            return;
+        }
+
+        try
+        {
+            _waterEffect = new WaterEffect(effect);
+        }
+        catch ( InvalidOperationException exception )
+        {
+            Console.Error.WriteLine($"Pralaya: {exception.Message} Permukaan air tidak digambar.");
+            return;
+        }
+
+        _waterMesh = WaterMesh.Create(GraphicsDevice, map);
+    }
+
+    // Memuat Content/Models/<modelName>.glb sekali saja; model yang gagal dicatat sekali lalu disimpan sebagai null.
+    private StaticGlbMesh? LoadMapMesh(string modelName)
+    {
+        if ( _mapMeshCache.TryGetValue(modelName, out var cachedMesh) )
+        {
+            return cachedMesh;
+        }
+
+        var modelPath = $"Content/Models/{modelName}.glb";
+        StaticGlbMesh? mesh = null;
+        try
+        {
+            mesh = StaticGlbMesh.Load(GraphicsDevice, modelPath);
+        }
+        // Sama seperti dummy_person: file hilang atau .glb rusak bisa gagal di banyak titik.
+        catch ( Exception exception )
+        {
+            Console.Error.WriteLine($"Pralaya: model {modelPath} gagal dimuat ({exception.Message}), dilewati.");
+        }
+
+        _mapMeshCache[modelName] = mesh;
+        return mesh;
+    }
+
+    /**
+     * Matriks model aset modular di sel (gridX, gridZ): origin aset ada di tengah bawah sel, jadi digeser ke pusat sel.
+     * Aset menempel di sisi -Z sel saat tanpa putaran (North); Facing berputar searah jarum jam dilihat dari atas,
+     * sedangkan CreateRotationY positif berlawanan arah jarum jam, karena itu sudutnya dibalik (minus).
+     * Contoh: sel (2, 3) dengan halfCell = 0.5f dan facingRadians = 0 menempatkan model di titik dunia (2.5, 0, 3.5).
+     */
+    private static Matrix CellPlacement(int gridX, int gridZ, float facingRadians)
+    {
+        const float halfCell = TerrainConstants.ModularGridMeters * 0.5f;
+        return Matrix.CreateRotationY(-facingRadians) * Matrix.CreateTranslation(gridX + halfCell, 0f, gridZ + halfCell);
+    }
+
+    // Dinding dan furnitur peta; loop for dengan array yang sudah disiapkan, tanpa memori baru di Draw.
+    private void DrawMapModels()
+    {
+        if ( _litModelEffect is null )
+        {
+            return;
+        }
+
+        for ( var wallIndex = 0; wallIndex < _wallMeshes.Length; wallIndex++ )
+        {
+            var mesh = _wallMeshes[wallIndex];
+            if ( mesh is not null )
+            {
+                _litModelEffect.Draw(GraphicsDevice, mesh, _wallMatrices[wallIndex], Color.White);
+            }
+        }
+
+        for ( var furnitureIndex = 0; furnitureIndex < _furnitureMeshes.Length; furnitureIndex++ )
+        {
+            var mesh = _furnitureMeshes[furnitureIndex];
+            if ( mesh is not null )
+            {
+                _litModelEffect.Draw(GraphicsDevice, mesh, _furnitureMatrices[furnitureIndex], Color.White);
+            }
+        }
+    }
+
+    /**
+     * Permukaan air (Water.fx): riak, pantulan langit, buih pantai, dan ikut cahaya siang-malam + kabut.
+     * - BlendState.NonPremultiplied: warna shader belum dikali alpha, jadi pakai campuran "alpha biasa".
+     * - DepthStencilState.DepthRead: air tetap tertutup tanah yang lebih tinggi, tetapi tidak menulis depth
+     *   supaya tidak menutupi apa pun yang digambar sesudahnya.
+     */
+    private void DrawWater(in AtmosphereFrame atmosphere)
+    {
+        if ( _waterMesh is null || _waterEffect is null )
+        {
+            return;
+        }
+
+        _waterEffect.SetFrame(_camera.View, _camera.Projection, _camera.Position, atmosphere);
+        GraphicsDevice.BlendState = BlendState.NonPremultiplied;
+        GraphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
+        _waterMesh.Draw(GraphicsDevice, _waterEffect.Effect);
+        GraphicsDevice.BlendState = BlendState.Opaque;
+        GraphicsDevice.DepthStencilState = DepthStencilState.Default;
+    }
+
+    /**
+     * Memuat shader tanah dan 5 teksturnya sekali di LoadContent. Jika ada yang gagal, dicatat ke konsol
+     * dan tanah tetap digambar polos (BasicEffect) agar game tetap jalan.
+     */
+    private void LoadTerrainEffect()
+    {
+        var effect = TryLoadContent<Effect>("Shaders/TerrainSplat");
+        var grass = TryLoadContent<Texture2D>("Textures/Terrain/forrest_ground_01_diff_1k");
+        var dirt = TryLoadContent<Texture2D>("Textures/Terrain/forest_ground_06_diff_1k");
+        var sand = TryLoadContent<Texture2D>("Textures/Terrain/dense_sand_diff_1k");
+        var asphalt = TryLoadContent<Texture2D>("Textures/Terrain/asphalt_02_diff_1k");
+        var pebbles = TryLoadContent<Texture2D>("Textures/Terrain/dry_river_pebbles_diff_1k");
+        if ( effect is null || grass is null || dirt is null || sand is null || asphalt is null || pebbles is null )
+        {
+            Console.Error.WriteLine("Pralaya: shader/tekstur tanah gagal dimuat, tanah digambar polos.");
+            return;
+        }
+
+        try
+        {
+            _terrainEffect = new TerrainSplatEffect(effect, grass, dirt, sand, asphalt, pebbles);
+        }
+        catch ( InvalidOperationException exception )
+        {
+            Console.Error.WriteLine($"Pralaya: {exception.Message} Tanah digambar polos.");
+        }
+    }
+
+    /**
+     * Memuat model entitas dan shader-nya sekali di LoadContent. Kegagalan (file hilang, .glb rusak, shader gagal)
+     * hanya dicatat ke konsol, lalu DrawEntities memakai kubus pengganti.
+     */
+    private void LoadEntityModel()
+    {
+        var effect = TryLoadContent<Effect>("Shaders/LitModel");
+        if ( effect is null )
+        {
+            Console.Error.WriteLine("Pralaya: shader Shaders/LitModel gagal dimuat, entitas dan peti digambar sebagai kubus polos.");
+            return;
+        }
+
+        try
+        {
+            // Cahaya dan kabut diatur tiap frame dari jam dunia (CurrentAtmosphere).
+            _litModelEffect = new LitModelEffect(effect);
+        }
+        catch ( InvalidOperationException exception )
+        {
+            Console.Error.WriteLine($"Pralaya: {exception.Message} Entitas dan peti digambar sebagai kubus polos.");
+            return;
+        }
+
+        _litCrateMesh = StaticGlbMesh.CreateBox(GraphicsDevice, CrateColor);
+        _litGroundPileMesh = StaticGlbMesh.CreateBox(GraphicsDevice, GroundPileColor);
+        try
+        {
+            _dummyPersonMesh = StaticGlbMesh.Load(GraphicsDevice, DummyPersonModelPath);
+        }
+        // Semua jenis error ditangkap (sama seperti TryLoadContent): file .glb rusak bisa gagal di banyak titik pembacaan JSON.
+        catch ( Exception exception )
+        {
+            Console.Error.WriteLine($"Pralaya: model {DummyPersonModelPath} gagal dimuat ({exception.Message}), entitas digambar sebagai kubus.");
+        }
+    }
+
+    /**
+     * Peti (kubus coklat) dan tumpukan lantai (kotak abu-abu pipih) di tengah kotak gridnya. Yang dalam jangkauan pemain
+     * digambar terang, yang di luar jangkauan diredupkan lewat DiffuseColor (warna titik dikali warna ini),
+     * jadi pemain langsung tahu apa yang bisa dibuka tanpa perlu ikon tambahan. Tumpukan lantai kosong tidak digambar.
+     */
+    private void DrawWorldContainers()
+    {
+        var playerTileX = _simulationWorld.PlayerTileX;
+        var playerTileZ = _simulationWorld.PlayerTileZ;
+        var containers = _simulationWorld.Containers;
+        for ( var containerIndex = 0; containerIndex < containers.Count; containerIndex++ )
+        {
+            var container = containers[containerIndex];
+            var isCrate = container.Kind == WorldContainerKind.Crate;
+            if ( !isCrate && container.Items.IsEmpty )
+            {
+                continue;
+            }
+
+            var isInReach = container.TileDistanceTo(playerTileX, playerTileZ) <= SimulationWorld.AccessRadiusTiles;
+            // Ukuran (lebar, tinggi, panjang) dalam meter.
+            var size = isCrate
+                ? new Vector3(WorldContainer.CrateWidthMeters, WorldContainer.CrateHeightMeters, WorldContainer.CrateWidthMeters)
+                : new Vector3(0.6f, 0.12f, 0.6f);
+            var litMesh = isCrate ? _litCrateMesh : _litGroundPileMesh;
+            if ( litMesh is not null && _litModelEffect is not null )
+            {
+                // Kotak terang beralas di Y = 0; warna sudah di titiknya, tint hanya meredupkan yang di luar jangkauan.
+                var worldMatrix = Matrix.CreateScale(size) * Matrix.CreateTranslation(container.TileX + 0.5f, 0f, container.TileZ + 0.5f);
+                _litModelEffect.Draw(GraphicsDevice, litMesh, worldMatrix, isInReach ? Color.White : OutOfReachTint);
+                continue;
+            }
+
+            _characterEffect.DiffuseColor = isInReach ? Vector3.One : new Vector3(0.55f);
+            // Kubus pengganti 1 m berpusat di 0, jadi diangkat setengah tingginya.
+            _characterEffect.World =
+                Matrix.CreateScale(size) *
+                Matrix.CreateTranslation(container.TileX + 0.5f, size.Y * 0.5f, container.TileZ + 0.5f);
+            ( isCrate ? _crateMesh : _groundPileMesh ).Draw(GraphicsDevice, _characterEffect);
+        }
+
+        _characterEffect.DiffuseColor = Vector3.One;
+    }
+
+    /**
+     * Menggambar dunia 3D di RESOLUTION pilihan pemain. Jika sama dengan ukuran layar, langsung ke layar (tanpa biaya tambahan).
+     * Jika beda (layar penuh FHD dengan resolusi 1280 x 720, atau jendela yang diperkecil), dunia digambar ke _worldRenderTarget
+     * lalu diskalakan ke layar dengan rasio tetap (bar hitam jika rasio layar berbeda). UI tetap digambar di ukuran asli layar
+     * sesudahnya, jadi teks tetap tajam dan posisi klik mouse tetap cocok.
+     */
+    private void DrawWorldAtResolution()
+    {
+        var resolution = _settings.Resolution;
+        var screen = GraphicsDevice.Viewport;
+        if ( resolution.Width == screen.Width && resolution.Height == screen.Height )
+        {
+            DrawWorld();
+            return;
+        }
+
+        EnsureWorldRenderTarget(resolution.Width, resolution.Height);
+        GraphicsDevice.SetRenderTarget(_worldRenderTarget);
+        DrawWorld();
+        GraphicsDevice.SetRenderTarget(null);
+
+        GraphicsDevice.Clear(Color.Black);
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, null, null);
+        _spriteBatch.Draw(_worldRenderTarget, WorldDestination(), Color.White);
+        _spriteBatch.End();
+    }
+
+    /**
+     * Kotak di layar tempat gambar dunia ditampilkan: skala terbesar yang masih muat tanpa mengubah rasio RESOLUTION,
+     * diletakkan di tengah (bar hitam di sisanya). Sama dengan layar penuh jika RESOLUTION = ukuran layar.
+     * Dipakai saat menggambar dan saat memetakan klik mouse ke dunia 3D, jadi keduanya selalu cocok.
+     */
+    private Rectangle WorldDestination()
+    {
+        var resolution = _settings.Resolution;
+        var screen = GraphicsDevice.Viewport;
+        var scale = MathF.Min(screen.Width / ( float )resolution.Width, screen.Height / ( float )resolution.Height);
+        var drawWidth = ( int )( resolution.Width * scale );
+        var drawHeight = ( int )( resolution.Height * scale );
+        return new Rectangle(( screen.Width - drawWidth ) / 2, ( screen.Height - drawHeight ) / 2, drawWidth, drawHeight);
+    }
+
+    /**
+     * Memastikan _worldRenderTarget ada dan berukuran width x height (dengan depth buffer untuk 3D).
+     * Hanya dibuat ulang jika ukurannya berubah, supaya tidak memesan memori GPU setiap frame.
+     */
+    private void EnsureWorldRenderTarget(int width, int height)
+    {
+        if ( _worldRenderTarget is not null && _worldRenderTarget.Width == width && _worldRenderTarget.Height == height )
+        {
+            return;
+        }
+
+        _worldRenderTarget?.Dispose();
+        _worldRenderTarget = new RenderTarget2D(GraphicsDevice, width, height, false, SurfaceFormat.Color, DepthFormat.Depth24);
     }
 
     /**
      * Memuat aset lewat Content.Load dengan aman: jika file tidak ditemukan atau rusak,
      * kembalikan null daripada membuat game langsung berhenti (crash).
+     * Memakai tipe generik <T> dengan syarat "where T : class" agar method ini bisa dipakai
+     * untuk berbagai jenis aset referensi (seperti SpriteFont atau Texture2D) sekaligus boleh mengembalikan null.
      */
     private T? TryLoadContent<T>(string assetName) where T : class
     {

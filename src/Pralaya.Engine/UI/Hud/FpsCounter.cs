@@ -1,14 +1,23 @@
 using System.Text;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Hud;
+namespace Pralaya.Engine.UI.Hud;
 
 /**
  * Penghitung FPS (frame per detik) di pojok kanan atas, aktif jika pengaturan SHOW FPS menyala.
+ * Dipisah dari HudRenderer karena FPS counter tampil global di semua layar (termasuk Main Menu & Settings),
+ * sedangkan HudRenderer hanya digambar saat berada di dunia gameplay. Dibuat "sealed" karena tidak untuk diwarisi.
+ *
+ * Konteks: dipegang oleh `SurvivalGame` dan dipanggil di akhir `Draw()` (sebelum `UIScreenFade`) hanya ketika
+ * `GameSettings.ShowFps` bernilai `true`, memakai `UISmallFont`.
+ *
  * Cara hitung: jumlah frame yang digambar dibagi waktu yang berlalu, diperbarui tiap 0.5 detik
  * agar angkanya tidak berkedip terlalu cepat untuk dibaca.
+ *
+ * Contoh: jika dalam selang waktu `elapsed = 0.502` detik tercatat `_framesInSample = 30`, buffer diisi `"60 FPS"`
+ * lalu digambar 12 px dari tepi kanan dan atas layar (mis. X=1225, Y=12 pada viewport 1280x720).
  */
 public sealed class FpsCounter
 {
@@ -21,7 +30,12 @@ public sealed class FpsCounter
     private float _sampleStartSeconds = -1f;
     private float _lastDrawSeconds = -1f;
 
-    // Menghitung satu frame lalu menggambar angka FPS terakhir. Memulai dan mengakhiri batch sendiri.
+    /**
+     * Menghitung satu frame lalu menggambar angka FPS terakhir. Memulai dan mengakhiri batch sendiri.
+     * Parameter:
+     * - spriteBatch, font, viewport: dikirim dari SurvivalGame agar kelas ini tidak perlu menyimpan referensi aset sendiri.
+     * - totalSeconds: waktu berjalan game dalam detik untuk mengukur jendela sampel 0.5 detik tanpa alokasi stopwatch baru.
+     */
     public void Draw(SpriteBatch spriteBatch, SpriteFont font, Viewport viewport, float totalSeconds)
     {
         // Mulai hitungan baru jika ini frame pertama atau penghitung baru dinyalakan lagi (jeda > 1 detik sejak gambar terakhir).

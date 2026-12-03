@@ -1,13 +1,22 @@
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Components;
+namespace Pralaya.Engine.UI.Components;
 
 /**
  * Efek latar: butiran debu emas yang melayang pelan ke atas dan berkelip. Posisi tiap butir dihitung
  * langsung dari nomor urut dan waktu (rumus hash), jadi tidak ada daftar partikel yang harus disimpan
  * atau diperbarui, tidak ada memori baru per frame, dan hasilnya selalu sama untuk waktu yang sama.
+ *
+ * Alasan pemisahan & `static class`: dipisah sebagai komponen latar reusable (dipakai `MainMenuScreen`,
+ * `PauseMenuScreen`, `SettingsScreen`) dan dibuat `static` karena tidak perlu menyimpan array partikel di memori.
+ *
+ * Konteks: dipanggil di tahap `Draw()` layar menu sebelum menggambar teks/tombol (di dalam `spriteBatch.Begin`/`End`)
+ * menggunakan `pixelTexture` 1x1 putih yang diregangkan menjadi kotak 1..3 px berwarna `UITheme.GoldLight`.
+ *
+ * Contoh: pada `particleIndex = 0` dan `viewport = 1280x720`, `Hash01` menentukan posisi awal X, kecepatan naik
+ * antara 8..30 px/detik, serta ukuran 1..3 px; seiring `totalSeconds` bertambah, Y bergerak naik dan berulang di bawah.
  */
 public static class UIParticleField
 {
@@ -31,7 +40,11 @@ public static class UIParticleField
     // Hash dijadikan angka pecahan 0..1.
     private static float Hash01(uint value) => ( Hash(value) & 0xFFFFFF ) / ( float )0x1000000;
 
-    // Menggambar semua butiran. Harus dipanggil di antara spriteBatch.Begin dan End.
+    /**
+     * Menggambar semua butiran. Harus dipanggil di antara spriteBatch.Begin dan End.
+     * Parameter `viewport` menentukan batas sebaran butiran sesuai ukuran layar saat ini;
+     * `totalSeconds` menggerakkan animasi melayang & kedip; `opacity` opsional untuk meredupkan efek bila diperlukan.
+     */
     public static void Draw(SpriteBatch spriteBatch, Texture2D pixelTexture, Viewport viewport, float totalSeconds, float opacity = 1f)
     {
         for ( uint particleIndex = 0; particleIndex < ParticleCount; particleIndex++ )

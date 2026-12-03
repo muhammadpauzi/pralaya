@@ -1,15 +1,19 @@
-using Matek.Core.Input;
-using Matek.Core.Settings;
-using Matek.Core.UI;
-using Matek.Engine.Input;
-using Matek.Engine.UI.Components;
-using Matek.Engine.UI.Theme;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Pralaya.Core.Input;
+using Pralaya.Core.Settings;
+using Pralaya.Core.UI;
+using Pralaya.Engine.Input;
+using Pralaya.Engine.UI.Components;
+using Pralaya.Engine.UI.Theme;
 
-namespace Matek.Engine.UI.Screens;
+namespace Pralaya.Engine.UI.Screens;
 
-// Hasil Update layar Settings untuk SurvivalGame: tidak ada aksi, terapkan draft (APPLY), atau kembali.
+/**
+ * Hasil Update layar Settings untuk `SurvivalGame`: memberi tahu pemanggil apakah ada perubahan yang
+ * harus diterapkan/disimpan (`Apply`), pengguna batal/kembali (`Back`), atau belum ada keputusan (`None`).
+ * Dipisah sebagai enum agar `SettingsScreen` tidak perlu memegang referensi langsung ke `GameSettingsStore` atau `GameSettingsApplier`.
+ */
 public enum SettingsScreenAction : byte
 {
     None = 0,
@@ -22,17 +26,28 @@ public enum SettingsScreenAction : byte
  * - Atas: label "SETTINGS" dan tab GRAPHICS | AUDIO | CONTROLS (UITabBar ukuran Small), dengan jarak atas yang lega.
  * - Tengah: isi tab dalam UIScrollView (bisa di-scroll), tiap baris digambar oleh UISettingRow, lalu tombol APPLY.
  * - Bawah: bar petunjuk tombol dengan jarak bawah dua kali lipat.
+ * Kelompok penting (VOLUME, CAMERA, GAMEPAD) punya teks RESET di kanan judulnya, muncul hanya jika ada nilai yang
+ * bukan bawaan; klik atau tekan R/X (kelompok baris yang disorot) untuk mengembalikannya. Reset juga masuk Draft (perlu APPLY).
  * Perubahan TIDAK langsung diterapkan: layar ini mengubah salinan (Draft), dan baru saat APPLY (tombol, F, atau Y)
  * SurvivalGame menyalin Draft ke pengaturan aktif, menerapkannya, dan menyimpannya. Kembali tanpa APPLY membuang perubahan.
  * Kontrol: Q/E atau LB/RB pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, Enter membalik saklar,
  * mouse: arahkan untuk memilih, klik saklar/panah, seret slider, roda untuk scroll. Esc/B kembali.
+ *
+ * Alasan pemisahan & komposisi: `SettingsScreen` bertindak sebagai koordinator yang merakit komponen reusable
+ * (`UITabBar`, `UIScrollView`, `UISettingRow`, `UIHoverAnimator`) sementara data dan aturan nilai tetap di `Pralaya.Core.Settings`.
+ *
+ * Konteks:
+ * - Dipanggil oleh `SurvivalGame` ketika pemain membuka Settings dari `MainMenuScreen` atau `PauseMenuScreen`.
+ *
+ * Contoh:
+ * - Pemain mengubah volume di `Draft` lalu menekan `Esc` -> `Update` mengembalikan `SettingsScreenAction.Back` dan perubahan dibuang.
+ * - Pemain menekan `APPLY` -> `Update` mengembalikan `SettingsScreenAction.Apply`, lalu `SurvivalGame` menerapkan `Draft` via `GameSettingsApplier` dan menyimpannya via `GameSettingsStore`.
  */
 public sealed class SettingsScreen
 {
-    // Jarak tepi (pixel): bar atas dari tepi atas, label dari tepi kiri, dan bar petunjuk dari tepi bawah (lega, seperti desain referensi).
+    // Jarak tepi (pixel): bar atas dari tepi atas dan label dari tepi kiri (lega, seperti desain referensi).
     private const int TopMarginPx = 56;
     private const int SideMarginPx = 64;
-    private const int HintBottomMarginPx = 36;
     // Jarak bar tab ke area isi, lebar maksimal kolom isi, dan jarak isi ke tombol APPLY (pixel).
     private const int ContentGapPx = 40;
     private const int MaxContentWidthPx = 640;
@@ -53,6 +68,10 @@ public sealed class SettingsScreen
     // Animasi sorotan tiap baris dan posisi saklar tiap baris Toggle.
     private readonly UIHoverAnimator _rowHighlight = new(MaxRowCount);
     private readonly UIHoverAnimator _toggleAmounts = new(MaxRowCount);
+    // Kepekatan teks RESET tiap Header (0 = tersembunyi, redup = ada nilai bukan bawaan, penuh = di-hover).
+    private readonly UIHoverAnimator _resetOpacity = new(MaxRowCount);
+    // Nomor baris Header yang RESET-nya sedang ditunjuk mouse, atau -1.
+    private int _hoveredResetRow = -1;
     // Posisi Y sisi atas tiap baris di dalam isi (koordinat content), dihitung ulang di ComputeLayout.
     private readonly float[] _rowTops = new float[MaxRowCount];
 
@@ -114,7 +133,8 @@ public sealed class SettingsScreen
         UpdateRowNavigation(inputRouter);
         UpdatePointer(inputRouter, Draft, ref changedSetting);
         UpdateKeyboardAdjust(inputRouter, Draft, ref changedSetting);
-        if ( changedSetting != SettingId.None )
+        var hasReset = UpdateReset(inputRouter, Draft);
+        if ( changedSetting != SettingId.None || hasReset )
         {
             _hasPendingChanges = true;
         }
@@ -192,7 +212,7 @@ public sealed class SettingsScreen
         }
         if ( hintFont is not null )
         {
-            ControlHintBar.DrawCenteredAtBottom(spriteBatch, pixelTexture, hintFont, ControlHints.Settings(_activeDevice), viewport, HintBottomMarginPx);
+            ControlHintBar.DrawAtBottomLeft(spriteBatch, pixelTexture, hintFont, ControlHints.Settings(_activeDevice), viewport);
         }
 
         spriteBatch.End();
@@ -359,6 +379,37 @@ public sealed class SettingsScreen
         }
     }
 
+    /**
+     * RESET kelompok: klik teks RESET di Header, atau R/X untuk kelompok baris yang sedang disorot.
+     * Mengembalikan true jika ada nilai Draft yang berubah. Kelompok yang sudah bawaan / tanpa CanReset diabaikan.
+     */
+    private bool UpdateReset(InputRouter inputRouter, GameSettings settings)
+    {
+        var rows = State.CurrentRows;
+        var mouse = inputRouter.MousePosition;
+        _hoveredResetRow = -1;
+        if ( !_isDraggingSlider && _scrollView.Bounds.Contains(mouse) )
+        {
+            // IsGroupDefault bernilai true untuk baris non-Header, jadi hanya Header dengan RESET terlihat yang bisa di-hover.
+            var rowIndex = RowIndexAtContentY(_scrollView.ScreenToContentY(mouse.Y));
+            if ( rowIndex >= 0 && !SettingsCatalog.IsGroupDefault(settings, rows, rowIndex) && UISettingRow.ResetRect(RowScreenBounds(rowIndex)).Contains(mouse) )
+            {
+                _hoveredResetRow = rowIndex;
+            }
+        }
+
+        var headerIndex = inputRouter.IsResetPressed()
+            ? SettingsCatalog.GroupHeaderOf(rows, State.SelectedRowIndex)
+            : _hoveredResetRow >= 0 && inputRouter.IsLeftClickJustPressed ? _hoveredResetRow : -1;
+        if ( headerIndex < 0 )
+        {
+            return false;
+        }
+
+        _isDraggingSlider = false;
+        return SettingsCatalog.ResetGroup(settings, rows, headerIndex);
+    }
+
     // Menyamakan target animasi dengan kondisi terbaru: baris terpilih menyala, saklar menuju ON/OFF.
     private void UpdateAnimations(GameSettings settings, float totalSeconds)
     {
@@ -367,13 +418,17 @@ public sealed class SettingsScreen
         {
             var isOn = rowIndex < rows.Length && rows[rowIndex].Kind == SettingsRowKind.Toggle && SettingsCatalog.GetToggle(settings, rows[rowIndex].Id);
             _toggleAmounts.SetTarget(rowIndex, isOn ? 1f : 0f);
+            var hasReset = rowIndex < rows.Length && !SettingsCatalog.IsGroupDefault(settings, rows, rowIndex);
+            _resetOpacity.SetTarget(rowIndex, hasReset ? ( rowIndex == _hoveredResetRow ? 1f : 0.4f ) : 0f);
         }
 
         _rowHighlight.Update(totalSeconds, State.SelectedRowIndex);
         _toggleAmounts.Update(totalSeconds);
+        _resetOpacity.Update(totalSeconds);
         if ( _snapAnimations )
         {
             _toggleAmounts.Snap();
+            _resetOpacity.Snap();
             _snapAnimations = false;
         }
 
@@ -408,7 +463,8 @@ public sealed class SettingsScreen
                 rowBounds,
                 _rowHighlight[rowIndex],
                 _toggleAmounts[rowIndex],
-                rowIndex == State.SelectedRowIndex ? _hoveredSide : 0
+                rowIndex == State.SelectedRowIndex ? _hoveredSide : 0,
+                _resetOpacity[rowIndex]
             );
         }
     }
@@ -426,7 +482,7 @@ public sealed class SettingsScreen
         var contentTop = ( int )_tabTop + _tabBar.Height + ContentGapPx;
         // Tombol APPLY duduk di atas bar petunjuk; area isi berhenti di atas tombol APPLY.
         var applyHeight = UIButton.DefaultHeight;
-        var applyTop = viewport.Height - _hintHeight - ( HintBottomMarginPx * 2 ) - applyHeight;
+        var applyTop = viewport.Height - _hintHeight - ( ControlHintBar.EdgeMarginPx * 2 ) - applyHeight;
         _applyBounds = new Rectangle(( viewport.Width - ApplyWidthPx ) / 2, applyTop, ApplyWidthPx, applyHeight);
         var contentBottom = applyTop - ApplyGapPx;
         var bounds = new Rectangle(( viewport.Width - contentWidth ) / 2, contentTop, contentWidth, Math.Max(0, contentBottom - contentTop));
