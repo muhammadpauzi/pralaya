@@ -78,17 +78,5 @@ public sealed class TerrainSplatEffect
         _lighting.Apply(shadows);
     }
 
-    /**
-     * Memasang tekstur ambient occlusion tanah (GroundOcclusion.Bake) beserta area dunia yang dicakupnya.
-     * Dipanggil sekali setelah dunia dibuat; strength 0.825 = sudut tergelap kehilangan ~82% cahaya langit.
-     */
-    public void SetGroundOcclusion(Texture2D occlusionMap, Vector2 worldOrigin, float worldSizeMeters, float strength = 0.825f)
-    {
-        RequiredParameter(Effect, "GroundOcclusionMap").SetValue(occlusionMap);
-        RequiredParameter(Effect, "GroundOcclusionOrigin").SetValue(worldOrigin);
-        RequiredParameter(Effect, "GroundOcclusionInverseSize").SetValue(1f / worldSizeMeters);
-        RequiredParameter(Effect, "GroundOcclusionStrength").SetValue(strength);
-    }
-
     private static EffectParameter RequiredParameter(Effect effect, string name) => AtmosphereParameters.Required(effect, name, ShaderName);
 }

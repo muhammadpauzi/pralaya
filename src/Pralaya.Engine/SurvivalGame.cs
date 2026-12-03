@@ -143,8 +143,6 @@ public sealed class SurvivalGame : Game
      * hadapnya, dihitung sekali dari Core). Tiap frame dipilih paling banyak ShadowRenderer.MaxLamps lampu terdekat pemain.
      */
     private ShadowRenderer _shadowRenderer = null!;
-    // Tekstur ambient occlusion tanah (dipanggang sekali dari collider diam, lihat GroundOcclusion di Core).
-    private Texture2D? _groundOcclusionMap;
     private (Vector3 Position, Vector2 Forward)[] _lampLights = [];
     // Jangkauan cahaya lampu (meter), warna hangat bohlam pijar x kekuatan, dan jarak lampu masih dihitung dari pemain.
     private const float LampRadiusMeters = 7f;
@@ -293,7 +291,6 @@ public sealed class SurvivalGame : Game
         LoadMapModels();
         LoadShadows();
         LoadTerrainEffect();
-        BakeGroundOcclusion();
         _debugColliderRenderer = new DebugColliderRenderer(GraphicsDevice);
         // Wireframe: segitiga digambar sebagai garis tepi saja; CullNone agar sisi belakang mesh juga terlihat.
         _wireframeRasterizerState = new RasterizerState
@@ -776,7 +773,6 @@ public sealed class SurvivalGame : Game
 
         _waterMesh?.Dispose();
         _shadowRenderer?.Dispose();
-        _groundOcclusionMap?.Dispose();
         _litCrateMesh?.Dispose();
         _litGroundPileMesh?.Dispose();
         _debugColliderRenderer?.Dispose();
@@ -1173,31 +1169,6 @@ public sealed class SurvivalGame : Game
         }
 
         _shadowRenderer = new ShadowRenderer(GraphicsDevice, depthEffect);
-    }
-
-    /**
-     * Ambient occlusion tanah untuk seluruh dunia (160 x 160 m x 4 titik per meter = 640 x 640 piksel, ~1.6 MB),
-     * dihitung sekali dari collider diam (dinding, furnitur, peti) dan dipasang di shader tanah.
-     */
-    private void BakeGroundOcclusion()
-    {
-        if ( _terrainEffect is null )
-        {
-            return;
-        }
-
-        const int worldSize = ( int )( SimulationWorld.WorldMaxMeters - SimulationWorld.WorldMinMeters );
-        var occlusion = GroundOcclusion.Bake(_simulationWorld.StaticColliders, SimulationWorld.WorldMinMeters, SimulationWorld.WorldMinMeters, worldSize, worldSize);
-        var pixels = new Color[occlusion.Length];
-        for ( var pixelIndex = 0; pixelIndex < occlusion.Length; pixelIndex++ )
-        {
-            pixels[pixelIndex] = new Color(occlusion[pixelIndex], occlusion[pixelIndex], occlusion[pixelIndex], ( byte )255);
-        }
-
-        var size = worldSize * GroundOcclusion.TexelsPerMeter;
-        _groundOcclusionMap = new Texture2D(GraphicsDevice, size, size, false, SurfaceFormat.Color);
-        _groundOcclusionMap.SetData(pixels);
-        _terrainEffect.SetGroundOcclusion(_groundOcclusionMap, new Vector2(SimulationWorld.WorldMinMeters), worldSize);
     }
 
     /**

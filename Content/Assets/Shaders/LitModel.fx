@@ -79,12 +79,7 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     // Ambient sedikit lebih terang di sisi atas (langit) daripada sisi bawah (tanah) supaya bentuk tetap terbaca di sisi gelap.
     float3 ambient = AmbientColor * lerp(0.75, 1.0, normal.y * 0.5 + 0.5);
     float3 sunLight = SunColor * diffuse * SunShadow(input.WorldPosition, normal);
-    /**
-     * Ambient occlusion murah berdasarkan tinggi: bagian bawah model (kaki dinding, kaki kursi) lebih gelap, memudar
-     * sampai 0.6 m, supaya sambungan dengan tanah yang juga digelapkan (GroundOcclusion) tidak terlihat kontras.
-     */
-    float contactOcclusion = lerp(0.4, 1.0, smoothstep(0.0, 0.6, input.WorldPosition.y));
-    float3 light = ambient * contactOcclusion + (sunLight + LampLighting(input.WorldPosition, normal)) * lerp(1.0, contactOcclusion, 0.5);
+    float3 light = ambient + sunLight + LampLighting(input.WorldPosition, normal);
     float3 color = input.Color.rgb * (light + Glow) * capShade;
     return float4(ApplyFog(color, input.WorldPosition), input.Color.a);
 }

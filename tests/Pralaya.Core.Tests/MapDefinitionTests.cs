@@ -231,27 +231,4 @@ public sealed class MapDefinitionTests
         Assert.Equal(1f, forward.X, 1e-4f);
         Assert.Equal(0f, forward.Y, 1e-4f);
     }
-
-    /**
-     * Ambient occlusion tanah: di bawah kotak 1 m paling gelap, tepat di sampingnya masih gelap,
-     * jauh darinya 0; collider rendah (garis air dalam) tidak ikut.
-     */
-    [Fact]
-    public void GroundOcclusion_DarkensNearCasters_AndFadesAway()
-    {
-        var colliders = new[]
-        {
-            Pralaya.Core.Physics.StaticCollider.Box(5f, 5f, 0.5f, 0.5f, 2f),
-            Pralaya.Core.Physics.StaticCollider.Box(8f, 8f, 0.5f, 0.5f, 0.1f),
-        };
-        var occlusion = GroundOcclusion.Bake(colliders, 0f, 0f, 10, 10);
-        const int width = 10 * GroundOcclusion.TexelsPerMeter;
-        byte At(float x, float z) => occlusion[( ( int )( z * GroundOcclusion.TexelsPerMeter ) * width ) + ( int )( x * GroundOcclusion.TexelsPerMeter )];
-
-        Assert.Equal(255, At(5f, 5f));
-        // 0.1 m dari tepi kotak: masih gelap (~77%); 1.5 m dari tepi: sudah 0.
-        Assert.InRange(At(5.6f, 5f), 150, 230);
-        Assert.Equal(0, At(7f, 5f));
-        Assert.Equal(0, At(8f, 8f));
-    }
 }
