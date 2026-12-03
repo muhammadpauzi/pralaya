@@ -2,11 +2,19 @@
  * Penulisan namespace satu baris ini membuat seluruh isi file otomatis masuk ke dalamnya,
  * sehingga tidak perlu kurung kurawal tambahan dan kode lebih rapi.
  */
-namespace Matek.Core.Entities;
+namespace Pralaya.Core.Entities;
 
 /**
  * Jenis makhluk atau entitas di dunia game (pemain, zombie, dan lainnya).
  * Dipakai oleh logika game dan bagian gambar untuk menentukan perilaku serta model 3D.
+ *
+ * Kenapa dipisah:
+ * Dipisah ke file tersendiri dari SimEntity agar sistem lain (seperti AI, UI, atau renderer)
+ * bisa mengenali jenis entitas tanpa harus bergantung pada seluruh definisi SimEntity.
+ *
+ * Konteks:
+ * Dikirim ke SimulationWorld.SpawnEntity(kind, ...) dan disimpan di SimEntity.Kind.
+ * Contoh: SimulationWorld memanggil SpawnEntity(EntityKind.Zombie, ...) untuk boneka latihan.
  *
  * ": byte" membuat setiap nilai hanya memakai 1 byte memori (bukan 4 byte seperti biasa),
  * jadi lebih hemat saat menyimpan banyak karakter. Angkanya ditulis manual agar tidak
@@ -23,6 +31,9 @@ public enum EntityKind : byte
 /**
  * Pilihan bentuk tubuh dasar karakter. Keduanya memakai kerangka 19 tulang yang sama;
  * perbedaan tinggi badan diatur lewat faktor skala di Skeleton19.GetHeightScale.
+ *
+ * Sengaja dipisah dari EntityKind karena peran di game berbeda dengan bentuk tubuh:
+ * misalnya Zombie (EntityKind) tetap bisa memakai tubuh Male maupun Female (BaseBodyType).
  */
 public enum BaseBodyType : byte
 {

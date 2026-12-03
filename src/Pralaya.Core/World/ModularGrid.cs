@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Matek.Core.World;
+namespace Pralaya.Core.World;
 
 /**
  * Jenis potongan bangunan modular yang menempati satu kotak grid berukuran 1.0 meter.
@@ -54,13 +54,28 @@ public struct ModularCellPiece
         new(GridX * TerrainConstants.ModularGridMeters, 0f, GridZ * TerrainConstants.ModularGridMeters);
 
     // Sudut hadap dalam satuan radian: nilai arah (0..3) dikali seperempat lingkaran (π/2).
+    // Putarannya searah jarum jam dilihat dari atas, jadi Engine memakai CreateRotationY(-FacingRadians) (XNA positif = berlawanan).
     public readonly float FacingRadians => ( int )Facing * ( MathF.PI * 0.5f );
 }
 
 /**
  * Daftar pengelola bangunan grid modular 1.0m untuk dinding, kusen, dan pintu berengsel.
- * Kelas ini hanya menyimpan data dan logika; bagian gambar di Matek.Engine yang membaca
+ * Kelas ini hanya menyimpan data dan logika; bagian gambar di Pralaya.Engine yang membaca
  * daftar Pieces untuk menampilkan model 3D di layar.
+ *
+ * Kenapa dipisah:
+ * Dipisah dari ModularCellPiece (data satu sel) agar ada satu pengelola terpusat yang menjaga
+ * konsistensi daftar bangunan. Dibuat "sealed" dan hanya mengekspos IReadOnlyList agar pihak luar
+ * tidak bisa menambah atau mengubah isi daftar sembarangan tanpa lewat method resmi.
+ *
+ * Konteks:
+ * Dimiliki oleh SimulationWorld.Architecture. Diisi saat dunia dibuat dari MapDefinition.Walls,
+ * collider-nya dibangun oleh SimulationWorld.RebuildStaticColliders(), pintunya digerakkan setiap frame
+ * lewat SimulationWorld.Update() -> UpdateDoors(), dan Pieces dibaca oleh renderer Engine.
+ *
+ * Contoh:
+ * AddPiece(20, 12, ModularPieceKind.WallDoorFrame, CardinalDirection.North) menaruh kusen pintu di sel (20, 12);
+ * memanggil ToggleDoor(0) lalu UpdateDoors(0.31f) memutar daun pintu hingga terbuka 90 derajat (π/2 radian).
  */
 public sealed class ModularGrid
 {
@@ -71,6 +86,8 @@ public sealed class ModularGrid
 
     /**
      * Menambahkan satu potongan bangunan baru ke grid. Jika berupa pintu, awalnya tertutup.
+     * Koordinat (gridX, gridZ), jenis potongan (kind), dan arah hadap (facing) dikirim dari luar
+     * agar pemanggil bebas menyusun tata letak bangunan tanpa terikat aturan penempatan tertentu.
      */
     public void AddPiece(int gridX, int gridZ, ModularPieceKind kind, CardinalDirection facing)
     {
@@ -115,7 +132,8 @@ public sealed class ModularGrid
 
     /**
      * Menggerakkan semua daun pintu secara halus menuju sudut targetnya dengan kecepatan tetap.
-     * Kecepatan bawaan 5.0 rad/detik membuat pintu terbuka 90 derajat dalam sekitar 0.31 detik.
+     * Parameter elapsedSeconds dikirim dari langkah simulasi agar gerakan pintu ikut berhenti saat pause.
+     * Kecepatan bawaan angularSpeed = 5.0 rad/detik membuat pintu terbuka 90 derajat dalam sekitar 0.31 detik.
      */
     public void UpdateDoors(float elapsedSeconds, float angularSpeed = 5.0f)
     {

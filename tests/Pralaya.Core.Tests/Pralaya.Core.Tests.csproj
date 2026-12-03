@@ -19,7 +19,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Matek.Core\Matek.Core.csproj" />
+    <ProjectReference Include="..\..\src\Pralaya.Core\Pralaya.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Peta uji asli ikut disalin agar test memvalidasi file yang benar-benar dipakai game. -->
+  <ItemGroup>
+    <None Include="..\..\Content\Assets\Maps\test_map.json" Link="Maps\test_map.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

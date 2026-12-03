@@ -1,4 +1,4 @@
-namespace Matek.Core.Entities;
+namespace Pralaya.Core.Entities;
 
 /**
  * Pengaturan tampilan karakter dengan gaya "ganti kulit" (livery): gambar tekstur
@@ -10,8 +10,21 @@ namespace Matek.Core.Entities;
  * satu set animasi bisa dipakai untuk semua variasi tampilan.
  *
  * Tipe "struct" ini hanya menyimpan teks ID aset (bukan gambar/model asli), sehingga
- * Matek.Core tetap bersih dari dependensi MonoGame. Nanti bagian grafis di Matek.Engine
+ * Pralaya.Core tetap bersih dari dependensi MonoGame. Nanti bagian grafis di Pralaya.Engine
  * yang menerjemahkan ID ini menjadi gambar dan model 3D di layar.
+ *
+ * Kenapa dipisah:
+ * Dipisah dari SimEntity agar urusan visual (baju/perlengkapan) tidak bercampur dengan
+ * data fisik/logika (posisi, nyawa), dan mudah dibuat preset atau ditukar sekaligus.
+ *
+ * Konteks:
+ * Dikirim ke SimEntity saat SimulationWorld.SpawnEntity(...) dipanggil, lalu dibaca oleh
+ * renderer karakter di Pralaya.Engine untuk memilih tekstur livery dan menempelkan model 3D
+ * ke matriks tulang dari SimEntity.WorldBoneMatrices.
+ *
+ * Contoh:
+ * CharacterAppearance.DefaultSurvivor(BaseBodyType.Female) menghasilkan penyintas wanita
+ * dengan topi beanie ("gear_beanie"), ransel ("gear_backpack"), dan linggis di tangan kanan ("weapon_crowbar").
  */
 public struct CharacterAppearance
 {
@@ -34,6 +47,7 @@ public struct CharacterAppearance
 
     /**
      * Membuat preset tampilan bawaan untuk karakter penyintas (pemain).
+     * Dibuat "static" sebagai pabrik preset agar pemanggil tidak perlu mengisi 6 field satu per satu.
      * Parameter bodyType bersifat opsional (otomatis memilih Male jika tidak diisi).
      * Mengembalikan tampilan lengkap dengan topi beanie, tas ransel, dan linggis.
      */

@@ -1,14 +1,19 @@
 using System.Numerics;
-using Matek.Core.Entities;
-using Matek.Core.Simulation;
-using Matek.Core.World;
+using Pralaya.Core.Entities;
+using Pralaya.Core.Simulation;
+using Pralaya.Core.World;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
- * Kumpulan pengujian untuk logika inti Matek.Core: kerangka karakter 19 tulang, animator gerak,
- * SimulationWorld, data medan (terrain), dan tata letak terminal. Semua memakai System.Numerics
+ * Kumpulan pengujian untuk logika inti Pralaya.Core: kerangka karakter 19 tulang, animator gerak,
+ * SimulationWorld, dan data medan (terrain). Semua memakai System.Numerics
  * sehingga pengujian berjalan cepat di latar belakang tanpa perlu GPU, jendela game, atau aset grafis.
+ *
+ * Kenapa dipisah: Menjadi suite pondasi inti yang terpisah dari SurvivalTests (item/crafting),
+ * CollisionTests (resolusi tumbukan detail), dan TimeOfDayTests (siklus siang-malam).
+ * Konteks: Skeleton19 dan LocomotionAnimator dipakai saat merender karakter 3D, sedangkan SimulationWorld
+ * dan TerrainChunkData menjadi inti loop simulasi dan pembangun mesh tanah.
  */
 public sealed class SimulationAndEntitiesTests
 {
@@ -89,21 +94,16 @@ public sealed class SimulationAndEntitiesTests
     }
 
     /**
-     * Memastikan satu potongan tanah (chunk) memiliki grid 33x33 titik sudut (32x32 kotak tanah,
-     * di mana titik tepi dibagi bersama chunk tetangga) dan CarveWaterBasin menurunkan titik pusat ke dasar air.
+     * Memastikan satu potongan tanah (chunk) memiliki grid 33x33 titik sudut untuk 32x32 kotak tanah.
+     * Kenapa 33, bukan 32? Karena 32 petak membutuhkan 33 titik sudut (titik ke-33 berhimpitan dengan
+     * titik ke-0 chunk tetangga agar permukaan tanah tersambung mulus tanpa celah).
      */
     [Fact]
-    public void TerrainChunkData_Has33x33Vertices_AndRecessedWaterBasin()
+    public void TerrainChunkData_Has33x33Vertices()
     {
-        // Buat satu potongan data tanah (chunk) di koordinat (0, 0).
         var terrainChunk = new TerrainChunkData(0, 0);
 
-        // Gali cekungan kolam di titik tengah (16, 16) dengan jari-jari 3 satuan.
-        terrainChunk.CarveWaterBasin(16, 16, 3.0f);
-
-        // Total titik ketinggian harus 33 * 33 = 1089 titik yang disimpan dalam satu daftar memanjang.
         Assert.Equal(33 * 33, terrainChunk.Heights.Length);
-        // Titik pusat kolam harus turun tepat ke kedalaman dasar air (WaterBedDepthY).
-        Assert.Equal(TerrainConstants.WaterBedDepthY, terrainChunk.Heights[terrainChunk.GetVertexIndex(16, 16)]);
+        Assert.Equal(33 * 33, terrainChunk.Weights.Length);
     }
 }

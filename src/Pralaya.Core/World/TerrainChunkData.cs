@@ -1,4 +1,4 @@
-namespace Matek.Core.World;
+namespace Pralaya.Core.World;
 
 /**
  * Bobot campuran 4 jenis permukaan tanah yang disimpan di warna titik sudut (RGBA):
@@ -8,6 +8,9 @@ namespace Matek.Core.World;
  * Kartu grafis otomatis menghaluskan nilai di antara titik sudut, sehingga perpindahan
  * dari rumput ke pasir terlihat menyatu dan alami. Tipe byte dipakai agar cocok langsung
  * dengan format warna RGBA 8-bit di kartu grafis.
+ *
+ * Memakai "readonly record struct" agar nilainya ringan (hanya 4 byte), tidak bisa diubah
+ * setelah dibuat (immutable), dan otomatis mendukung perbandingan kesetaraan nilai.
  */
 public readonly record struct SplatWeights(byte Grass, byte Dirt, byte Sand, byte Asphalt)
 {
@@ -19,13 +22,61 @@ public readonly record struct SplatWeights(byte Grass, byte Dirt, byte Sand, byt
     public static SplatWeights PureDirt => new(0, 255, 0, 0);
     public static SplatWeights PureSand => new(0, 0, 255, 0);
     public static SplatWeights PureAsphalt => new(0, 0, 0, 255);
+
+    /**
+     * Menormalkan 4 bobot 0..1 menjadi byte berjumlah tepat 255 (sisa pembulatan masuk ke bobot terbesar),
+     * karena shader menganggap jumlah RGBA = 1. Semua nol dianggap rumput.
+     * Contoh: Normalize(0.5f, 0.5f, 0f, 0f) menghasilkan SplatWeights(128, 127, 0, 0) dengan total 255.
+     */
+    public static SplatWeights Normalize(float grass, float dirt, float sand, float asphalt)
+    {
+        var total = grass + dirt + sand + asphalt;
+        if ( total <= 0f )
+        {
+            return PureGrass;
+        }
+
+        var grassByte = ( int )MathF.Round(grass / total * 255f);
+        var dirtByte = ( int )MathF.Round(dirt / total * 255f);
+        var sandByte = ( int )MathF.Round(sand / total * 255f);
+        var asphaltByte = ( int )MathF.Round(asphalt / total * 255f);
+        var remainder = 255 - ( grassByte + dirtByte + sandByte + asphaltByte );
+        var largest = Math.Max(Math.Max(grassByte, dirtByte), Math.Max(sandByte, asphaltByte));
+        if ( grassByte == largest )
+        {
+            grassByte += remainder;
+        }
+        else if ( dirtByte == largest )
+        {
+            dirtByte += remainder;
+        }
+        else if ( sandByte == largest )
+        {
+            sandByte += remainder;
+        }
+        else
+        {
+            asphaltByte += remainder;
+        }
+
+        return new SplatWeights(( byte )grassByte, ( byte )dirtByte, ( byte )sandByte, ( byte )asphaltByte);
+    }
 }
 
 /**
  * Data mentah satu petak tanah besar (chunk) berukuran 32m x 32m dengan jarak titik 1 meter.
- * Kelas ini hanya menyimpan angka ketinggian dan jenis tanah tanpa kode grafis MonoGame;
- * nanti TerrainChunkMesh di Matek.Engine yang mengubahnya menjadi bentuk 3D untuk digambar.
+ *
+ * Kenapa dipisah:
+ * Kelas ini hanya menyimpan angka ketinggian dan jenis tanah tanpa kode grafis MonoGame agar bisa dibuat
+ * dan diuji di Pralaya.Core; nanti TerrainChunkMesh di Pralaya.Engine yang mengubahnya menjadi mesh 3D.
+ *
+ * Konteks:
+ * Dibuat oleh constructor SimulationWorld (grid 5x5 chunk = 25 chunk), diisi oleh SampleTerrainLayout.Paint()
+ * dan MapDefinition.PaintGround(), lalu dibaca sekali oleh TerrainChunkMesh di Engine saat LoadContent.
  * Grid titik 33x33 disimpan dalam satu array memanjang (baris demi baris) agar lebih cepat.
+ *
+ * Contoh:
+ * new TerrainChunkData(1, 0) mencakup area dunia X = 32..64m, Z = 0..32m dengan 1089 titik sudut.
  */
 public sealed class TerrainChunkData
 {
@@ -42,6 +93,8 @@ public sealed class TerrainChunkData
 
     /**
      * Membuat satu petak tanah datar yang seluruhnya berumput pada koordinat tertentu.
+     * Parameter chunkX dan chunkZ dikirim dari luar oleh pengelola dunia (SimulationWorld)
+     * agar setiap chunk mengetahui posisinya sendiri di grid dunia saat diubah menjadi mesh 3D.
      */
     public TerrainChunkData(int chunkX, int chunkZ)
     {
@@ -72,47 +125,5 @@ public sealed class TerrainChunkData
         var vertexIndex = GetVertexIndex(localX, localZ);
         Heights[vertexIndex] = heightY;
         Weights[vertexIndex] = weights;
-    }
-
-    /**
-     * Mengukir cekungan kolam dangkal sedalam -0.15m dengan tepian campuran pasir dan tanah,
-     * yang nantinya akan diisi permukaan air transparan di ketinggian -0.04m.
-     */
-    public void CarveWaterBasin(int centerX, int centerZ, float radiusMeters)
-    {
-        // Memakai jarak kuadrat agar tidak perlu menghitung akar kuadrat di setiap titik (lebih cepat).
-        var radiusSquared = radiusMeters * radiusMeters;
-        // Cincin tepian kolam selebar 2 meter di luar lingkaran utama.
-        var bankRadiusSquared = ( radiusMeters + 2.0f ) * ( radiusMeters + 2.0f );
-
-        /**
-         * Periksa semua titik baris demi baris (Z di luar, X di dalam) agar pembacaan array
-         * berurutan dan ramah terhadap memori CPU.
-         */
-        for ( var localZ = 0; localZ < TerrainConstants.VerticesPerSide; localZ++ )
-        {
-            for ( var localX = 0; localX < TerrainConstants.VerticesPerSide; localX++ )
-            {
-                // Hitung jarak kuadrat dari titik ini ke pusat kolam (jarak antar titik 1 meter).
-                float deltaX = localX - centerX;
-                float deltaZ = localZ - centerZ;
-                var distanceSquared = ( deltaX * deltaX ) + ( deltaZ * deltaZ );
-
-                if ( distanceSquared <= radiusSquared )
-                {
-                    // Di dalam kolam: turunkan tanah menjadi dasar kolam dan beri tekstur pasir penuh.
-                    SetVertex(localX, localZ, TerrainConstants.WaterBedDepthY, SplatWeights.PureSand);
-                }
-                else if ( distanceSquared <= bankRadiusSquared )
-                {
-                    /**
-                     * Di tepian kolam: tinggi tetap sejajar tanah, dengan campuran rumput, tanah,
-                     * dan pasir (80 + 120 + 55 = 255) agar pinggiran kolam terlihat alami.
-                     */
-                    SetVertex(localX, localZ, TerrainConstants.GroundHeightY, new SplatWeights(80, 120, 55, 0));
-                }
-                // Titik di luar area tepian dibiarkan tetap seperti semula.
-            }
-        }
     }
 }

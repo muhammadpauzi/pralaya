@@ -1,7 +1,7 @@
 // Untuk atribut [MethodImpl] di bawah.
 using System.Runtime.CompilerServices;
 
-namespace Matek.Core.Spatial;
+namespace Pralaya.Core.Spatial;
 
 /**
  * Grid pencari tetangga cepat di bidang tanah (X dan Z) yang tidak memesan memori baru
@@ -11,6 +11,19 @@ namespace Matek.Core.Spatial;
  * dimasukkan ke wadah (bucket) milik petaknya. Saat mencari tetangga di sekitar suatu titik,
  * kita cukup memeriksa petak di dekat titik itu saja, bukan memeriksa semua karakter di dunia.
  * Wadah yang sudah dipakai didaur ulang lewat tumpukan (pool) agar kinerja game tetap mulus.
+ *
+ * Kenapa dipisah:
+ * Dipisah ke namespace Spatial tersendiri dan hanya menyimpan angka indeks (bukan objek SimEntity)
+ * supaya kelas ini bersifat umum dan bisa dipakai ulang untuk entitas, peti, atau objek lain.
+ *
+ * Konteks:
+ * Dimiliki oleh SimulationWorld.SpatialGrid. Setiap langkah simulasi di SimulationWorld.Update(),
+ * grid dikosongkan lewat Clear(), diisi ulang dengan Insert() untuk semua entitas hidup, lalu
+ * ditanya lewat QueryAABB() di SimulationWorld.ResolveCollisions().
+ *
+ * Contoh:
+ * Dengan CellSize = 4.0f, entitas di (5.2, -1.3) masuk ke sel (1, -1). QueryAABB(5.0f, 0.0f, 1.25f, results)
+ * hanya memeriksa sel-sel yang bersinggungan dengan kotak [3.75..6.25, -1.25..1.25].
  */
 public sealed class SpatialHashGrid
 {
@@ -28,7 +41,8 @@ public sealed class SpatialHashGrid
 
     /**
      * Membuat grid baru dan menyiapkan wadah cadangan di awal.
-     * cellSize sebaiknya sekitar 2x jarak pencarian terbesar (bawaan 4 meter).
+     * - cellSize: ukuran satu petak (sebaiknya ~2x jarak pencarian terbesar, bawaan 4 meter).
+     * - initialBucketCapacity: jumlah wadah yang dipesan di awal agar tidak perlu alokasi saat game berjalan.
      * Akan melempar error jika cellSize bernilai nol atau negatif.
      */
     public SpatialHashGrid(float cellSize = 4.0f, int initialBucketCapacity = 128)
@@ -105,6 +119,8 @@ public sealed class SpatialHashGrid
      * Mengumpulkan daftar kandidat nomor urut karakter di sekitar titik (centerX, centerZ)
      * dalam kotak pencarian selebar radius, lalu menyimpannya ke dalam daftar queryResults.
      *
+     * Parameter queryResults dikirim oleh pemanggil (bukan dibuat baru di sini) agar pemanggil
+     * bisa memakai ulang satu List<int> berkali-kali tiap frame tanpa membebani memori.
      * Hasilnya masih berupa kandidat dalam area kotak, jadi pemanggil tetap perlu mengecek
      * jarak lingkaran yang tepat jika membutuhkannya.
      */

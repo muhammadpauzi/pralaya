@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Matek.Core.Entities;
+namespace Pralaya.Core.Entities;
 
 /**
  * Pilihan jenis gerakan animasi yang tersedia.
@@ -23,6 +23,19 @@ public enum LocomotionClip : byte
  * Animasi ini tidak memindahkan posisi karakter (perpindahan diurus oleh simulasi).
  * Pose tubuh dihitung langsung memakai rumus gelombang sinus dan ditulis ke wadah
  * yang sudah ada, sehingga tidak membebani memori saat layar digambar setiap frame.
+ *
+ * Kenapa dipisah:
+ * Dipisah dari SimEntity agar tanggung jawabnya terfokus hanya pada perhitungan fase gerak
+ * dan pose tulang. Dibuat "sealed" agar tidak diwariskan, sehingga pemanggilan method
+ * lebih cepat dan kelas tetap sederhana.
+ *
+ * Konteks:
+ * Dimiliki oleh SimEntity.Animator. Setiap langkah simulasi, SimEntity.UpdateAnimationAndSkeleton()
+ * memanggil Update(elapsedSeconds, planarSpeed) lalu EvaluatePose(LocalBoneRotations).
+ *
+ * Contoh:
+ * Saat pemain berlari dengan currentMoveSpeed = 5.6 m/detik (>= RunThresholdSpeed 3.4),
+ * CurrentClip menjadi LocomotionClip.Run dan PlaybackSpeed = 5.6 / 2.2 = 2.545x.
  */
 public sealed class LocomotionAnimator
 {
@@ -44,7 +57,8 @@ public sealed class LocomotionAnimator
 
     /**
      * Memilih jenis animasi dan memajukan siklus langkah berdasarkan kecepatan gerak.
-     * elapsedSeconds adalah lama waktu berlalu (detik), currentMoveSpeed adalah kecepatan datar (m/detik).
+     * Parameter elapsedSeconds (detik) dan currentMoveSpeed (m/detik) dikirim dari luar
+     * agar animator tidak bergantung pada timer global maupun posisi entitas, sehingga mudah diuji.
      */
     public void Update(float elapsedSeconds, float currentMoveSpeed)
     {
@@ -81,8 +95,9 @@ public sealed class LocomotionAnimator
 
     /**
      * Menghitung rotasi tiap tulang untuk pose saat ini dan menuliskannya ke wadah hasil.
-     * Parameter outputLocalRotations adalah jendela langsung ke array milik pemanggil
-     * (minimal sepanjang Skeleton19.BoneCount) sehingga tidak ada pembuatan memori baru.
+     * Parameter outputLocalRotations bertipe Span (jendela langsung ke array milik pemanggil,
+     * minimal sepanjang Skeleton19.BoneCount) agar bisa menulis hasil tanpa memesan memori baru.
+     * Jika method ini tidak ada, karakter hanya akan berdiri kaku (T-pose/netral).
      */
     public void EvaluatePose(Span<Quaternion> outputLocalRotations)
     {

@@ -1,11 +1,17 @@
-using Matek.Core.Spatial;
+using Pralaya.Core.Spatial;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
  * Pengujian untuk SpatialHashGrid, yaitu sistem pembagi peta menjadi petak-petak persegi
- * agar game bisa mencari objek terdekat dengan cepat tanpa memeriksa seluruh objek di dunia.
+ * agar game bisa mencari objek terdekat dengan cepat (menghindari pengecekan satu-per-satu O(N^2)
+ * terhadap seluruh objek di dunia saat entitas bertambah banyak).
  * Karena murni logika matematika, kelas ini bisa diuji seketika tanpa layar atau GPU.
+ *
+ * Kenapa dipisah: Dipisah dari CollisionTests agar struktur data partisi spasial (Insert, QueryAABB, Clear)
+ * teruji terisolasi dari aturan fisika tabrakan.
+ * Konteks: Dipanggil setiap frame oleh SimulationWorld sebelum pengecekan interaksi/tabrakan entitas
+ * dengan buffer hasil yang dialokasikan sekali di awal (zero-allocation hot loop).
  */
 public sealed class SpatialHashGridTests
 {

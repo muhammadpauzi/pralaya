@@ -1,17 +1,28 @@
 /**
  * System.Numerics menyediakan tipe vektor, matriks, dan rotasi (quaternion) bawaan .NET.
- * Kita memakai ini di Matek.Core agar logika game tetap terpisah dari MonoGame.
+ * Kita memakai ini di Pralaya.Core agar logika game tetap terpisah dari MonoGame.
  */
 using System.Numerics;
 
-namespace Matek.Core.Entities;
+namespace Pralaya.Core.Entities;
 
 /**
  * Mewakili satu karakter di dunia simulasi (pemain atau zombie), lengkap dengan posisi,
  * kecepatan, nyawa, tampilan, pengatur animasi, serta wadah pose kerangka 19 tulang.
  *
- * Kelas ini memakai "sealed" (tidak bisa diwariskan) dan variabel fisik langsung (field)
- * agar nilai seperti posisi bisa diubah cepat tanpa banyak perantara.
+ * Kenapa dipisah:
+ * Dipisah dari SimulationWorld dan kode gambar Engine agar state satu karakter terenkapsulasi rapi
+ * tanpa dependensi MonoGame. Memakai "sealed" dan variabel fisik langsung (field) agar nilai seperti
+ * posisi bisa diubah cepat tanpa banyak perantara.
+ *
+ * Konteks:
+ * Dibuat oleh SimulationWorld.SpawnEntity(), diperbarui setiap frame di SimulationWorld.Update()
+ * (gerak, tabrakan, dan UpdateAnimationAndSkeleton), lalu dibaca oleh renderer Engine untuk
+ * menggambar model 3D, bar darah, dan attachment perlengkapan.
+ *
+ * Contoh:
+ * entity.Position = (12.5, 0, 12.5) dan Velocity = (3.4, 0, 0) -> UpdateAnimationAndSkeleton(0.016f)
+ * memutar kerangka ke arah +X dan mengisi WorldBoneMatrices untuk pose lari.
  */
 public sealed class SimEntity
 {
@@ -31,8 +42,17 @@ public sealed class SimEntity
     // Nyawa saat ini dan batas nyawa maksimum.
     public float Health = 100f;
     public float MaxHealth = 100f;
-    // Jari-jari lingkaran tabrakan 0.35 meter (kira-kira setengah lebar bahu manusia).
-    public float Radius = 0.35f;
+    /**
+     * Ukuran collider tabung: jari-jari 0.25 m dan tinggi 1.75 m, sama dengan model dummy_person.glb.
+     * Radius dipakai CollisionResolver (tabrakan di bidang tanah); Height hanya untuk garis collider DevTools (F3).
+     * Bisa diubah per entitas (mis. zombie gemuk) tanpa mengubah kode tabrakan.
+     */
+    public const float StandingHeightMeters = 1.75f;
+    public float Radius = 0.25f;
+    // Tinggi sekarang: berubah saat duduk (SimulationWorld.SetPlayerSitting); Engine memakainya untuk skala model.
+    public float Height = StandingHeightMeters;
+    // Sedang duduk: tidak bergerak, stamina pulih lebih cepat. Bergerak lagi otomatis berdiri.
+    public bool IsSitting;
 
     // Nilai yang dihitung otomatis setiap kali dibaca (tidak disimpan di memori terpisah).
     public bool IsAlive => Health > 0f;
@@ -57,7 +77,9 @@ public sealed class SimEntity
 
     /**
      * Membuat entitas baru dengan pose awal berdiri netral.
-     * Parameter: id unik, jenis entitas, posisi awal (meter), dan tampilan awal.
+     * Semua parameter dikirim dari luar (biasanya oleh SimulationWorld.SpawnEntity) karena
+     * dunia simulasi yang menjamin keunikan ID, menentukan jenis entitas, lokasi muncul, dan tampilannya.
+     * Id dan Kind hanya punya getter (tanpa setter) agar identitas entitas tidak berubah selama hidupnya.
      */
     public SimEntity(int id, EntityKind kind, Vector3 position, CharacterAppearance appearance)
     {
@@ -80,6 +102,8 @@ public sealed class SimEntity
     /**
      * Memajukan animasi dan menghitung ulang posisi akhir semua tulang di dunia 3D.
      * Dipanggil sekali setiap langkah simulasi tanpa memesan memori baru.
+     * Parameter elapsedSeconds dikirim dari luar agar laju animasi sinkron dengan waktu simulasi
+     * dan otomatis berhenti saat game di-pause. Tanpa method ini, kerangka 3D tidak pernah bergerak.
      */
     public void UpdateAnimationAndSkeleton(float elapsedSeconds)
     {

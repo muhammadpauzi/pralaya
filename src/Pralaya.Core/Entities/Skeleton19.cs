@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Matek.Core.Entities;
+namespace Pralaya.Core.Entities;
 
 /**
  * Susunan kerangka 19 tulang bersama untuk karakter pria (~1.75m), wanita (~1.66m), dan zombie
@@ -9,6 +9,19 @@ namespace Matek.Core.Entities;
  * Data kerangka disimpan dalam beberapa array sejajar (nama, tulang induk, dan jarak offset)
  * dengan nomor urut yang sama. Tulang induk selalu punya nomor urut lebih kecil dari anaknya,
  * sehingga posisi akhir semua tulang bisa dihitung berurutan dari atas ke bawah dalam satu loop.
+ *
+ * Kenapa dipisah:
+ * Dibuat "static class" tersendiri karena struktur 19 tulang ini bersifat tetap dan dipakai
+ * bersama oleh semua karakter tanpa perlu membuat objek kerangka baru untuk tiap entitas.
+ *
+ * Konteks:
+ * Dipakai oleh LocomotionAnimator.EvaluatePose() (mengisi indeks tulang seperti Thigh_L/Head),
+ * dipanggil oleh SimEntity.UpdateAnimationAndSkeleton() lewat ComputeWorldMatrices(), lalu hasilnya
+ * (WorldBoneMatrices) dibaca oleh renderer Engine untuk menggambar tulang & menempelkan senjata di Socket_Hand_R.
+ *
+ * Contoh:
+ * Untuk BaseBodyType.Female, GetHeightScale() mengembalikan 1.66 / 1.75 (~0.949) sehingga tinggi
+ * Pelvis (0.92m) otomatis diskalakan menjadi ~0.873m.
  */
 public static class Skeleton19
 {
@@ -140,8 +153,10 @@ public static class Skeleton19
     /**
      * Menghitung posisi dan rotasi akhir tiap tulang di dunia 3D langsung ke wadah hasil
      * milik pemanggil (tanpa memesan memori baru).
-     * Parameter rootWorldMatrix adalah posisi/arah karakter di dunia (dikirim sebagai referensi
-     * baca-saja dengan "in" agar tidak menyalin data besar).
+     * - rootWorldMatrix: posisi/arah karakter di dunia ("in" = referensi baca-saja agar tidak menyalin 64 byte).
+     * - bodyType: menentukan skala tinggi badan (Male vs Female).
+     * - localRotations: ReadOnlySpan agar fungsi ini hanya membaca rotasi tanpa bisa mengubahnya.
+     * - outputWorldMatrices: Span wadah hasil milik pemanggil tempat matriks akhir ditulis.
      */
     public static void ComputeWorldMatrices(
         in Matrix4x4 rootWorldMatrix,
