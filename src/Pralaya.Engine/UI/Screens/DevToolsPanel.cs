@@ -63,7 +63,7 @@ public sealed class DevToolsPanel
     private static readonly string[] RowLabels = ["TIME", "PHASE", "TIME SPEED", "FOG", "FOG DENSITY", "COLLIDERS", "WIREFRAME"];
     // Urutan sama dengan enum DayPhase.
     private static readonly string[] PhaseLabels = ["NIGHT", "MORNING", "DAY", "EVENING"];
-    private static readonly string[] SpeedLabels = ["PAUSED", "1 MIN / S", "10 MIN / S", "1 HOUR / S"];
+    private static readonly string[] SpeedLabels = ["PAUSED", "NORMAL", "10 MIN / S", "1 HOUR / S"];
     private static readonly float[] SpeedOptions = [0f, WorldClock.DefaultGameMinutesPerSecond, 10f, 60f];
     private static readonly string[] FogModeLabels = ["AUTO", "MANUAL"];
 

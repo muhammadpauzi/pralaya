@@ -18,16 +18,16 @@ namespace Pralaya.Core.Tests;
 public sealed class TimeOfDayTests
 {
     /**
-     * 1 menit game per detik: 60 detik = 1 jam. Lewat jam 24 kembali ke 0 dan nomor hari bertambah.
+     * Kecepatan bawaan: DefaultSecondsPerGameHour detik nyata = 1 jam game. Lewat jam 24 kembali ke 0 dan nomor hari bertambah.
      * Konteks: WorldClock.Advance dipanggil tiap frame dengan delta detik nyata; GameMinutesPerSecond = 0 membekukan jam.
-     * Contoh: Jam 23.5 dimajukan 60 detik (1 jam) -> menjadi jam 0.5 pada Day = 2; saat laju 0, dimajukan 600 detik tetap 0.5.
+     * Contoh: Jam 23.5 dimajukan 1 jam -> menjadi jam 0.5 pada Day = 2; saat laju 0, dimajukan 600 detik tetap 0.5.
      */
     [Fact]
     public void WorldClock_AdvancesAndWrapsToNextDay()
     {
         var clock = new WorldClock();
         clock.SetTime(23.5f);
-        clock.Advance(60f);
+        clock.Advance(WorldClock.DefaultSecondsPerGameHour);
 
         Assert.Equal(0.5f, clock.TimeOfDayHours, 1e-3f);
         Assert.Equal(2, clock.Day);
@@ -40,17 +40,17 @@ public sealed class TimeOfDayTests
     /**
      * Jam dunia ikut berhenti saat simulasi dijeda.
      * Konteks: Memastikan menu pause membekukan waktu siang/malam bersama seluruh simulasi dunia.
-     * Contoh: Update 60 detik dengan isPaused = true -> TimeOfDayHours tidak berubah; isPaused = false -> bertambah 1 jam.
+     * Contoh: Update 1 jam game dengan isPaused = true -> TimeOfDayHours tidak berubah; isPaused = false -> bertambah 1 jam.
      */
     [Fact]
     public void SimulationWorld_ClockStopsWhilePaused()
     {
         var world = new SimulationWorld();
         var start = world.Clock.TimeOfDayHours;
-        world.Update(60f, Vector2.Zero, isPaused: true);
+        world.Update(WorldClock.DefaultSecondsPerGameHour, Vector2.Zero, isPaused: true);
         Assert.Equal(start, world.Clock.TimeOfDayHours);
 
-        world.Update(60f, Vector2.Zero, isPaused: false);
+        world.Update(WorldClock.DefaultSecondsPerGameHour, Vector2.Zero, isPaused: false);
         Assert.Equal(start + 1f, world.Clock.TimeOfDayHours, 1e-3f);
     }
 

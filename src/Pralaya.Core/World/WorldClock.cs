@@ -20,16 +20,19 @@ public enum DayPhase : byte
  * Dimiliki oleh SimulationWorld.Clock. Dimajukan setiap frame oleh SimulationWorld.Update() lewat Advance()
  * (otomatis berhenti saat game di-pause), dibaca oleh DayNightCycle.Evaluate() untuk pencahayaan,
  * serta oleh HUD dan DevToolsPanel (SetTime / PresetHour / GameMinutesPerSecond).
- * Bawaannya 1 menit game per detik nyata, jadi satu hari penuh = 24 menit bermain (0 = jam berhenti).
+ * Bawaannya 0.4 menit game per detik nyata (sama dengan bawaan Project Zomboid): 1 jam game = 2.5 menit nyata,
+ * satu hari penuh = 1 jam bermain, jadi bayangan matahari bergerak pelan (0 = jam berhenti).
  *
  * Contoh:
- * Mulai hari ke-1 jam 8.0 (StartHour); memanggil Advance(60f) dengan kecepatan bawaan 1 menit/detik
+ * Mulai hari ke-1 jam 8.0 (StartHour); memanggil Advance(150f) dengan kecepatan bawaan 0.4 menit/detik
  * memajukan TimeOfDayHours menjadi 9.0 (jam 09:00 pagi, DayPhase.Morning).
  */
 public sealed class WorldClock
 {
     public const float HoursPerDay = 24f;
-    public const float DefaultGameMinutesPerSecond = 1f;
+    public const float DefaultGameMinutesPerSecond = 0.4f;
+    // Detik nyata untuk satu jam game pada kecepatan bawaan (150 detik).
+    public const float DefaultSecondsPerGameHour = 60f / DefaultGameMinutesPerSecond;
     public const float StartHour = 8f;
 
     // Jam mulai tiap bagian hari (dipakai Phase) dan jam tujuan tombol cepat DevTools.
