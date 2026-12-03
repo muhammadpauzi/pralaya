@@ -24,6 +24,7 @@ matrix Projection;
 // Cahaya siang-malam, kabut dinamis, dan ValueNoise bersama; lalu bayangan matahari dan lampu.
 #include "Atmosphere.fxh"
 #include "Lighting.fxh"
+#include "Vision.fxh"
 
 /**
  * Parameter yang diatur dari C# (TerrainSplatEffect) tanpa perlu mengompilasi ulang shader.
@@ -161,7 +162,7 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     float3 up = float3(0.0, 1.0, 0.0);
     float3 sunLight = SunColor * saturate(-SunDirection.y) * SunShadow(input.WorldPosition, up);
     finalColor *= AmbientColor + sunLight + LampLighting(input.WorldPosition, up);
-    finalColor = ApplyFog(finalColor, input.WorldPosition);
+    finalColor = ApplyFog(ApplyVision(finalColor, input.WorldPosition), input.WorldPosition);
 
     return float4(finalColor, 1.0); // Permukaan tanah selalu padat dan tidak tembus pandang.
 }

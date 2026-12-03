@@ -26,6 +26,7 @@ public sealed class LitModelEffect : IModelEffect
     private readonly EffectParameter _cameraPosition;
     private readonly AtmosphereParameters _atmosphere;
     private readonly LightingParameters _lighting;
+    private readonly VisionParameters _vision;
 
     // Mengikat parameter matriks, warna pengali, dan atmosfer dari shader LitModel.fx yang dimuat ContentManager.
     public LitModelEffect(Effect effect)
@@ -40,6 +41,7 @@ public sealed class LitModelEffect : IModelEffect
         _cameraPosition = AtmosphereParameters.Required(effect, "CameraPosition", ShaderName);
         _atmosphere = new AtmosphereParameters(effect, ShaderName);
         _lighting = new LightingParameters(effect, ShaderName);
+        _vision = new VisionParameters(effect, ShaderName);
     }
 
     /**
@@ -47,15 +49,16 @@ public sealed class LitModelEffect : IModelEffect
      * Parameter:
      * - view & projection: matriks kamera aktif dari IsometricCamera; cameraPosition: posisi kamera itu (untuk tutup dinding terpotong).
      * - atmosphere: cahaya matahari, ambient, dan kabut jam dunia saat ini.
-     * - shadows: shadow map matahari/lampu dan data lampu frame ini.
+     * - shadows: shadow map matahari/lampu dan data lampu frame ini; vision: garis pandang pemain (VisionMap).
      */
-    public void SetFrame(Matrix view, Matrix projection, Vector3 cameraPosition, in AtmosphereFrame atmosphere, ShadowRenderer shadows)
+    public void SetFrame(Matrix view, Matrix projection, Vector3 cameraPosition, in AtmosphereFrame atmosphere, ShadowRenderer shadows, VisionMap vision)
     {
         _view.SetValue(view);
         _cameraPosition.SetValue(cameraPosition);
         _projection.SetValue(projection);
         _atmosphere.Apply(atmosphere);
         _lighting.Apply(shadows);
+        _vision.Apply(vision);
     }
 
     /**

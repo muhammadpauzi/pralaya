@@ -24,6 +24,7 @@ public sealed class WaterEffect
     private readonly EffectParameter _projection;
     private readonly EffectParameter _cameraPosition;
     private readonly AtmosphereParameters _atmosphere;
+    private readonly VisionParameters _vision;
 
     // Effect terikat yang diteruskan ke WaterMesh.Draw(...) saat menggambar air transparan.
     public Effect Effect { get; }
@@ -41,6 +42,7 @@ public sealed class WaterEffect
         _projection = AtmosphereParameters.Required(effect, "Projection", ShaderName);
         _cameraPosition = AtmosphereParameters.Required(effect, "CameraPosition", ShaderName);
         _atmosphere = new AtmosphereParameters(effect, ShaderName);
+        _vision = new VisionParameters(effect, ShaderName);
         AtmosphereParameters.Required(effect, "ShallowColor", ShaderName).SetValue(ShallowColor);
         AtmosphereParameters.Required(effect, "DeepColor", ShaderName).SetValue(DeepColor);
         // Kedalaman terdalam = permukaan air dikurangi dasar kolam (keduanya di bawah 0).
@@ -50,13 +52,14 @@ public sealed class WaterEffect
     /**
      * Memperbarui kamera dan atmosfer frame ini sebelum WaterMesh.Draw().
      * Parameter cameraPosition diperlukan shader Water.fx untuk menghitung sudut pandang pantulan langit (Fresnel)
-     * dan kilau matahari di atas riak air.
+     * dan kilau matahari di atas riak air. vision: garis pandang pemain (air di luar pandangan ikut digelapkan).
      */
-    public void SetFrame(Matrix view, Matrix projection, Vector3 cameraPosition, in AtmosphereFrame atmosphere)
+    public void SetFrame(Matrix view, Matrix projection, Vector3 cameraPosition, in AtmosphereFrame atmosphere, VisionMap vision)
     {
         _view.SetValue(view);
         _projection.SetValue(projection);
         _cameraPosition.SetValue(cameraPosition);
         _atmosphere.Apply(atmosphere);
+        _vision.Apply(vision);
     }
 }

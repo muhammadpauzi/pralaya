@@ -23,6 +23,7 @@ float3 DeepColor;     // Warna air di bagian terdalam.
 float MaxDepth;       // Kedalaman air penuh (meter): permukaan air dikurangi dasar terdalam.
 
 #include "Atmosphere.fxh"
+#include "Vision.fxh"
 
 struct VertexShaderInput
 {
@@ -95,7 +96,7 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     float alpha = lerp(0.35, 0.88, depthAmount) + fresnel * 0.15 + foam * 0.3;
     alpha *= smoothstep(0.0, 0.015, shoreDepth);
 
-    return float4(ApplyFog(color, input.WorldPosition), saturate(alpha));
+    return float4(ApplyFog(ApplyVision(color, input.WorldPosition), input.WorldPosition), saturate(alpha));
 }
 
 technique Water

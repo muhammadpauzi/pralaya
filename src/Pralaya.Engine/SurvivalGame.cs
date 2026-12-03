@@ -143,6 +143,9 @@ public sealed class SurvivalGame : Game
      * hadapnya, dihitung sekali dari Core). Tiap frame dipilih paling banyak ShadowRenderer.MaxLamps lampu terdekat pemain.
      */
     private ShadowRenderer _shadowRenderer = null!;
+    // Garis pandang pemain (raycast 2D di Core) dan teksturnya untuk shader; area yang tak terlihat digelapkan.
+    private readonly LineOfSight _lineOfSight = new();
+    private VisionMap _visionMap = null!;
     private (Vector3 Position, Vector2 Forward)[] _lampLights = [];
     // Jangkauan cahaya lampu (meter), warna hangat bohlam pijar x kekuatan, dan jarak lampu masih dihitung dari pemain.
     private const float LampRadiusMeters = 7f;
@@ -468,6 +471,7 @@ public sealed class SurvivalGame : Game
         {
             UpdateCamera(elapsedSeconds);
             UpdateWallCutaway(elapsedSeconds);
+            UpdateLineOfSight(elapsedSeconds);
         }
 
         base.Update(gameTime);
@@ -598,6 +602,18 @@ public sealed class SurvivalGame : Game
         // Rasio lebar/tinggi RESOLUTION (ukuran gambar dunia) dikirim agar tampilan 3D tidak terlihat gepeng.
         var resolution = _settings.Resolution;
         _camera.Update(resolution.Width / ( float )resolution.Height, _simulationWorld.Player.Position, elapsedSeconds);
+    }
+
+    // Garis pandang pemain: sinar dari posisi dan arah hadap pemain ke dinding sekitar (LineOfSight di Core).
+    private void UpdateLineOfSight(float elapsedSeconds)
+    {
+        var player = _simulationWorld.Player;
+        _lineOfSight.Update(
+            _simulationWorld.Architecture.Pieces,
+            new System.Numerics.Vector2(player.Position.X, player.Position.Z),
+            new System.Numerics.Vector2(player.Forward.X, player.Forward.Z),
+            elapsedSeconds
+        );
     }
 
     /**
@@ -773,6 +789,7 @@ public sealed class SurvivalGame : Game
 
         _waterMesh?.Dispose();
         _shadowRenderer?.Dispose();
+        _visionMap?.Dispose();
         _litCrateMesh?.Dispose();
         _litGroundPileMesh?.Dispose();
         _debugColliderRenderer?.Dispose();
@@ -963,7 +980,7 @@ public sealed class SurvivalGame : Game
         Effect terrainEffect = _fallbackTerrainEffect;
         if ( _terrainEffect is not null )
         {
-            _terrainEffect.SetFrame(_camera.View, _camera.Projection, atmosphere, _shadowRenderer);
+            _terrainEffect.SetFrame(_camera.View, _camera.Projection, atmosphere, _shadowRenderer, _visionMap);
             terrainEffect = _terrainEffect.Effect;
         }
         else
@@ -979,7 +996,7 @@ public sealed class SurvivalGame : Game
             _chunkMeshes[chunkIndex].Draw(GraphicsDevice, terrainEffect);
         }
 
-        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, _camera.Position, atmosphere, _shadowRenderer);
+        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, _camera.Position, atmosphere, _shadowRenderer, _visionMap);
         DrawEntities();
         DrawWorldContainers();
         if ( _litModelEffect is not null )
@@ -1056,6 +1073,13 @@ public sealed class SurvivalGame : Game
         for ( var entityIndex = 0; entityIndex < entities.Count; entityIndex++ )
         {
             var entity = entities[entityIndex];
+            // Entitas lain yang tidak terlihat pemain tidak digambar (juga bayangannya, agar tidak ketahuan dari bayangan).
+            // shortcut: muncul/hilang langsung tanpa memudar, tambahkan fade saat ada shader entitas transparan.
+            if ( entity.Kind != EntityKind.Player && !_lineOfSight.CanSee(new System.Numerics.Vector2(entity.Position.X, entity.Position.Z)) )
+            {
+                continue;
+            }
+
             var rotation = Matrix.CreateRotationY(MathF.Atan2(entity.Forward.X, entity.Forward.Z));
             // shortcut: duduk = model dipendekkan sesuai Height tanpa koreksi normal (benar untuk tabung dummy), ganti saat ada animasi duduk.
             var heightScale = entity.Height / SimEntity.StandingHeightMeters;
@@ -1169,6 +1193,7 @@ public sealed class SurvivalGame : Game
         }
 
         _shadowRenderer = new ShadowRenderer(GraphicsDevice, depthEffect);
+        _visionMap = new VisionMap(GraphicsDevice);
     }
 
     /**
@@ -1356,7 +1381,7 @@ public sealed class SurvivalGame : Game
             return;
         }
 
-        _waterEffect.SetFrame(_camera.View, _camera.Projection, _camera.Position, atmosphere);
+        _waterEffect.SetFrame(_camera.View, _camera.Projection, _camera.Position, atmosphere, _visionMap);
         GraphicsDevice.BlendState = BlendState.NonPremultiplied;
         GraphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
         _waterMesh.Draw(GraphicsDevice, _waterEffect.Effect);
@@ -1510,6 +1535,7 @@ public sealed class SurvivalGame : Game
      */
     private void DrawWorldAtResolution()
     {
+        _visionMap.Upload(_lineOfSight, _simulationWorld.Player.Position.Y);
         RenderShadowMaps();
         var resolution = _settings.Resolution;
         var screen = GraphicsDevice.Viewport;

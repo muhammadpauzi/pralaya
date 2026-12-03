@@ -31,6 +31,7 @@ float3 CameraPosition;
 
 #include "Atmosphere.fxh"
 #include "Lighting.fxh"
+#include "Vision.fxh"
 
 // Data tiap titik, urutan dan semantiknya sama dengan ModelVertex.Declaration.
 struct VertexShaderInput
@@ -81,7 +82,7 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     float3 sunLight = SunColor * diffuse * SunShadow(input.WorldPosition, normal);
     float3 light = ambient + sunLight + LampLighting(input.WorldPosition, normal);
     float3 color = input.Color.rgb * (light + Glow) * capShade;
-    return float4(ApplyFog(color, input.WorldPosition), input.Color.a);
+    return float4(ApplyFog(ApplyVision(color, input.WorldPosition), input.WorldPosition), input.Color.a);
 }
 
 /**
