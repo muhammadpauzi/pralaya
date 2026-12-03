@@ -1,7 +1,7 @@
-using Matek.Core.Settings;
+using Pralaya.Core.Settings;
 
-// Semua tipe di file ini masuk ke namespace Matek.Core.UI.
-namespace Matek.Core.UI;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.UI.
+namespace Pralaya.Core.UI;
 
 /**
  * Tab (kategori) di layar Settings. Nilai angkanya sama dengan urutan teks di SettingsMenuState.Labels
@@ -20,7 +20,11 @@ public enum SettingsTab : byte
 
 /**
  * Penyimpan kondisi layar Settings (tanpa urusan gambar/GPU): tab yang aktif dan baris yang disorot di tab itu.
- * Pemisahan ini membuat logika navigasi bisa diuji tanpa membuka jendela game.
+ * Kenapa dipisah: memisahkan state navigasi (tab & kursor baris) dari `SettingsCatalog` (daftar/aturan nilai) dan `SettingsScreen` (renderer MonoGame)
+ * agar logika navigasi bisa diuji tanpa membuka jendela game.
+ * Konteks: dipegang oleh `SettingsScreen` di Engine; diperbarui oleh `MoveTab`/`SetTab` (Q/E/LB/RB/klik) dan `MoveRow`/`SetRow` (W/S/Arrow/D-Pad/hover).
+ * Dideklarasikan `sealed` karena state navigasi ini tidak dirancang untuk diwariskan.
+ * Contoh: pada tab `Graphics`, baris indeks `0` adalah Header `"DISPLAY"` (tidak bisa dipilih), sehingga constructor otomatis memulai `SelectedRowIndex` di `1` (`"WINDOW MODE"`).
  */
 public sealed class SettingsMenuState
 {
@@ -30,6 +34,7 @@ public sealed class SettingsMenuState
      */
     public static readonly string[] Labels = ["GRAPHICS", "AUDIO", "CONTROLS"];
 
+    // Constructor langsung memilih baris pertama yang bisa dipilih agar sorotan tidak pernah berhenti di baris Header (indeks 0).
     public SettingsMenuState()
     {
         SelectedRowIndex = FirstSelectableRow(CurrentRows);

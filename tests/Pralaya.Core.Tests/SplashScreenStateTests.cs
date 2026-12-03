@@ -1,11 +1,15 @@
-using Matek.Core.UI;
+using Pralaya.Core.UI;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
  * Pengujian untuk SplashScreenState yang mengatur alur waktu layar pembuka
  * (muncul perlahan, bertahan sejenak, lalu memudar). Karena waktu diberikan lewat
  * parameter Update, pengujian berjalan instan tanpa menunggu waktu nyata atau memakai GPU.
+ *
+ * Kenapa dipisah: Terpisah dari MainMenuStateTests karena layar pembuka hanya mengatur timer animasi Alpha,
+ * bukan daftar pilihan menu.
+ * Konteks: Dipanggil oleh SplashScreen.Update setiap frame di awal peluncuran game sebelum berpindah ke MainMenu.
  */
 public sealed class SplashScreenStateTests
 {

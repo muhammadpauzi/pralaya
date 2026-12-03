@@ -1,5 +1,5 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.UI.
-namespace Matek.Core.UI;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.UI.
+namespace Pralaya.Core.UI;
 
 /**
  * Pilihan di menu jeda (Pause). Nilai angkanya sama dengan urutan teks di PauseMenuState.Labels
@@ -16,9 +16,12 @@ public enum PauseMenuOption : byte
 }
 
 /**
- * Penyimpan kondisi menu jeda (tanpa urusan gambar/GPU). Simulasi permainan berhenti bersih
- * saat IsVisible bernilai true. Game loop cukup membaca IsVisible dan meneruskannya ke
- * SimulationWorld.Update agar dunia game tidak perlu tahu apa pun soal tampilan menu.
+ * Penyimpan kondisi menu jeda (tanpa urusan gambar/GPU).
+ * Kenapa dipisah: memisahkan state visibilitas & pilihan menu dari `PauseMenuScreen` (renderer) dan `SimulationWorld` (simulasi).
+ * Konteks: dipegang oleh `PauseMenuScreen` di Engine; `SurvivalGame` meneruskan `IsVisible` ke `SimulationWorld.Update(..., isPaused)`
+ * sehingga simulasi permainan berhenti bersih saat `IsVisible` bernilai `true`.
+ * Dideklarasikan `sealed` karena state sederhana ini tidak dirancang untuk diwariskan.
+ * Contoh: saat pemain menekan Esc/Start, `Toggle()` mengubah `IsVisible` menjadi `true` dan mereset `SelectedIndex` ke `0` (`Resume`).
  */
 public sealed class PauseMenuState
 {

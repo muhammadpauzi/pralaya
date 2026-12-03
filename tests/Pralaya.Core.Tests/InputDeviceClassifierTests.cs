@@ -1,11 +1,15 @@
-using Matek.Core.Input;
+using Pralaya.Core.Input;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
  * Pengujian untuk InputDeviceClassifier yang menebak jenis controller dari namanya.
  * Tujuannya agar game bisa menampilkan ikon tombol yang sesuai (Silang/Lingkaran untuk PlayStation,
  * atau A/B untuk Xbox) tanpa perlu menghubungkan controller sungguhan saat pengujian.
+ *
+ * Kenapa dipisah: Klasifikasi perangkat input murni memproses string nama gamepad sehingga dipisahkan dari
+ * state layar UI dan simulasi.
+ * Konteks: Dipanggil oleh InputRouter saat gamepad aktif agar ControlHintBar menampilkan prompt tombol yang tepat.
  */
 public sealed class InputDeviceClassifierTests
 {
@@ -13,6 +17,12 @@ public sealed class InputDeviceClassifierTests
      * Memastikan nama controller yang mengandung kata khas PlayStation (PS5, Sony, DualSense)
      * dikenali sebagai PlayStation, sedangkan nama lain atau nilai kosong (null) diarahkan ke Xbox
      * sebagai pilihan bawaan karena paling umum dipakai di PC.
+     * Memakai [Theory] + [InlineData] agar satu fungsi uji bisa dipakai ulang untuk banyak variasi
+     * nama perangkat tanpa menduplikasi metode test.
+     * Parameter:
+     * - displayName: nama perangkat yang dilaporkan sistem operasi/MonoGame (bisa null).
+     * - expectedKind: jenis ikon controller yang diharapkan.
+     * Contoh: "DualSense Wireless Controller" -> PlayStation; "Generic USB Gamepad" atau null -> Xbox.
      */
     [Theory]
     // Nama yang mengandung penanda "PS5".

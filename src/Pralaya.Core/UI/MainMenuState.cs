@@ -1,5 +1,5 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.UI.
-namespace Matek.Core.UI;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.UI.
+namespace Pralaya.Core.UI;
 
 /**
  * Pilihan di Main Menu. Nilai angkanya sengaja dibuat sama dengan urutan teks di MainMenuState.Labels,
@@ -19,9 +19,11 @@ public enum MainMenuOption : byte
 /**
  * Penyimpan kondisi Main Menu (tanpa urusan gambar/GPU) dengan 3 pilihan utama:
  * START NEW GAME, SETTINGS, dan QUIT.
- * Kelas ini hanya mencatat pilihan mana yang sedang disorot, sementara pembacaan tombol dan
+ * Kenapa dipisah: kelas ini hanya mencatat pilihan mana yang sedang disorot, sementara pembacaan tombol dan
  * penggambaran teks ditangani oleh bagian Engine. Pemisahan ini membuat logika menu bisa
- * diuji dengan cepat tanpa perlu membuka jendela game.
+ * diuji dengan cepat tanpa perlu membuka jendela game. Dideklarasikan `sealed` karena tidak butuh pewarisan.
+ * Konteks: dipegang oleh `MainMenuScreen` di Engine; menerima `MoveSelection` (W/S/Arrow/D-Pad) atau `SetSelection` (hover mouse) dan dibaca saat menggambar tombol aktif.
+ * Contoh: saat `SelectedIndex == 0` (`StartNewGame`), memanggil `MoveSelection(-1)` memutar sorotan ke `2` (`Quit`).
  */
 public sealed class MainMenuState
 {

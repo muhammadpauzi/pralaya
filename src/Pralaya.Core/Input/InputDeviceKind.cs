@@ -1,10 +1,13 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.Input.
-namespace Matek.Core.Input;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.Input.
+namespace Pralaya.Core.Input;
 
 /**
  * Jenis perangkat input terakhir yang dipakai pemain, untuk menentukan label tombol yang tampil.
- * Bagian Engine mendeteksi perangkat mana yang terakhir ditekan, lalu layar menampilkan label
- * yang sesuai (misalnya ENTER, A, atau ✕). Diletakkan di Core agar bisa diuji tanpa MonoGame.
+ * Kenapa dipisah: diletakkan di Core sebagai enum murni agar bisa dipakai bersama oleh UI state, ControlHints, dan unit test tanpa MonoGame.
+ * Konteks: `InputRouter` di Engine mendeteksi perangkat mana yang terakhir ditekan (keyboard/mouse atau gamepad via `InputDeviceClassifier`),
+ * lalu meneruskan nilai `InputDeviceKind` ke layar aktif dan `ControlHintBar` (misalnya ENTER, A, atau CROSS).
+ * Memakai `: byte` agar ukuran enum hanya 1 byte (cukup untuk 3 pilihan).
+ * Contoh: pemain menggerakkan mouse -> `KeyboardMouse`; lalu menekan tombol di stik PS5 -> `PlayStation`.
  */
 public enum InputDeviceKind : byte
 {
@@ -16,7 +19,8 @@ public enum InputDeviceKind : byte
     PlayStation = 2
 }
 
-// Alat bantu untuk menebak jenis perangkat dari nama controller-nya.
+// Alat bantu stateless (`static class`) untuk menebak jenis perangkat dari nama controller-nya.
+// Dipisah dari enum agar logika pencocokan string tetap rapi tanpa perlu membuat instance objek.
 public static class InputDeviceClassifier
 {
     /**
@@ -39,8 +43,10 @@ public static class InputDeviceClassifier
     ];
 
     /**
-     * Menebak merek controller dari nama perangkatnya. Jika tidak dikenali, dianggap sebagai Xbox
-     * karena tata letak tombol Xbox adalah standar bawaan di MonoGame.
+     * Menebak merek controller dari nama perangkatnya (`displayName` dari `GamePad.GetCapabilities(playerIndex).DisplayName`).
+     * Jika tidak dikenali, dianggap sebagai Xbox karena tata letak tombol Xbox adalah standar bawaan di MonoGame.
+     * Contoh: `FromGamePadName("DualSense Wireless Controller")` -> `InputDeviceKind.PlayStation`;
+     * `FromGamePadName("Xbox Series X Controller")` -> `InputDeviceKind.Xbox`.
      */
     public static InputDeviceKind FromGamePadName(string? displayName)
     {

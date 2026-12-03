@@ -1,12 +1,14 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.UI.
-namespace Matek.Core.UI;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.UI.
+namespace Pralaya.Core.UI;
 
 /**
  * Membaca perintah tambahan "--screen <Splash|MainMenu|Gameplay|Settings>" saat game dijalankan,
  * agar developer bisa langsung melompat ke layar tertentu saat pengujian
  * (contoh: dotnet run --project ... -- --screen Gameplay).
  * Tanda "--" pada "dotnet run" memisahkan perintah untuk dotnet dari perintah untuk game kita.
- * Kelas ini tidak menyimpan data apa pun dan tidak bergantung pada GPU, sehingga mudah diuji.
+ * Kenapa dipisah: kelas ini dibuat `static` di Core karena hanya berisi fungsi parser murni (stateless) tanpa ketergantungan GPU/Window, sehingga mudah diuji.
+ * Konteks: dipanggil sekali di `Program.cs` / constructor `SurvivalGame` saat aplikasi baru dibuka untuk menentukan `GameScreenId` awal.
+ * Contoh: `Parse(["--screen", "Gameplay"], GameScreenId.Splash)` mengembalikan `GameScreenId.Gameplay`, sedangkan `Parse([], GameScreenId.Splash)` mengembalikan `GameScreenId.Splash`.
  */
 public static class StartScreenArguments
 {
@@ -18,7 +20,8 @@ public static class StartScreenArguments
 
     /**
      * Mencari "--screen" di daftar argumen lalu mengubah kata sesudahnya menjadi GameScreenId.
-     * Jika perintah tidak ditemukan atau nilainya tidak valid, kembalikan layar bawaan (fallbackScreen).
+     * Jika perintah tidak ditemukan atau nilainya tidak valid, kembalikan layar bawaan (`fallbackScreen`)
+     * yang dikirim pemanggil agar aturan layar awal tetap ditentukan oleh game loop, bukan parser ini.
      */
     public static GameScreenId Parse(string[] arguments, GameScreenId fallbackScreen)
     {

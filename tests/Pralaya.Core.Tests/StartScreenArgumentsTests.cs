@@ -1,11 +1,14 @@
-using Matek.Core.UI;
+using Pralaya.Core.UI;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
  * Pengujian untuk StartScreenArguments.Parse yang membaca argumen baris perintah
  * (misalnya "dotnet run -- --screen gameplay") untuk langsung membuka layar tertentu saat uji coba.
  * Karena hanya memproses teks, fitur ini bisa diuji tanpa membuka jendela game.
+ *
+ * Kenapa dipisah: Khusus menguji parsing CLI startup agar terpisah dari state runtime layar UI.
+ * Konteks: Dipanggil sekali di Program.cs / SurvivalGame saat aplikasi pertama kali dijalankan.
  */
 public sealed class StartScreenArgumentsTests
 {
@@ -13,6 +16,11 @@ public sealed class StartScreenArgumentsTests
      * Memastikan fungsi Parse mengembalikan layar yang diminta jika argumennya valid,
      * dan selalu kembali ke layar bawaan (MainMenu) tanpa error bila argumen kosong,
      * tidak lengkap, atau berisi nama layar yang tidak dikenal.
+     * Memakai [Theory] + [InlineData] agar berbagai skenario argumen CLI bisa diuji dalam satu metode ringkas.
+     * Parameter:
+     * - arguments: daftar argumen baris perintah yang diteruskan ke Main(string[] args).
+     * - expectedScreen: layar awal yang diharapkan setelah argumen diproses.
+     * Contoh: ["--screen", "gameplay"] -> Gameplay; ["--screen", "7"] -> fallback ke MainMenu.
      */
     [Theory]
     // Tanpa argumen sama sekali -> kembali ke layar bawaan MainMenu.

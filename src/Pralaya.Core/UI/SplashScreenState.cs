@@ -1,11 +1,16 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.UI.
-namespace Matek.Core.UI;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.UI.
+namespace Pralaya.Core.UI;
 
 /**
  * Pengatur waktu dan tingkat transparansi (fade-in, diam, lalu fade-out) untuk layar logo pembuka.
+ * Kenapa dipisah: memisahkan hitungan timer dan kurva transparansi dari `SplashScreen` (renderer MonoGame) agar animasi bisa diuji secara deterministik di Core.
+ * Konteks: dipegang oleh `SplashScreen` di Engine; di-update tiap frame oleh `SurvivalGame` sampai `IsFinished == true`
+ * (atau `Skip()` dipanggil saat pemain menekan tombol) sebelum berpindah ke `GameScreenId.MainMenu`.
  * Alurnya: dari 0 ke FadeIn transparansi naik 0 -> 1, selama Hold tetap 1, lalu selama FadeOut
  * turun 1 -> 0 hingga selesai. Hasilnya hanya bergantung pada waktu yang dimasukkan lewat Update,
  * bukan jam sistem, sehingga sangat mudah diuji dan bagian Engine tinggal membaca nilai Alpha.
+ * Dideklarasikan `sealed` karena pengatur animasi sederhana ini tidak butuh pewarisan.
+ * Contoh: dengan durasi bawaan (0.6s / 1.4s / 0.6s), pada detik `0.3` nilai `Alpha = 0.5f`, detik `1.0` `Alpha = 1f`, detik `2.3` `Alpha = 0.5f`, dan detik `2.6` `IsFinished = true`.
  */
 public sealed class SplashScreenState
 {
@@ -36,6 +41,7 @@ public sealed class SplashScreenState
     /**
      * Membuat pengatur layar pembuka dengan durasi tiap fase yang bisa disesuaikan
      * (bawaan: fade-in 0.6 detik, tahan 1.4 detik, fade-out 0.6 detik).
+     * Parameter opsional ini memudahkan unit test menyuntikkan durasi singkat tanpa menunggu waktu nyata.
      */
     public SplashScreenState(
         float fadeInSeconds = 0.6f,

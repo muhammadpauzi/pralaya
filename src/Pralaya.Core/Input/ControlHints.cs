@@ -1,19 +1,24 @@
-// Semua tipe di file ini masuk ke namespace Matek.Core.Input.
-namespace Matek.Core.Input;
+// Semua tipe di file ini masuk ke namespace Pralaya.Core.Input.
+namespace Pralaya.Core.Input;
 
 /**
  * Satu pasang petunjuk kontrol: deretan label tombol (misalnya W, S, UP, DOWN) diikuti nama aksinya
- * (misalnya "NAVIGATE" atau "SELECT"). Disimpan sebagai tipe data ringan yang isinya tidak bisa
- * diubah lagi setelah dibuat, lalu digambar oleh ControlHintBar di bagian Engine.
+ * (misalnya "NAVIGATE" atau "SELECT"). Disimpan sebagai `readonly record struct` (value type yang immutable)
+ * agar tidak bisa diubah lagi setelah dibuat dan hemat memori saat disimpan di array, lalu digambar oleh ControlHintBar di Engine.
  */
 public readonly record struct ControlHint(string[] Keys, string Action);
 
 /**
  * Daftar petunjuk kontrol untuk setiap jenis perangkat (keyboard, Xbox, PlayStation).
+ * Kenapa dipisah: dibuat `static class` tersendiri di Core agar seluruh teks/tombol bantuan UI terpusat dan bebas alokasi per frame,
+ * terpisah dari logika deteksi perangkat (`InputRouter`) maupun penggambaran (`ControlHintBar`).
+ * Konteks: dipanggil oleh `ControlHintBar` di setiap layar Engine (MainMenu, PauseMenu, Inventory, Settings, Radial, HUD)
+ * dengan meneruskan `InputDeviceKind` terakhir yang terdeteksi oleh `InputRouter`.
  * Semua daftar dibuat sekali saja saat game mulai agar saat layar digambar berulang kali tiap frame,
  * game tidak perlu memesan memori baru (sehingga tidak patah-patah).
  * Font Sofia Sans Condensed tidak punya simbol panah (↑↓) dan simbol PlayStation (✕), jadi tombolnya ditulis sebagai kata (UP, DOWN, CROSS).
  * Catatan: array yang dikembalikan hanya untuk dibaca dan jangan diubah isinya.
+ * Contoh: `ControlHints.MainMenu(InputDeviceKind.PlayStation)` mengembalikan `[LS, D-PAD] NAVIGATE` dan `[CROSS] SELECT`.
  */
 public static class ControlHints
 {
@@ -88,48 +93,177 @@ public static class ControlHints
     };
 
     /**
-     * ===== Gameplay =====
-     * Keyboard: WASD untuk bergerak, Esc untuk membuka menu jeda.
+     * ===== Inventory =====
+     * Inventory tidak menghentikan gerak: stik kiri / WASD tetap berjalan, jadi navigasi slot memakai D-pad / tombol panah.
+     * Aksi cepat satu tombol (pindah, pakai), aksi lain lewat menu radial (tahan LB / Q).
      */
-    private static readonly ControlHint[] KeyboardGameplay =
+    private static readonly ControlHint[] KeyboardInventory =
     [
-        new(["W", "A", "S", "D"], "MOVE"),
-        new(["SCROLL"], "ZOOM"),
-        new(["ESC"], "PAUSE")
+        new(["ARROWS"], "NAVIGATE"),
+        new(["ENTER"], "MOVE"),
+        new(["F"], "USE"),
+        new(["R"], "MOVE ALL"),
+        new(["1-0"], "PIN"),
+        new(["Q"], "HOLD ACTIONS"),
+        new(["E"], "CRAFTING"),
+        new(["TAB"], "CLOSE")
     ];
 
-    // Xbox: stik kiri untuk bergerak, START untuk jeda.
-    private static readonly ControlHint[] XboxGameplay =
+    private static readonly ControlHint[] XboxInventory =
     [
-        new(["LS"], "MOVE"),
-        new(["START"], "PAUSE")
+        new(["D-PAD"], "NAVIGATE"),
+        new(["A"], "MOVE"),
+        new(["X"], "USE"),
+        new(["LB"], "HOLD ACTIONS"),
+        new(["RB"], "CRAFTING"),
+        new(["B"], "CLOSE")
     ];
 
-    // PlayStation: stik kiri untuk bergerak, OPTIONS untuk jeda.
-    private static readonly ControlHint[] PlayStationGameplay =
+    private static readonly ControlHint[] PlayStationInventory =
     [
-        new(["LS"], "MOVE"),
-        new(["OPTIONS"], "PAUSE")
+        new(["D-PAD"], "NAVIGATE"),
+        new(["CROSS"], "MOVE"),
+        new(["SQUARE"], "USE"),
+        new(["L1"], "HOLD ACTIONS"),
+        new(["R1"], "CRAFTING"),
+        new(["CIRCLE"], "CLOSE")
     ];
 
-    // Mengambil daftar petunjuk tombol saat bermain (HUD) sesuai perangkat yang terakhir dipakai pemain.
-    public static ControlHint[] Gameplay(InputDeviceKind deviceKind) => deviceKind switch
+    public static ControlHint[] Inventory(InputDeviceKind deviceKind) => deviceKind switch
     {
-        InputDeviceKind.Xbox => XboxGameplay,
-        InputDeviceKind.PlayStation => PlayStationGameplay,
-        // Bawaan: keyboard/mouse.
-        _ => KeyboardGameplay
+        InputDeviceKind.Xbox => XboxInventory,
+        InputDeviceKind.PlayStation => PlayStationInventory,
+        _ => KeyboardInventory
+    };
+
+    // ===== Crafting (tab kedua layar inventory) =====
+    private static readonly ControlHint[] KeyboardCrafting =
+    [
+        new(["UP", "DOWN"], "SELECT"),
+        new(["ENTER"], "CRAFT"),
+        new(["E"], "INVENTORY"),
+        new(["TAB"], "CLOSE")
+    ];
+
+    private static readonly ControlHint[] XboxCrafting =
+    [
+        new(["D-PAD"], "SELECT"),
+        new(["A"], "CRAFT"),
+        new(["RB"], "INVENTORY"),
+        new(["B"], "CLOSE")
+    ];
+
+    private static readonly ControlHint[] PlayStationCrafting =
+    [
+        new(["D-PAD"], "SELECT"),
+        new(["CROSS"], "CRAFT"),
+        new(["R1"], "INVENTORY"),
+        new(["CIRCLE"], "CLOSE")
+    ];
+
+    public static ControlHint[] Crafting(InputDeviceKind deviceKind) => deviceKind switch
+    {
+        InputDeviceKind.Xbox => XboxCrafting,
+        InputDeviceKind.PlayStation => PlayStationCrafting,
+        _ => KeyboardCrafting
+    };
+
+    /**
+     * ===== Menu radial =====
+     * Arahkan (stik kanan / mouse / panah), lepas tombol tahan untuk memilih; tombol konfirmasi memilih atau membuka sub-menu.
+     */
+    private static readonly ControlHint[] KeyboardRadial =
+    [
+        new(["MOUSE", "LEFT", "RIGHT"], "AIM"),
+        new(["ENTER"], "SELECT"),
+        new(["RELEASE"], "CHOOSE"),
+        new(["ESC"], "BACK")
+    ];
+
+    private static readonly ControlHint[] XboxRadial =
+    [
+        new(["RS"], "AIM"),
+        new(["A"], "SELECT"),
+        new(["RELEASE LB"], "CHOOSE"),
+        new(["B"], "BACK")
+    ];
+
+    private static readonly ControlHint[] PlayStationRadial =
+    [
+        new(["RS"], "AIM"),
+        new(["CROSS"], "SELECT"),
+        new(["RELEASE L1"], "CHOOSE"),
+        new(["CIRCLE"], "BACK")
+    ];
+
+    public static ControlHint[] Radial(InputDeviceKind deviceKind) => deviceKind switch
+    {
+        InputDeviceKind.Xbox => XboxRadial,
+        InputDeviceKind.PlayStation => PlayStationRadial,
+        _ => KeyboardRadial
+    };
+
+    // ===== DevTools (panel developer) ===== Tombol tutup tidak ditulis di sini karena sudah tampil di judul panel.
+    private static readonly ControlHint[] KeyboardDevTools =
+    [
+        new(["UP", "DOWN"], "SELECT"),
+        new(["LEFT", "RIGHT"], "ADJUST"),
+        new(["ENTER"], "TOGGLE")
+    ];
+
+    private static readonly ControlHint[] XboxDevTools =
+    [
+        new(["D-PAD"], "SELECT / ADJUST"),
+        new(["A"], "TOGGLE")
+    ];
+
+    private static readonly ControlHint[] PlayStationDevTools =
+    [
+        new(["D-PAD"], "SELECT / ADJUST"),
+        new(["CROSS"], "TOGGLE")
+    ];
+
+    public static ControlHint[] DevTools(InputDeviceKind deviceKind) => deviceKind switch
+    {
+        InputDeviceKind.Xbox => XboxDevTools,
+        InputDeviceKind.PlayStation => PlayStationDevTools,
+        _ => KeyboardDevTools
+    };
+
+    // Petunjuk di atas bar tombol saat ada peti/barang lantai dalam jangkauan.
+    private static readonly ControlHint[] KeyboardNearby = [new(["TAB"], "OPEN NEARBY"), new(["E"], "ACTIONS")];
+    private static readonly ControlHint[] XboxNearby = [new(["Y"], "OPEN NEARBY"), new(["A"], "ACTIONS")];
+    private static readonly ControlHint[] PlayStationNearby = [new(["TRIANGLE"], "OPEN NEARBY"), new(["CROSS"], "ACTIONS")];
+
+    public static ControlHint[] Nearby(InputDeviceKind deviceKind) => deviceKind switch
+    {
+        InputDeviceKind.Xbox => XboxNearby,
+        InputDeviceKind.PlayStation => PlayStationNearby,
+        _ => KeyboardNearby
+    };
+
+    // Saat pemain mati: satu tombol untuk mulai ulang.
+    private static readonly ControlHint[] KeyboardDead = [new(["ENTER"], "RESTART")];
+    private static readonly ControlHint[] XboxDead = [new(["A"], "RESTART")];
+    private static readonly ControlHint[] PlayStationDead = [new(["CROSS"], "RESTART")];
+
+    public static ControlHint[] Dead(InputDeviceKind deviceKind) => deviceKind switch
+    {
+        InputDeviceKind.Xbox => XboxDead,
+        InputDeviceKind.PlayStation => PlayStationDead,
+        _ => KeyboardDead
     };
 
     /**
      * ===== Settings =====
-     * Q/E (bahu gamepad) pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, F/Y apply, Esc/B kembali.
+     * Q/E (bahu gamepad) pindah tab, atas/bawah pilih baris, kiri/kanan ubah nilai, R/X reset kelompok, F/Y apply, Esc/B kembali.
      */
     private static readonly ControlHint[] KeyboardSettings =
     [
         new(["Q", "E"], "TAB"),
         new(["W", "S"], "NAVIGATE"),
         new(["A", "D"], "ADJUST"),
+        new(["R"], "RESET"),
         new(["F"], "APPLY"),
         new(["ESC"], "BACK")
     ];
@@ -138,6 +272,7 @@ public static class ControlHints
     [
         new(["LB", "RB"], "TAB"),
         new(["D-PAD"], "NAVIGATE / ADJUST"),
+        new(["X"], "RESET"),
         new(["Y"], "APPLY"),
         new(["B"], "BACK")
     ];
@@ -146,6 +281,7 @@ public static class ControlHints
     [
         new(["L1", "R1"], "TAB"),
         new(["D-PAD"], "NAVIGATE / ADJUST"),
+        new(["SQUARE"], "RESET"),
         new(["TRIANGLE"], "APPLY"),
         new(["CIRCLE"], "BACK")
     ];

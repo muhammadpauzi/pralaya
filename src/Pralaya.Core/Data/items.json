@@ -1,0 +1,114 @@
+[
+  {
+    "id": "apple",
+    "name": "APPLE",
+    "category": "Food",
+    "maxStack": 10,
+    "weight": 0.2,
+    "hunger": 15,
+    "thirst": 5,
+    "useSeconds": 1.5
+  },
+  {
+    "id": "canned_beans",
+    "name": "CANNED BEANS",
+    "category": "Food",
+    "maxStack": 5,
+    "weight": 0.5,
+    "hunger": 40,
+    "useSeconds": 3
+  },
+  {
+    "id": "rice_ball",
+    "name": "RICE BALL",
+    "category": "Food",
+    "maxStack": 5,
+    "weight": 0.15,
+    "hunger": 25,
+    "useSeconds": 2
+  },
+  {
+    "id": "water_bottle",
+    "name": "WATER BOTTLE",
+    "category": "Drink",
+    "maxStack": 5,
+    "weight": 0.5,
+    "thirst": 40,
+    "useSeconds": 2
+  },
+  {
+    "id": "green_tea",
+    "name": "GREEN TEA CAN",
+    "category": "Drink",
+    "maxStack": 5,
+    "weight": 0.35,
+    "thirst": 25,
+    "hunger": 3,
+    "useSeconds": 1.5
+  },
+  {
+    "id": "bandage",
+    "name": "BANDAGE",
+    "category": "Medical",
+    "maxStack": 10,
+    "weight": 0.05,
+    "health": 25,
+    "useSeconds": 3
+  },
+  {
+    "id": "torn_shirt",
+    "name": "TORN SHIRT",
+    "category": "Material",
+    "maxStack": 5,
+    "weight": 0.3
+  },
+  {
+    "id": "rag",
+    "name": "RAG",
+    "category": "Material",
+    "maxStack": 20,
+    "weight": 0.05
+  },
+  {
+    "id": "stick",
+    "name": "STICK",
+    "category": "Material",
+    "maxStack": 20,
+    "weight": 0.2
+  },
+  {
+    "id": "stone",
+    "name": "STONE",
+    "category": "Material",
+    "maxStack": 20,
+    "weight": 0.4
+  },
+  {
+    "id": "log",
+    "name": "LOG",
+    "category": "Material",
+    "maxStack": 4,
+    "weight": 3
+  },
+  {
+    "id": "plank",
+    "name": "WOOD PLANK",
+    "category": "Material",
+    "maxStack": 10,
+    "weight": 1
+  },
+  {
+    "id": "stone_axe",
+    "name": "STONE AXE",
+    "category": "Tool",
+    "maxStack": 1,
+    "weight": 1.2
+  },
+  {
+    "id": "wooden_spear",
+    "name": "WOODEN SPEAR",
+    "category": "Tool",
+    "maxStack": 1,
+    "weight": 1
+  }
+]

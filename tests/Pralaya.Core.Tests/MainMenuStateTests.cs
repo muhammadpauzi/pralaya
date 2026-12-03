@@ -1,11 +1,16 @@
-using Matek.Core.UI;
+using Pralaya.Core.UI;
 
-namespace Matek.Core.Tests;
+namespace Pralaya.Core.Tests;
 
 /**
  * Pengujian untuk MainMenuState yang menyimpan posisi pilihan menu utama.
  * Karena logika pilihan dipisah dari bagian penggambaran layar, kita bisa menguji
  * perpindahan menu dengan cepat tanpa perlu membuka jendela game atau menekan tombol fisik.
+ *
+ * Kenapa dipisah: Setiap layar UI (MainMenu, SplashScreen, SettingsMenu) punya file test state sendiri
+ * agar perubahan opsi menu di satu layar tidak mencampuri layar lain.
+ * Konteks: Dipanggil oleh MainMenuScreen saat pemain menekan W/S/Up/Down, menggerakkan mouse, atau D-Pad gamepad.
+ * Contoh: Dari StartNewGame (indeks 0), MoveSelection(-1) berputar ke Quit; SetSelection(99) diabaikan.
  */
 public sealed class MainMenuStateTests
 {
