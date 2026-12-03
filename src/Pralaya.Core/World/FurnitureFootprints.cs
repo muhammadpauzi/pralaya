@@ -76,4 +76,21 @@ public static class CellOrientation
             _ => new Vector2(centerX - back, centerZ - along),
         };
     }
+
+    /**
+     * Kotak (bidang XZ) pita dinding setebal WallThicknessMeters di sisi belakang sel, dari alongStart sampai alongEnd meter
+     * sepanjang dinding (-0.5 .. 0.5 = satu sel penuh). Dipakai potong dinding (WallCutaway) dan garis pandang (LineOfSight).
+     */
+    public static (Vector2 Min, Vector2 Max) WallStrip(int gridX, int gridZ, CardinalDirection facing, float alongStart, float alongEnd)
+    {
+        const float halfThickness = TerrainConstants.WallThicknessMeters * 0.5f;
+        const float backOffset = ( TerrainConstants.ModularGridMeters * 0.5f ) - halfThickness;
+        var center = CellPoint(gridX, gridZ, facing, ( alongStart + alongEnd ) * 0.5f, backOffset);
+        var alongHalf = ( alongEnd - alongStart ) * 0.5f;
+        // North/South: "along" sejajar X; East/West: "along" sejajar Z.
+        var half = facing is CardinalDirection.North or CardinalDirection.South
+            ? new Vector2(alongHalf, halfThickness)
+            : new Vector2(halfThickness, alongHalf);
+        return (center - half, center + half);
+    }
 }

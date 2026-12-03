@@ -129,13 +129,10 @@ public static class WallCutaway
     private static bool TryGetNearbyBounds(in ModularCellPiece piece, Vector3 focus, out Vector3 min, out Vector3 max)
     {
         const float halfCell = TerrainConstants.ModularGridMeters * 0.5f;
-        const float halfThickness = TerrainConstants.WallThicknessMeters * 0.5f;
-        var center = CellOrientation.CellPoint(piece.GridX, piece.GridZ, piece.Facing, 0f, halfCell - halfThickness);
-        var isAlongX = piece.Facing is CardinalDirection.North or CardinalDirection.South;
-        var halfX = isAlongX ? halfCell : halfThickness;
-        var halfZ = isAlongX ? halfThickness : halfCell;
-        min = new Vector3(center.X - halfX, 0f, center.Y - halfZ);
-        max = new Vector3(center.X + halfX, TerrainConstants.WallHeightMeters, center.Y + halfZ);
+        var (stripMin, stripMax) = CellOrientation.WallStrip(piece.GridX, piece.GridZ, piece.Facing, -halfCell, halfCell);
+        min = new Vector3(stripMin.X, 0f, stripMin.Y);
+        max = new Vector3(stripMax.X, TerrainConstants.WallHeightMeters, stripMax.Y);
+        var center = ( stripMin + stripMax ) * 0.5f;
         return Vector2.DistanceSquared(center, new Vector2(focus.X, focus.Z)) <= RelevantDistanceMeters * RelevantDistanceMeters;
     }
 
