@@ -2,7 +2,7 @@
  * LitModel.fx — Shader Model 6.0 (Vulkan DXC & DirectX)
  * Shader model .glb tanpa tekstur: warna dasar material (warna vertex) x Tint per entitas, diterangi matahari/bulan
  * ditambah cahaya sekitar (ambient), supaya mesh polos tetap terlihat 3D (sisi yang membelakangi cahaya lebih gelap).
- * Cahaya siang-malam dan kabut dinamis dari Atmosphere.fxh (sama dengan TerrainSplat.fx).
+ * Cahaya siang-malam dan kabut dinamis dari Atmosphere.fxh, bayangan dan lampu dari Lighting.fxh (sama dengan TerrainSplat.fx).
  *
  * Kenapa dipisah dari TerrainSplat.fx: model 3D (.glb) memakai warna vertex + normal 3D per muka (bukan 5 tekstur tanah datar),
  * sehingga perlu `World` transformasi entitas dan pencahayaan Lambert terhadap normal permukaan.
@@ -21,8 +21,10 @@ matrix View;
 matrix Projection;
 
 float4 Tint; // Pengali warna per entitas (mis. emas untuk pemain).
+float Glow;  // Cahaya yang dipancarkan sendiri (0 = tidak ada), mis. lampu yang sedang menyala.
 
 #include "Atmosphere.fxh"
+#include "Lighting.fxh"
 
 // Data tiap titik, urutan dan semantiknya sama dengan ModelVertex.Declaration.
 struct VertexShaderInput
@@ -62,7 +64,9 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     float diffuse = saturate(dot(normal, -SunDirection));
     // Ambient sedikit lebih terang di sisi atas (langit) daripada sisi bawah (tanah) supaya bentuk tetap terbaca di sisi gelap.
     float3 ambient = AmbientColor * lerp(0.75, 1.0, normal.y * 0.5 + 0.5);
-    float3 color = input.Color.rgb * (ambient + SunColor * diffuse);
+    float3 sunLight = SunColor * diffuse * SunShadow(input.WorldPosition, normal);
+    float3 light = ambient + sunLight + LampLighting(input.WorldPosition, normal);
+    float3 color = input.Color.rgb * (light + Glow);
     return float4(ApplyFog(color, input.WorldPosition), input.Color.a);
 }
 

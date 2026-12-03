@@ -2,7 +2,7 @@
  * TerrainSplat.fx — Shader Model 6.0 (Vulkan DXC & DirectX)
  * Mencampur 4 tekstur tanah (R=Rumput, G=Tanah, B=Pasir, A=Aspal) memakai warna vertex, ditambah tekstur ke-5
  * (kerikil sungai) di bagian tanah yang lebih rendah dari permukaan (dasar sungai/kolam).
- * Cahaya siang-malam dan kabut dinamis dari Atmosphere.fxh (sama dengan LitModel.fx).
+ * Cahaya siang-malam dan kabut dinamis dari Atmosphere.fxh, bayangan dan lampu dari Lighting.fxh (sama dengan LitModel.fx).
  *
  * Kenapa dipisah dari LitModel.fx: tanah tidak memakai satu warna solid, melainkan 5 tekstur berulang berbasis koordinat dunia XZ.
  * Konteks: dipakai oleh `TerrainSplatEffect.cs` dan `TerrainChunkMesh.cs` saat menggambar petak tanah (terrain chunk) setiap frame.
@@ -21,8 +21,9 @@ matrix World;
 matrix View;
 matrix Projection;
 
-// Cahaya siang-malam, kabut dinamis, dan ValueNoise bersama.
+// Cahaya siang-malam, kabut dinamis, dan ValueNoise bersama; lalu bayangan matahari dan lampu.
 #include "Atmosphere.fxh"
+#include "Lighting.fxh"
 
 /**
  * Parameter yang diatur dari C# (TerrainSplatEffect) tanpa perlu mengompilasi ulang shader.
@@ -156,8 +157,10 @@ float4 MainPS(VertexShaderOutput input) : SV_TARGET
     float variation = ValueNoise(worldXZ * VariationScale) * 0.6 + ValueNoise(worldXZ * VariationScale * 2.7 + 5.0) * 0.4;
     finalColor *= lerp(0.86, 1.08, variation);
 
-    // Cahaya: tanah datar menghadap ke atas, jadi sinar langsung = SunColor x tingginya matahari.
-    finalColor *= AmbientColor + SunColor * saturate(-SunDirection.y);
+    // Cahaya: tanah datar menghadap ke atas, jadi sinar langsung = SunColor x tingginya matahari, dikali bayangan.
+    float3 up = float3(0.0, 1.0, 0.0);
+    float3 sunLight = SunColor * saturate(-SunDirection.y) * SunShadow(input.WorldPosition, up);
+    finalColor *= AmbientColor + sunLight + LampLighting(input.WorldPosition, up);
     finalColor = ApplyFog(finalColor, input.WorldPosition);
 
     return float4(finalColor, 1.0); // Permukaan tanah selalu padat dan tidak tembus pandang.

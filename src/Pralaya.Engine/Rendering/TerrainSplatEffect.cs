@@ -32,6 +32,7 @@ public sealed class TerrainSplatEffect
     private readonly EffectParameter _view;
     private readonly EffectParameter _projection;
     private readonly AtmosphereParameters _atmosphere;
+    private readonly LightingParameters _lighting;
 
     // Effect terikat yang diteruskan ke TerrainChunkMesh.Draw(...) pada setiap frame.
     public Effect Effect { get; }
@@ -48,6 +49,7 @@ public sealed class TerrainSplatEffect
         _view = RequiredParameter(effect, "View");
         _projection = RequiredParameter(effect, "Projection");
         _atmosphere = new AtmosphereParameters(effect, ShaderName);
+        _lighting = new LightingParameters(effect, ShaderName);
         // Titik tanah sudah di posisi dunia, jadi World selalu Identity.
         RequiredParameter(effect, "World").SetValue(Matrix.Identity);
         RequiredParameter(effect, "TileScale").SetValue(TileScale);
@@ -65,13 +67,15 @@ public sealed class TerrainSplatEffect
 
     /**
      * Dipanggil sekali per frame di SurvivalGame.DrawWorld sebelum menggambar semua chunk tanah.
-     * Parameter view dan projection berasal dari IsometricCamera, sedangkan atmosphere berasal dari CurrentAtmosphere().
+     * Parameter view dan projection berasal dari IsometricCamera, atmosphere dari CurrentAtmosphere(),
+     * dan shadows (bayangan matahari + lampu) dari ShadowRenderer.
      */
-    public void SetFrame(Matrix view, Matrix projection, in AtmosphereFrame atmosphere)
+    public void SetFrame(Matrix view, Matrix projection, in AtmosphereFrame atmosphere, ShadowRenderer shadows)
     {
         _view.SetValue(view);
         _projection.SetValue(projection);
         _atmosphere.Apply(atmosphere);
+        _lighting.Apply(shadows);
     }
 
     private static EffectParameter RequiredParameter(Effect effect, string name) => AtmosphereParameters.Required(effect, name, ShaderName);

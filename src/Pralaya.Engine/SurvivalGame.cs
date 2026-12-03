@@ -131,6 +131,22 @@ public sealed class SurvivalGame : Game
     private StaticGlbMesh?[] _wallMeshes = [];
     private Matrix[] _wallMatrices = [];
     private StaticGlbMesh?[] _furnitureMeshes = [];
+    // true = furnitur ini lampu dinding (bercahaya saat menyala, tidak ikut menghalangi cahayanya sendiri).
+    private bool[] _furnitureIsLamp = [];
+    /**
+     * Bayangan matahari/bulan dan lampu (ShadowRenderer), plus titik cahaya semua lampu dinding peta (posisi dunia dan arah
+     * hadapnya, dihitung sekali dari Core). Tiap frame dipilih paling banyak ShadowRenderer.MaxLamps lampu terdekat pemain.
+     */
+    private ShadowRenderer _shadowRenderer = null!;
+    private (Vector3 Position, Vector2 Forward)[] _lampLights = [];
+    // Jangkauan cahaya lampu (meter), warna hangat bohlam pijar x kekuatan, dan jarak lampu masih dihitung dari pemain.
+    private const float LampRadiusMeters = 7f;
+    private static readonly Vector3 LampColor = new(1.6f, 1.12f, 0.66f);
+    private const float LampActiveDistanceMeters = 30f;
+    // shortcut: seluruh model lampu bercahaya (termasuk pelat logam), ganti dengan emissive per material saat loader membacanya.
+    private const float LampGlowStrength = 1.4f;
+    // Kotak bayangan matahari minimal 20 m dari pemain, membesar saat kamera di-zoom keluar.
+    private const float MinimumSunShadowRadiusMeters = 20f;
     private Matrix[] _furnitureMatrices = [];
     // Permukaan air kolam peta (Water.fx); keduanya null jika peta tidak punya air atau shader gagal dimuat.
     private WaterMesh? _waterMesh;
@@ -267,6 +283,7 @@ public sealed class SurvivalGame : Game
         _groundPileMesh = new CubeMesh(GraphicsDevice, GroundPileColor);
         LoadEntityModel();
         LoadMapModels();
+        LoadShadows();
         LoadTerrainEffect();
         _debugColliderRenderer = new DebugColliderRenderer(GraphicsDevice);
         // Wireframe: segitiga digambar sebagai garis tepi saja; CullNone agar sisi belakang mesh juga terlihat.
@@ -726,6 +743,7 @@ public sealed class SurvivalGame : Game
         }
 
         _waterMesh?.Dispose();
+        _shadowRenderer?.Dispose();
         _litCrateMesh?.Dispose();
         _litGroundPileMesh?.Dispose();
         _debugColliderRenderer?.Dispose();
@@ -916,7 +934,7 @@ public sealed class SurvivalGame : Game
         Effect terrainEffect = _fallbackTerrainEffect;
         if ( _terrainEffect is not null )
         {
-            _terrainEffect.SetFrame(_camera.View, _camera.Projection, atmosphere);
+            _terrainEffect.SetFrame(_camera.View, _camera.Projection, atmosphere, _shadowRenderer);
             terrainEffect = _terrainEffect.Effect;
         }
         else
@@ -932,10 +950,14 @@ public sealed class SurvivalGame : Game
             _chunkMeshes[chunkIndex].Draw(GraphicsDevice, terrainEffect);
         }
 
-        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, atmosphere);
+        _litModelEffect?.SetFrame(_camera.View, _camera.Projection, atmosphere, _shadowRenderer);
         DrawEntities();
         DrawWorldContainers();
-        DrawMapModels();
+        if ( _litModelEffect is not null )
+        {
+            DrawMapModels(_litModelEffect, includeLamps: true);
+        }
+
         // Air paling akhir dari mesh padat: transparan, jadi semua yang ada di bawahnya harus sudah tergambar.
         DrawWater(atmosphere);
 
@@ -975,29 +997,45 @@ public sealed class SurvivalGame : Game
      */
     private void DrawEntities()
     {
-        var canDrawModel = _dummyPersonMesh is not null && _litModelEffect is not null;
+        if ( _litModelEffect is not null && DrawEntityModels(_litModelEffect) )
+        {
+            return;
+        }
+
         _characterEffect.View = _camera.View;
         _characterEffect.Projection = _camera.Projection;
         _characterEffect.DiffuseColor = Vector3.One;
+        var entities = _simulationWorld.Entities;
+        for ( var entityIndex = 0; entityIndex < entities.Count; entityIndex++ )
+        {
+            var entity = entities[entityIndex];
+            var rotation = Matrix.CreateRotationY(MathF.Atan2(entity.Forward.X, entity.Forward.Z));
+            _characterEffect.World = rotation * Matrix.CreateTranslation(entity.Position.X, entity.Position.Y + 0.5f, entity.Position.Z);
+            _playerCubeMesh.Draw(GraphicsDevice, _characterEffect);
+        }
+    }
+
+    // Semua entitas sebagai dummy_person.glb dengan effect apa pun (layar atau shadow map). False jika model gagal dimuat.
+    private bool DrawEntityModels(IModelEffect effect)
+    {
+        if ( _dummyPersonMesh is null )
+        {
+            return false;
+        }
 
         var entities = _simulationWorld.Entities;
         for ( var entityIndex = 0; entityIndex < entities.Count; entityIndex++ )
         {
             var entity = entities[entityIndex];
             var rotation = Matrix.CreateRotationY(MathF.Atan2(entity.Forward.X, entity.Forward.Z));
-            if ( canDrawModel )
-            {
-                // shortcut: duduk = model dipendekkan sesuai Height tanpa koreksi normal (benar untuk tabung dummy), ganti saat ada animasi duduk.
-                var heightScale = entity.Height / SimEntity.StandingHeightMeters;
-                var worldMatrix = Matrix.CreateScale(1f, heightScale, 1f) * rotation * Matrix.CreateTranslation(entity.Position.X, entity.Position.Y, entity.Position.Z);
-                var tint = entity.Kind == EntityKind.Player ? PlayerTint : OtherEntityTint;
-                _litModelEffect!.Draw(GraphicsDevice, _dummyPersonMesh!, worldMatrix, tint);
-                continue;
-            }
-
-            _characterEffect.World = rotation * Matrix.CreateTranslation(entity.Position.X, entity.Position.Y + 0.5f, entity.Position.Z);
-            _playerCubeMesh.Draw(GraphicsDevice, _characterEffect);
+            // shortcut: duduk = model dipendekkan sesuai Height tanpa koreksi normal (benar untuk tabung dummy), ganti saat ada animasi duduk.
+            var heightScale = entity.Height / SimEntity.StandingHeightMeters;
+            var worldMatrix = Matrix.CreateScale(1f, heightScale, 1f) * rotation * Matrix.CreateTranslation(entity.Position.X, entity.Position.Y, entity.Position.Z);
+            var tint = entity.Kind == EntityKind.Player ? PlayerTint : OtherEntityTint;
+            effect.Draw(GraphicsDevice, _dummyPersonMesh, worldMatrix, tint);
         }
+
+        return true;
     }
 
     /**
@@ -1033,6 +1071,16 @@ public sealed class SurvivalGame : Game
         }
 
         LoadWater(map);
+        var lampLights = new List<(Vector3 Position, Vector2 Forward)>();
+        foreach ( var item in map.Furniture )
+        {
+            if ( item.Model == FurnitureFootprints.WallLampModel )
+            {
+                lampLights.Add(FurnitureFootprints.WallLampLight(item));
+            }
+        }
+
+        _lampLights = lampLights.ToArray();
         if ( _litModelEffect is null )
         {
             return;
@@ -1057,13 +1105,120 @@ public sealed class SurvivalGame : Game
         var furniture = map.Furniture;
         _furnitureMeshes = new StaticGlbMesh?[furniture.Count];
         _furnitureMatrices = new Matrix[furniture.Count];
+        _furnitureIsLamp = new bool[furniture.Count];
         for ( var furnitureIndex = 0; furnitureIndex < furniture.Count; furnitureIndex++ )
         {
             var item = furniture[furnitureIndex];
             _furnitureMeshes[furnitureIndex] = LoadMapMesh(item.Model);
             _furnitureMatrices[furnitureIndex] = CellPlacement(item.GridX, item.GridZ, ( int )item.Facing * ( MathF.PI * 0.5f ));
+            _furnitureIsLamp[furnitureIndex] = item.Model == FurnitureFootprints.WallLampModel;
+        }
+    }
+
+    /**
+     * Shader shadow map dan render target bayangan. Jika ShadowDepth.fx gagal dimuat, ShadowRenderer tetap dibuat
+     * (tanpa bayangan) supaya shader tanah dan model selalu punya tekstur bayangan yang sah.
+     */
+    private void LoadShadows()
+    {
+        ShadowDepthEffect? depthEffect = null;
+        var effect = TryLoadContent<Effect>("Shaders/ShadowDepth");
+        try
+        {
+            depthEffect = effect is null ? null : new ShadowDepthEffect(effect);
+        }
+        catch ( InvalidOperationException exception )
+        {
+            Console.Error.WriteLine($"Pralaya: {exception.Message} Bayangan dimatikan.");
         }
 
+        if ( depthEffect is null )
+        {
+            Console.Error.WriteLine("Pralaya: shader Shaders/ShadowDepth gagal dimuat, dunia digambar tanpa bayangan.");
+        }
+
+        _shadowRenderer = new ShadowRenderer(GraphicsDevice, depthEffect);
+    }
+
+    /**
+     * Menyiapkan cahaya frame ini lalu menggambar shadow map: kamera matahari mengikuti pemain, lampu menyala sesuai jam
+     * (DayNightCycle.LampIntensity), dan hanya lampu terdekat pemain (maksimal MaxLamps, dalam LampActiveDistanceMeters)
+     * yang dihitung. Dipanggil sebelum render target layar/dunia dipasang, karena pass bayangan memakai render target sendiri.
+     */
+    private void RenderShadowMaps()
+    {
+        var sunDirection = DayNightCycle.SunDirectionAt(_simulationWorld.Clock.TimeOfDayHours);
+        var player = _simulationWorld.Player.Position;
+        var focus = new Vector3(player.X, 0f, player.Z);
+        _shadowRenderer.UpdateSun(focus, MathF.Max(MinimumSunShadowRadiusMeters, _camera.Distance * 1.3f), new Vector3(sunDirection.X, sunDirection.Y, sunDirection.Z));
+        UpdateLamps(focus);
+        if ( !_shadowRenderer.CanRender )
+        {
+            return;
+        }
+
+        _shadowRenderer.BeginSunPass(GraphicsDevice);
+        DrawShadowCasters(includeLamps: true);
+        for ( var lampIndex = 0; lampIndex < ShadowRenderer.MaxLamps; lampIndex++ )
+        {
+            if ( _shadowRenderer.IsLampActive(lampIndex) )
+            {
+                _shadowRenderer.BeginLampPass(GraphicsDevice, lampIndex);
+                // Model lampu sendiri tidak ikut: kapnya akan menutupi semua cahaya lampu itu.
+                DrawShadowCasters(includeLamps: false);
+            }
+        }
+
+        GraphicsDevice.SetRenderTarget(null);
+    }
+
+    // Semua benda padat yang bisa membuat bayangan; tanah tidak ikut karena hampir datar.
+    private void DrawShadowCasters(bool includeLamps)
+    {
+        var depthEffect = _shadowRenderer.DepthEffect;
+        DrawEntityModels(depthEffect);
+        DrawContainerModels(depthEffect);
+        DrawMapModels(depthEffect, includeLamps);
+    }
+
+    // Mengisi slot lampu ShadowRenderer dengan lampu terdekat pemain; lampu mati (siang) mengosongkan semua slot.
+    private void UpdateLamps(Vector3 focus)
+    {
+        var intensity = DayNightCycle.LampIntensity(_simulationWorld.Clock.TimeOfDayHours);
+        var usedSlots = 0;
+        if ( intensity > 0.01f )
+        {
+            // Pilih terdekat dulu: tandai lampu yang sudah dipakai lewat jarak minimum yang naik bertahap (tanpa memori baru).
+            var previousDistance = -1f;
+            for ( ; usedSlots < ShadowRenderer.MaxLamps; usedSlots++ )
+            {
+                var nearestIndex = -1;
+                var nearestDistance = LampActiveDistanceMeters;
+                for ( var lampIndex = 0; lampIndex < _lampLights.Length; lampIndex++ )
+                {
+                    var distance = Vector3.Distance(_lampLights[lampIndex].Position, focus);
+                    if ( distance > previousDistance && distance < nearestDistance )
+                    {
+                        nearestIndex = lampIndex;
+                        nearestDistance = distance;
+                    }
+                }
+
+                if ( nearestIndex < 0 )
+                {
+                    break;
+                }
+
+                var (position, forward) = _lampLights[nearestIndex];
+                _shadowRenderer.SetLamp(usedSlots, position, forward, LampRadiusMeters, LampColor * intensity);
+                previousDistance = nearestDistance;
+            }
+        }
+
+        for ( var lampIndex = usedSlots; lampIndex < ShadowRenderer.MaxLamps; lampIndex++ )
+        {
+            _shadowRenderer.ClearLamp(lampIndex);
+        }
     }
 
     // Shader dan mesh air. Gagal dimuat = air tidak digambar (dasar kolam tetap terlihat), cukup dicatat ke konsol.
@@ -1125,29 +1280,29 @@ public sealed class SurvivalGame : Game
         return Matrix.CreateRotationY(-facingRadians) * Matrix.CreateTranslation(gridX + halfCell, 0f, gridZ + halfCell);
     }
 
-    // Dinding dan furnitur peta; loop for dengan array yang sudah disiapkan, tanpa memori baru di Draw.
-    private void DrawMapModels()
+    /**
+     * Dinding dan furnitur peta dengan effect apa pun (layar atau shadow map); loop for dengan array yang sudah disiapkan.
+     * Lampu dinding bercahaya (glow) sesuai kekuatan lampu saat ini; includeLamps = false melewatinya (pass bayangan lampu).
+     */
+    private void DrawMapModels(IModelEffect effect, bool includeLamps)
     {
-        if ( _litModelEffect is null )
-        {
-            return;
-        }
-
         for ( var wallIndex = 0; wallIndex < _wallMeshes.Length; wallIndex++ )
         {
             var mesh = _wallMeshes[wallIndex];
             if ( mesh is not null )
             {
-                _litModelEffect.Draw(GraphicsDevice, mesh, _wallMatrices[wallIndex], Color.White);
+                effect.Draw(GraphicsDevice, mesh, _wallMatrices[wallIndex], Color.White);
             }
         }
 
+        var lampGlow = DayNightCycle.LampIntensity(_simulationWorld.Clock.TimeOfDayHours) * LampGlowStrength;
         for ( var furnitureIndex = 0; furnitureIndex < _furnitureMeshes.Length; furnitureIndex++ )
         {
             var mesh = _furnitureMeshes[furnitureIndex];
-            if ( mesh is not null )
+            var isLamp = _furnitureIsLamp[furnitureIndex];
+            if ( mesh is not null && ( includeLamps || !isLamp ) )
             {
-                _litModelEffect.Draw(GraphicsDevice, mesh, _furnitureMatrices[furnitureIndex], Color.White);
+                effect.Draw(GraphicsDevice, mesh, _furnitureMatrices[furnitureIndex], Color.White, isLamp ? lampGlow : 0f);
             }
         }
     }
@@ -1245,6 +1400,11 @@ public sealed class SurvivalGame : Game
      */
     private void DrawWorldContainers()
     {
+        if ( _litModelEffect is not null && DrawContainerModels(_litModelEffect) )
+        {
+            return;
+        }
+
         var playerTileX = _simulationWorld.PlayerTileX;
         var playerTileZ = _simulationWorld.PlayerTileZ;
         var containers = _simulationWorld.Containers;
@@ -1258,19 +1418,7 @@ public sealed class SurvivalGame : Game
             }
 
             var isInReach = container.TileDistanceTo(playerTileX, playerTileZ) <= SimulationWorld.AccessRadiusTiles;
-            // Ukuran (lebar, tinggi, panjang) dalam meter.
-            var size = isCrate
-                ? new Vector3(WorldContainer.CrateWidthMeters, WorldContainer.CrateHeightMeters, WorldContainer.CrateWidthMeters)
-                : new Vector3(0.6f, 0.12f, 0.6f);
-            var litMesh = isCrate ? _litCrateMesh : _litGroundPileMesh;
-            if ( litMesh is not null && _litModelEffect is not null )
-            {
-                // Kotak terang beralas di Y = 0; warna sudah di titiknya, tint hanya meredupkan yang di luar jangkauan.
-                var worldMatrix = Matrix.CreateScale(size) * Matrix.CreateTranslation(container.TileX + 0.5f, 0f, container.TileZ + 0.5f);
-                _litModelEffect.Draw(GraphicsDevice, litMesh, worldMatrix, isInReach ? Color.White : OutOfReachTint);
-                continue;
-            }
-
+            var size = ContainerSize(isCrate);
             _characterEffect.DiffuseColor = isInReach ? Vector3.One : new Vector3(0.55f);
             // Kubus pengganti 1 m berpusat di 0, jadi diangkat setengah tingginya.
             _characterEffect.World =
@@ -1282,6 +1430,42 @@ public sealed class SurvivalGame : Game
         _characterEffect.DiffuseColor = Vector3.One;
     }
 
+    // Ukuran (lebar, tinggi, panjang) peti atau tumpukan lantai dalam meter.
+    private static Vector3 ContainerSize(bool isCrate) => isCrate
+        ? new Vector3(WorldContainer.CrateWidthMeters, WorldContainer.CrateHeightMeters, WorldContainer.CrateWidthMeters)
+        : new Vector3(0.6f, 0.12f, 0.6f);
+
+    /**
+     * Peti dan tumpukan lantai sebagai kotak terang (LitModel / shadow map), alas di Y = 0. Warna sudah di titiknya,
+     * tint hanya meredupkan yang di luar jangkauan. False jika kotak terang tidak tersedia (pakai kubus pengganti).
+     */
+    private bool DrawContainerModels(IModelEffect effect)
+    {
+        if ( _litCrateMesh is null || _litGroundPileMesh is null )
+        {
+            return false;
+        }
+
+        var playerTileX = _simulationWorld.PlayerTileX;
+        var playerTileZ = _simulationWorld.PlayerTileZ;
+        var containers = _simulationWorld.Containers;
+        for ( var containerIndex = 0; containerIndex < containers.Count; containerIndex++ )
+        {
+            var container = containers[containerIndex];
+            var isCrate = container.Kind == WorldContainerKind.Crate;
+            if ( !isCrate && container.Items.IsEmpty )
+            {
+                continue;
+            }
+
+            var isInReach = container.TileDistanceTo(playerTileX, playerTileZ) <= SimulationWorld.AccessRadiusTiles;
+            var worldMatrix = Matrix.CreateScale(ContainerSize(isCrate)) * Matrix.CreateTranslation(container.TileX + 0.5f, 0f, container.TileZ + 0.5f);
+            effect.Draw(GraphicsDevice, isCrate ? _litCrateMesh : _litGroundPileMesh, worldMatrix, isInReach ? Color.White : OutOfReachTint);
+        }
+
+        return true;
+    }
+
     /**
      * Menggambar dunia 3D di RESOLUTION pilihan pemain. Jika sama dengan ukuran layar, langsung ke layar (tanpa biaya tambahan).
      * Jika beda (layar penuh FHD dengan resolusi 1280 x 720, atau jendela yang diperkecil), dunia digambar ke _worldRenderTarget
@@ -1290,6 +1474,7 @@ public sealed class SurvivalGame : Game
      */
     private void DrawWorldAtResolution()
     {
+        RenderShadowMaps();
         var resolution = _settings.Resolution;
         var screen = GraphicsDevice.Viewport;
         if ( resolution.Width == screen.Width && resolution.Height == screen.Height )
